@@ -1,0 +1,26 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Bills (DDL) voted at least once in the legislature.
+SELECT DISTINCT ?bill_id ?title ?short_title ?nature ?stage ?status ?presented_on
+       ?initiative ?law_number ?law_date WHERE {
+  ?rollcall a osr:Votazione ;
+            osr:legislatura $leg ;
+            osr:oggetto ?item .
+  ?item osr:relativoA ?bill_id .
+  ?bill_id a osr:Ddl .
+  OPTIONAL { ?bill_id osr:titolo ?title }
+  OPTIONAL { ?bill_id osr:titoloBreve ?short_title }
+  OPTIONAL { ?bill_id osr:natura ?nature }
+  OPTIONAL { ?bill_id osr:fase ?stage }
+  OPTIONAL { ?bill_id osr:statoDdl ?status }
+  OPTIONAL { ?bill_id osr:dataPresentazione ?presented_on }
+  OPTIONAL { ?bill_id osr:descrIniziativa ?initiative }
+  OPTIONAL { ?bill_id osr:numeroLegge ?law_number }
+  OPTIONAL { ?bill_id osr:dataLegge ?law_date }
+}

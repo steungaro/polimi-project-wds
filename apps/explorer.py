@@ -1,0 +1,304 @@
+"""Temporary data explorer for the clean parliament data.
+
+Run from the project folder:
+    .venv/bin/streamlit run apps/explorer.py
+
+Reads data/clean/ (rebuild it with `python -m parliament.clean`).
+"""
+
+from pathlib import Path
+
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+CLEAN = Path(__file__).resolve().parent.parent / "data" / "clean"
+HOUSES = {"chamber": "Chamber", "senate": "Senate"}
+CAST = ["yes", "no", "abstain"]  # choices that express a position
+CHOICE_COLORS = alt.Scale(
+    domain=["yes", "no", "abstain", "not_voting", "present_not_voting", "on_leave", "absent",
+            "voted_secret", "requester_not_voting"],
+    range=["#2e7d32", "#c62828", "#f9a825", "#bdbdbd", "#9e9e9e", "#90a4ae", "#e0e0e0",
+           "#7e57c2", "#8d6e63"])
+
+MONTH_AXIS = alt.X("month:T", title=None, axis=alt.Axis(format="%b %Y"))
+
+st.set_page_config(page_title="Parliament explorer", layout="wide")
+
+
+def choice_color(present) -> alt.Color:
+    """Vote colours, with a legend listing only the choices that appear in the chart."""
+    values = [c for c in CHOICE_COLORS.domain if c in set(present)]
+    return alt.Color("choice:N", scale=CHOICE_COLORS, title="Vote", legend=alt.Legend(values=values))
+
+
+# ---------------------------------------------------------------- data loading (cached)
+
+@st.cache_data
+def load():
+    t = {p.stem: pd.read_parquet(p) for p in CLEAN.glob("*.parquet")}
+    # one display name per group and legislature (Senate groups get renamed: the latest name)
+    g = t["groups"].sort_values("start").drop_duplicates(["house", "leg", "group_id"], keep="last")
+    t["group_names"] = g.set_index(["house", "leg", "group_id"])["acronym"]
+    m = t["members"]
+    m["name"] = m["first_name"] + " " + m["last_name"]
+    return t
+
+
+@st.cache_data
+def votes_of(house: str, leg: int) -> pd.DataFrame:
+    v = pd.read_parquet(CLEAN / "votes" / f"house={house}" / f"leg={leg}" / "votes.parquet")
+    names = T["group_names"].xs((house, leg), level=["house", "leg"])
+    v["group"] = v["group_id"].astype(str).map(names).fillna("(no group)")
+    return v
+
+
+@st.cache_data
+def group_lines(house: str, leg: int) -> pd.DataFrame:
+    """For each roll call and group: the line (most common of yes/no/abstain among members who
+    cast a vote) and the share of those members who followed it (cohesion)."""
+    v = votes_of(house, leg)
+    cast = v[v["choice"].isin(CAST)]
+    counts = cast.groupby(["rollcall_id", "group", "choice"], observed=True).size().rename("n").reset_index()
+    counts = counts.sort_values("n", ascending=False)
+    line = counts.drop_duplicates(["rollcall_id", "group"]).rename(columns={"choice": "line", "n": "with_line"})
+    total = counts.groupby(["rollcall_id", "group"], observed=True)["n"].sum().rename("cast")
+    line = line.merge(total.reset_index(), on=["rollcall_id", "group"])
+    line["cohesion"] = line["with_line"] / line["cast"]
+    return line
+
+
+T = load()
+rollcalls, members, bills = T["rollcalls"], T["members"], T["bills"]
+
+
+def pick_house_leg(key: str, default_house: str = "chamber"):
+    c1, c2 = st.columns(2)
+    house = c1.selectbox("House", list(HOUSES), format_func=HOUSES.get, key=f"{key}_house",
+                         index=list(HOUSES).index(default_house))
+    legs = sorted(rollcalls.loc[rollcalls.house == house, "leg"].unique(), reverse=True)
+    leg = c2.selectbox("Legislature", legs, key=f"{key}_leg")
+    return house, int(leg)
+
+
+# ---------------------------------------------------------------- pages
+
+def page_overview():
+    st.header("What is in the data")
+    rc = rollcalls.groupby(["house", "leg"], observed=True)
+    summary = pd.DataFrame({
+        "roll calls": rc.size(),
+        "with individual votes": rc["has_votes"].sum(),
+        "from": rc["date"].min().dt.date,
+        "to": rc["date"].max().dt.date,
+        "members": members.groupby(["house", "leg"], observed=True).size(),
+        "bills": bills.groupby(["house", "leg"], observed=True).size(),
+    }).reset_index()
+    summary["house"] = summary["house"].map(HOUSES)
+    st.dataframe(summary, hide_index=True)
+    st.caption("Senate 13th–17th legislatures are not downloaded yet.")
+
+    st.subheader("Roll calls per month")
+    per_month = (rollcalls.assign(month=rollcalls["date"].dt.to_period("M").dt.to_timestamp(),
+                                  house=rollcalls["house"].map(HOUSES))
+                 .groupby(["month", "house"], observed=True).size().rename("roll calls").reset_index())
+    st.altair_chart(alt.Chart(per_month).mark_bar().encode(
+        x=MONTH_AXIS, y="roll calls:Q", color=alt.Color("house:N", title="House"),
+        tooltip=["month:T", "house:N", "roll calls:Q"]).properties(height=300), width="stretch")
+
+
+def page_rollcalls():
+    st.header("Roll calls")
+    house, leg = pick_house_leg("rc")
+    rc = rollcalls[(rollcalls.house == house) & (rollcalls.leg == leg)]
+
+    c1, c2, c3 = st.columns([2, 1, 1])
+    text = c1.text_input("Search in title and description", placeholder="e.g. fiducia, immigrazione, bilancio")
+    kind = c2.selectbox("Type", ["all", "final votes", "confidence", "no-confidence", "secret"])
+    dates = c3.date_input("Period", (rc["date"].min(), rc["date"].max()),
+                          min_value=rc["date"].min(), max_value=rc["date"].max())
+    if text:
+        hay = rc["title"].fillna("") + " " + rc["description"].fillna("")
+        rc = rc[hay.str.contains(text, case=False, regex=False)]
+    flag = {"final votes": "is_final", "confidence": "is_confidence",
+            "no-confidence": "is_no_confidence", "secret": "is_secret"}.get(kind)
+    if flag:
+        rc = rc[rc[flag]]
+    if len(dates) == 2:
+        rc = rc[(rc["date"].dt.date >= dates[0]) & (rc["date"].dt.date <= dates[1])]
+
+    st.write(f"**{len(rc):,} roll calls.** Click a row to see how everyone voted.")
+    shown = rc[["date", "title", "description", "yes", "no", "abstain", "approved", "rollcall_id"]].sort_values(
+        "date", ascending=False)
+    sel = st.dataframe(shown, hide_index=True, on_select="rerun", selection_mode="single-row",
+                       column_config={"date": st.column_config.DateColumn(format="YYYY-MM-DD")},
+                       height=320)
+    if not sel.selection.rows:
+        return
+    show_rollcall(house, leg, shown.iloc[sel.selection.rows[0]]["rollcall_id"])
+
+
+def show_rollcall(house, leg, rollcall_id):
+    r = rollcalls[(rollcalls.house == house) & (rollcalls.rollcall_id == rollcall_id)].iloc[0]
+    st.divider()
+    st.subheader(r["title"] or rollcall_id)
+    if isinstance(r["description"], str):
+        st.write(r["description"])
+    outcome = {True: "approved", False: "rejected"}.get(r["approved"], "no outcome")
+    st.write(f"{r['date']:%d %B %Y} · **{outcome}** · {r['yes']} yes, {r['no']} no, {r['abstain']} abstain")
+
+    links = T["rollcall_bills"]
+    linked = links[(links.house == house) & (links.rollcall_id == rollcall_id)].merge(
+        bills, on=["house", "bill_id"])
+    for _, b in linked.iterrows():
+        st.write(f"📄 **{b['number']}** ({b['kind']}): {b['title']}")
+
+    if not r["has_votes"]:
+        st.info("No individual votes for this roll call (secret ballot or not published).")
+        return
+    v = votes_of(house, leg)
+    v = v[v["rollcall_id"] == rollcall_id].merge(
+        members.loc[(members.house == house) & (members.leg == leg), ["member_id", "name"]], on="member_id", how="left")
+
+    st.markdown("**How each group voted**")
+    by_group = v.groupby(["group", "choice"], observed=True).size().rename("members").reset_index()
+    st.altair_chart(alt.Chart(by_group).mark_bar().encode(
+        y=alt.Y("group:N", title=None, sort="-x"), x=alt.X("members:Q"),
+        color=choice_color(by_group["choice"]),
+        tooltip=["group", "choice", "members"]).properties(height=30 * by_group["group"].nunique() + 40),
+        width="stretch")
+
+    lines = group_lines(house, leg)
+    lines = lines[lines["rollcall_id"] == rollcall_id].set_index("group")["line"]
+    v["group line"] = v["group"].map(lines)
+    rebels = v[v["choice"].isin(CAST) & (v["choice"] != v["group line"])
+               & ~v["group"].str.lower().isin(["misto", "(no group)"])]
+    st.markdown(f"**Voted against their group's line: {len(rebels)}** (Mixed group excluded: it has no common line)")
+    if len(rebels):
+        st.dataframe(rebels[["name", "group", "choice", "group line"]], hide_index=True)
+    with st.expander("All individual votes"):
+        st.dataframe(v[["name", "group", "choice"]].sort_values(["group", "name"]), hide_index=True)
+
+
+def page_members():
+    st.header("Members of parliament")
+    query = st.text_input("Search by name", placeholder="e.g. Salvini, Schlein, Meloni")
+    if not query:
+        st.write("Or look at who changed group most often:")
+        gm = T["group_memberships"]
+        switches = (gm.groupby(["house", "leg", "member_id"], observed=True)["group_id"].nunique()
+                    .rename("groups").reset_index().query("groups > 1")
+                    .merge(members[["house", "leg", "member_id", "name"]], on=["house", "leg", "member_id"])
+                    .sort_values("groups", ascending=False))
+        switches["house"] = switches["house"].map(HOUSES)
+        st.dataframe(switches[["name", "house", "leg", "groups"]], hide_index=True)
+        return
+    found = members[members["name"].str.contains(query, case=False, regex=False)]
+    if found.empty:
+        st.warning("Nobody found.")
+        return
+    options = {f"{r['name']} — {HOUSES[r['house']]} {r['leg']}": i for i, r in found.iterrows()}
+    m = found.loc[options[st.selectbox("Member", list(options))]]
+    house, leg, mid = m["house"], int(m["leg"]), m["member_id"]
+
+    st.subheader(m["name"])
+    end = "in office" if pd.isna(m["term_end"]) else f"{m['term_end']:%d/%m/%Y}"
+    st.write(f"{HOUSES[house]}, legislature {leg} · from {m['term_start']:%d/%m/%Y} to {end}")
+
+    gm = T["group_memberships"]
+    hist = gm[(gm.house == house) & (gm.leg == leg) & (gm.member_id == mid)].copy()
+    hist["group"] = [T["group_names"].get((house, leg, g), g) for g in hist["group_id"]]
+    st.markdown("**Groups**")
+    st.dataframe(hist[["group", "start", "end"]], hide_index=True,
+                 column_config={"start": st.column_config.DateColumn(format="YYYY-MM-DD"),
+                                "end": st.column_config.DateColumn(format="YYYY-MM-DD")})
+
+    v = votes_of(house, leg)
+    mv = v[v["member_id"] == mid]
+    if mv.empty:
+        st.info("No individual votes.")
+        return
+    c1, c2, c3 = st.columns(3)
+    cast = mv[mv["choice"].isin(CAST)]
+    c1.metric("Roll calls", f"{len(mv):,}")
+    c2.metric("Cast a vote", f"{len(cast) / len(mv):.0%}")
+    lines = group_lines(house, leg)
+    cast = cast.merge(lines[["rollcall_id", "group", "line"]], on=["rollcall_id", "group"], how="left")
+    loyal = (cast["choice"] == cast["line"]).mean() if len(cast) else float("nan")
+    c3.metric("Voted with own group", f"{loyal:.0%}")
+
+    st.markdown("**Votes by month**")
+    by_month = (mv.assign(month=mv["date"].dt.to_period("M").dt.to_timestamp())
+                .groupby(["month", "choice"], observed=True).size().rename("votes").reset_index())
+    st.altair_chart(alt.Chart(by_month).mark_bar().encode(
+        x=MONTH_AXIS, y="votes:Q", color=choice_color(by_month["choice"]),
+        tooltip=["month:T", "choice", "votes"]).properties(height=250), width="stretch")
+
+    against = cast[cast["choice"] != cast["line"]].merge(
+        rollcalls.loc[rollcalls.house == house, ["rollcall_id", "title", "description"]], on="rollcall_id")
+    st.markdown(f"**Votes against the group's line: {len(against):,}**")
+    st.dataframe(against[["date", "group", "choice", "line", "title", "description"]].sort_values("date", ascending=False),
+                 hide_index=True, column_config={"date": st.column_config.DateColumn(format="YYYY-MM-DD")})
+
+
+def page_groups():
+    st.header("Parliamentary groups")
+    house, leg = pick_house_leg("gr")
+    gm = T["group_memberships"]
+    gm = gm[(gm.house == house) & (gm.leg == leg)]
+    names = T["group_names"].xs((house, leg), level=["house", "leg"])
+    last = rollcalls.loc[(rollcalls.house == house) & (rollcalls.leg == leg), "date"].max()
+    months = pd.date_range(gm["start"].min().to_period("M").to_timestamp(), last, freq="MS")
+    size = pd.concat([
+        gm[(gm.start <= d) & (gm.end.isna() | (gm.end >= d))]["group_id"].map(names).value_counts().rename("members")
+        .rename_axis("group").reset_index().assign(month=d) for d in months])
+    all_groups = sorted(size["group"].unique())
+    chosen = st.multiselect("Groups to show", all_groups, default=all_groups)
+    size = size[size["group"].isin(chosen)]
+
+    st.subheader("Members per group, month by month")
+    st.altair_chart(alt.Chart(size).mark_line(point=False).encode(
+        x=MONTH_AXIS, y="members:Q", color=alt.Color("group:N", title="Group"),
+        tooltip=["month:T", "group", "members"]).properties(height=350), width="stretch")
+
+    st.subheader("Cohesion: share of members following the group line")
+    st.caption("Monthly average over all roll calls with individual votes; 100% = everyone voted the same way.")
+    lines = group_lines(house, leg).merge(
+        rollcalls.loc[rollcalls.house == house, ["rollcall_id", "date"]], on="rollcall_id")
+    lines = lines[~lines["group"].str.lower().isin(["misto", "(no group)"]) & lines["group"].isin(chosen)]
+    coh = (lines.assign(month=lines["date"].dt.to_period("M").dt.to_timestamp())
+           .groupby(["month", "group"], observed=True)["cohesion"].mean().reset_index())
+    st.altair_chart(alt.Chart(coh).mark_line().encode(
+        x=MONTH_AXIS, y=alt.Y("cohesion:Q", axis=alt.Axis(format="%"), scale=alt.Scale(zero=False)),
+        color=alt.Color("group:N", title="Group"),
+        tooltip=["month:T", "group", alt.Tooltip("cohesion:Q", format=".1%")]).properties(height=350), width="stretch")
+
+
+def page_topics():
+    st.header("Topics of Senate bills (TESEO)")
+    st.caption("Official classification of Senate bills. 'General' topics describe the bill as a whole.")
+    topics = T["bill_topics"]
+    general = topics[topics["level"] == "general"]
+    ranking = general["topic"].value_counts()
+    topic = st.selectbox("Topic", ranking.index, format_func=lambda t: f"{t} ({ranking[t]} bills)")
+
+    bill_ids = general.loc[general["topic"] == topic, "bill_id"]
+    links = T["rollcall_bills"]
+    rc_ids = links.loc[(links.house == "senate") & links.bill_id.isin(bill_ids), "rollcall_id"]
+    rc = rollcalls[(rollcalls.house == "senate") & rollcalls.rollcall_id.isin(rc_ids)]
+    st.write(f"**{len(rc):,} roll calls** on bills about {topic}")
+    per_month = rc.assign(month=rc["date"].dt.to_period("M").dt.to_timestamp()).groupby("month").size().rename(
+        "roll calls").reset_index()
+    st.altair_chart(alt.Chart(per_month).mark_bar().encode(
+        x=MONTH_AXIS, y="roll calls:Q", tooltip=["month:T", "roll calls"]).properties(height=250),
+        width="stretch")
+    b = bills[(bills.house == "senate") & bills.bill_id.isin(bill_ids)]
+    st.dataframe(b[["leg", "number", "kind", "title", "status"]], hide_index=True)
+
+
+PAGES = {"Overview": page_overview, "Roll calls": page_rollcalls, "Members": page_members,
+         "Groups": page_groups, "Topics (Senate)": page_topics}
+st.sidebar.title("Parliament explorer")
+page = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")
+st.sidebar.caption("Temporary explorer of data/clean. Rebuild the data with `python -m parliament.clean`.")
+PAGES[page]()

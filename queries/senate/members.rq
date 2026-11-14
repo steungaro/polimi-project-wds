@@ -1,0 +1,23 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Senators holding a Senate term in the legislature.
+SELECT DISTINCT ?member_id ?first_name ?last_name ?gender ?birth_date
+       ?term_id ?term_start ?term_end ?term_type WHERE {
+  ?member_id a osr:Senatore ;
+             osr:mandato ?term_id .
+  ?term_id a ocd:mandatoSenato ;
+           osr:legislatura $leg .
+  OPTIONAL { ?member_id foaf:firstName ?first_name }
+  OPTIONAL { ?member_id foaf:lastName ?last_name }
+  OPTIONAL { ?member_id foaf:gender ?gender }
+  OPTIONAL { ?member_id osr:dataNascita ?birth_date }
+  OPTIONAL { ?term_id osr:inizio ?term_start }
+  OPTIONAL { ?term_id osr:fine ?term_end }
+  OPTIONAL { ?term_id osr:tipoMandato ?term_type }
+}

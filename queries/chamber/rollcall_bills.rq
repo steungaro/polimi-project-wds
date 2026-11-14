@@ -1,0 +1,12 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Link roll call -> bill (a roll call can refer to several bills).
+SELECT DISTINCT ?rollcall_id ?bill_id WHERE {
+  ?rollcall_id a ocd:votazione ;
+               ocd:rif_leg <$leg_uri> ;
+               ocd:rif_attoCamera ?bill_id .
+}

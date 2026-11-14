@@ -1,0 +1,17 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Individual votes for all roll calls held on one day ($day as YYYYMMDD).
+# group_id is the deputy's group at the time of the vote.
+# DISTINCT is required: some triples are duplicated in the store and multiply rows.
+SELECT DISTINCT ?vote ?rollcall_id ?member_id ?group_id ?choice WHERE {
+  ?rollcall_id ocd:rif_leg <$leg_uri> ;
+               dc:date "$day" .
+  ?vote ocd:rif_votazione ?rollcall_id ;
+        ocd:rif_deputato ?member_id ;
+        dc:type ?choice .
+  OPTIONAL { ?vote ocd:rif_gruppoParlamentare ?group_id }
+}

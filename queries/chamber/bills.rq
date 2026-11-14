@@ -1,0 +1,18 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Bills (draft laws, decrees, ...) voted at least once in the legislature.
+SELECT DISTINCT ?bill_id ?title ?label ?nature ?initiative ?date ?government_id WHERE {
+  ?rollcall a ocd:votazione ;
+            ocd:rif_leg <$leg_uri> ;
+            ocd:rif_attoCamera ?bill_id .
+  OPTIONAL { ?bill_id dc:title ?title }
+  OPTIONAL { ?bill_id rdfs:label ?label }
+  OPTIONAL { ?bill_id ocd:rif_natura ?nature }
+  OPTIONAL { ?bill_id ocd:iniziativa ?initiative }
+  OPTIONAL { ?bill_id dc:date ?date }
+  OPTIONAL { ?bill_id ocd:rif_governo ?government_id }
+}

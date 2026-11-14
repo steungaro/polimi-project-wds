@@ -1,0 +1,14 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Official topic classification (TESEO thesaurus) of a small batch of bills.
+# $bill_filter is "?bill_id = <uri1> || ?bill_id = <uri2> || ...".
+SELECT DISTINCT ?bill_id ?level ?topic_id ?topic WHERE {
+  ?bill_id osr:classificazione ?c .
+  FILTER ($bill_filter)
+  ?c dcterms:subject ?topic_id .
+  ?topic_id skos:prefLabel ?topic .
+  OPTIONAL { ?c osr:livello ?level }
+}

@@ -1,0 +1,131 @@
+# Data: what is available and how we download it
+
+Notes from exploring the SPARQL endpoints on 2026-11-13.
+
+## Coverage
+
+| Chamber of Deputies | Roll calls | Individual votes |
+|---|---|---|
+| 13th–16th (1996–2013) | yes (totals only) | **no** |
+| 17th (2013–2018) | ~25,000 | yes |
+| 18th (2018–2022) | ~10,700 | yes |
+| 19th (2022–today) | ~20,500 | yes |
+
+| Senate | Roll calls | Individual votes |
+|---|---|---|
+| 13th–19th (1996–today) | 64,345 total | **yes, all of them** |
+
+Window common to both houses: **17th, 18th, 19th legislatures (2013–today)**.
+The Senate alone supports a long-run analysis from 1996.
+
+## Chamber (`https://dati.camera.it/sparql`, OCD ontology)
+
+- `ocd:votazione` (roll call): date (`dc:date`, `YYYYMMDD`), sitting, bill (`ocd:rif_attoCamera`),
+  totals, `votazioneFinale`, `richiestaFiducia` (confidence vote), `votazioneSegreta`.
+- `ocd:voto` (individual vote): one record per deputy and roll call, with the choice (`dc:type`:
+  Favorevole / Contrario / Astensione / Non ha votato / Ha votato) and **the group at the time of
+  the vote** (`ocd:rif_gruppoParlamentare`), so group switches are handled for free.
+  "Ha votato" appears in secret ballots: we know the deputy voted, not how.
+  The vote has no `rif_leg`: filter through the roll call.
+- Deputy ids look like `d<person>_<leg>` (e.g. `d307822_19`): the number identifies the person
+  across legislatures.
+- Bills: title, nature (e.g. `proposta_legge_ordinaria`), initiative, government.
+
+## Senate (`https://dati.senato.it/sparql`, OSR ontology)
+
+- `osr:Votazione`: legislature, sitting (the date is on the sitting, `osr:dataSeduta`),
+  `tipoVotazione` (electronic, secret, roll-call by name, ...), outcome, totals,
+  `oggetto` → `OggettoTrattazione` → `relativoA` → bill (DDL).
+- Individual votes are predicates of the roll call pointing at the senator:
+  `osr:favorevole`, `osr:contrario`, `osr:astenuto`, `osr:presenteNonVotante`,
+  `osr:inCongedoMissione`, `osr:richiedenteNonVotante`.
+  Absent senators are not listed: derive them from the chamber composition.
+- The vote does **not** carry the group: rebuild it from memberships (`ocd:aderisce` →
+  `osr:gruppo`, `osr:inizio`, `osr:fine`).
+- Groups are renamed over time (`osr:denominazione`, with dates).
+- Bills have an **official topic classification** (TESEO thesaurus,
+  `osr:classificazione` → `dcterms:subject` → `skos:prefLabel`, e.g. "OPERE PUBBLICHE").
+  Usable as topic labels or to validate our own topic classifier.
+- Senators also carry their Chamber terms (`osr:mandato` `C_<leg>_...`): useful to follow people
+  across houses.
+
+## Endpoint quirks
+
+- At most 10,000 rows per response.
+- Virtuoso rejects `ORDER BY` with `OFFSET + LIMIT` above 10,000 (error SR353). Workaround:
+  sort inside a subquery and paginate outside (`SELECT * WHERE { { ... ORDER BY } } LIMIT OFFSET`),
+  implemented in `parliament/sparql.py:run_paged`.
+- **Duplicated triples**: parts of the store (e.g. the Chamber votes of 2023-11-07) contain the
+  same triples several times, and joins multiply rows up to ×60. All queries use `DISTINCT`.
+- The **Senate endpoint is SPARQL 1.0 only**: no property paths (`a/b`), `VALUES`, `BIND`,
+  `SAMPLE`. Use explicit triples and `FILTER`.
+- The **Senate firewall** returns 403 for requests containing `&&` or longer than roughly
+  1,500 characters (comments are stripped before sending), and the gateway returns 502 when a
+  query runs too long, which is what happens with sorted pagination. Heavy sittings (more than
+  10,000 vote rows) are therefore fetched in batches of 15 roll calls instead of being paginated.
+- The Senate firewall also **blocks the whole IP** (HTTP 403 on every request, including
+  www.senato.it) after sustained fast traffic: it happened with 4 parallel workers. The Senate
+  download now uses one worker and stops at the first 403. With 1.5 s between requests the block
+  came back after about an hour (2026-11-14), so the interval is now 4 s.
+- Legislature-wide COUNTs on the Chamber time out: work in chunks.
+- Download unit for votes: one sitting day (Chamber) or one sitting (Senate).
+  The busiest Chamber day (2015-07-16) has 284 roll calls, about 180,000 votes.
+
+## Vote codes (`choice` column)
+
+| Code | Chamber | Senate |
+|---|---|---|
+| `yes` | Favorevole | favorevole |
+| `no` | Contrario | contrario |
+| `abstain` | Astensione | astenuto |
+| `not_voting` | Non ha votato (includes absent) | – |
+| `voted_secret` | Ha votato (secret ballot) | – |
+| `present_not_voting` | – | presenteNonVotante |
+| `requester_not_voting` | – | richiedenteNonVotante |
+| `on_leave` | – | inCongedoMissione |
+
+## Consistency with official totals
+
+`python -m parliament.verify` compares the official yes/no totals of each roll call with the
+individual votes. On the 19th Chamber about 1.2% of roll calls differ, almost always by a single
+vote (likely corrections recorded after the vote), plus a few roll calls with official totals but
+no individual choices. On the Senate about 0.2% differ. Duplicated metadata rows (about 120 roll
+calls with two slightly different titles) must be deduplicated in the cleaning step.
+
+## Cleaning notes (`parliament/clean.py`)
+
+- **Confidence flags.** The Chamber's `richiestaFiducia` flag also marks motions of *no* confidence
+  against the government or a minister (art. 115(3) of the Chamber rules), which have the opposite
+  meaning. We split them into `is_confidence` and `is_no_confidence` using the description.
+  After the split every confidence vote is approved and every no-confidence motion is rejected,
+  as expected. The Senate has no flag: we use roll calls by name (`nominale con appello`) or the
+  word "fiducia" in the title.
+- **Chamber group ids on votes are unreliable**: many votes carry ids of old group names that
+  are not in the groups table (e.g. `gr2069`, an earlier name of AP-NCD: 370,000 votes in the
+  17th), no id at all for the Mixed group, or placeholders (`gr0`, `gr-1`, `gr9999`).
+  Cross-checked with the memberships, the unknown ids map 100% to one group, so the group at
+  the time of the vote is taken from the memberships for both houses.
+- **Group at the time of the vote**: taken from the memberships valid on the day. New members
+  who vote before their membership starts get the group they join within a week. Senators
+  never in a group (some life senators) have no group.
+- **Unidentified deputies** (`d0_<leg>`): rows with no person behind them. In 2020–22 they are
+  real votes missing from the named ones; in 2013–14 and 2024 they duplicate named votes. They
+  are kept, roll call by roll call, only where they bring the counts closer to the official
+  totals (1,286 rows kept out of 5,730).
+- **Absent senators**: the Senate lists only senators present or on leave. We add an `absent`
+  row for every other senator in office that day, so both houses have one row per member and
+  roll call (on the Chamber side absences are inside `not_voting`).
+- **Roll calls without individual votes** (`has_votes = False`): 580 Chamber roll calls on 13
+  days of 2021 (the endpoint has the roll calls but no votes for them), 3 on 2024-11-21, and the
+  Senate sittings not downloaded yet.
+- **Agreement with the official totals** (`totals_match`, secret ballots excluded): Chamber
+  17th 0.4% of roll calls disagree, 18th 1.3%, 19th one roll call; Senate none. Almost all
+  differ by a single vote.
+- **Senate confidence votes before 2021 are missing**: no roll call by name and no "fiducia" title
+  appears in 2018–2020, although several confidence votes took place (e.g. the Conte I government,
+  June 2018). To be checked against the endpoint once it is reachable again.
+
+## Size
+
+Parquet with short ids and categorical choices takes about 1 byte per vote.
+Chamber 17th–19th (~30M votes) plus Senate 13th–19th (~10M votes): roughly **50 MB** in total.

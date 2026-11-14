@@ -1,0 +1,20 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Individual votes for all roll calls of one sitting.
+# Absent senators are not listed: derive them from the chamber composition.
+# The vote is the predicate itself (osr:favorevole, osr:contrario, ...): we return it as ?p
+# and map it to an English code in the script.
+SELECT DISTINCT ?rollcall_id ?member_id ?p WHERE {
+  ?rollcall_id a osr:Votazione ;
+               osr:seduta <$sitting_uri> ;
+               ?p ?member_id .
+  FILTER (?p = osr:favorevole || ?p = osr:contrario || ?p = osr:astenuto ||
+          ?p = osr:presenteNonVotante || ?p = osr:richiedenteNonVotante ||
+          ?p = osr:inCongedoMissione)
+}

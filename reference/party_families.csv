@@ -1,0 +1,47 @@
+house,group_id,acronym,family,status,note
+chamber,gr1611,PD,pd,sure,
+chamber,gr3054,PD,pd,sure,
+chamber,gr4136,PD-IDP,pd,sure,
+senate,49,PD / PD-IDP,pd,sure,
+chamber,gr1612,M5S,m5s,sure,
+chamber,gr3051,M5S,m5s,sure,
+chamber,gr4131,M5S,m5s,sure,
+senate,71,M5S,m5s,sure,
+chamber,gr1610,FI-PDL,fi,sure,
+chamber,gr3053,FI,fi,sure,
+chamber,gr4134,FI-PPE,fi,sure,
+senate,56,FI-BP / FIBP-UDC / FI-BP-PPE,fi,sure,includes UDC in 2019-2022
+chamber,gr1614,LNA,lega,sure,Lega Nord e Autonomie
+chamber,gr3055,LEGA,lega,sure,
+chamber,gr4132,LEGA,lega,sure,
+senate,33,L-SP / LSP-PSd'Az,lega,sure,includes Partito Sardo d'Azione
+chamber,gr1709,FDI-AN,fdi,sure,
+chamber,gr3052,FDI,fdi,sure,
+chamber,gr4133,FDI,fdi,sure,
+senate,85,FdI,fdi,sure,
+chamber,gr1609,SI-SEL-POS-LU,left,sure,"SEL, then Sinistra Italiana"
+chamber,gr3070,LEU-ART 1-SI,left,sure,Liberi e Uguali
+chamber,gr4154,AVS,left,sure,"Alleanza Verdi e Sinistra: SI + Greens, not the same party as LeU"
+chamber,gr2749,MDP-LU,left,decided,"Articolo 1-MDP: 2017 split from the PD (Bersani, Speranza), later part of LeU: counted with the left"
+chamber,gr3251,IV-IC'E',liberal_centre,sure,Italia Viva (Renzi)
+senate,86,IV-PSI,liberal_centre,sure,Italia Viva
+chamber,gr4211,IV-CR,liberal_centre,sure,Italia Viva
+senate,91,Az-IV-RE / IV-C-RE / IV-CR,liberal_centre,sure,"Azione + Italia Viva until 2023, then Italia Viva"
+chamber,gr4135,AZ-PER-RE,liberal_centre,sure,Azione (Calenda)
+chamber,gr1613,CI,liberal_centre,proposed,"Scelta Civica (Monti), later Civici e Innovatori: liberal centre, in the centre-left governments"
+chamber,gr1849,AP-CPE-NCD-NCI,moderate_centre_right,decided,"Nuovo Centrodestra (Alfano): split from the PdL, but in the centre-left governments 2013-2018"
+chamber,gr2670,NCI-SCPI-MAIE,moderate_centre_right,decided,"Noi con l'Italia + rest of Scelta Civica, 2016-2018"
+chamber,gr3591,CI,moderate_centre_right,sure,"Coraggio Italia (Toti, Brugnaro), 2021-2022"
+chamber,gr4152,NM(N-C-U-I)M-CP,moderate_centre_right,sure,"Noi Moderati, centre-right coalition"
+senate,92,Cd'I-NM,moderate_centre_right,sure,"Civici d'Italia-Noi Moderati, centre-right coalition"
+chamber,gr1889,DES-CD,democratic_centre,decided,"Democrazia Solidale-Centro Democratico (Tabacci): small centre, centre-left governments"
+senate,87,Eu-MAIE-CD,democratic_centre,decided,"Europeisti-MAIE-CD: formed in 2021 to support the Conte II government, lasted two months"
+chamber,gr3892,IPF-IC,democratic_centre,decided,"Insieme per il futuro (Di Maio): 2022 split from the M5S, allied with Centro Democratico"
+senate,90,Ipf-CD,democratic_centre,decided,"Insieme per il futuro-Centro Democratico (Di Maio), 2022"
+senate,88,C.A.L.-Idv,m5s_splinters,decided,"C.A.L.: senators expelled from the M5S for voting against Draghi, 2022"
+senate,89,CAL-Alt-PC-IdV,m5s_splinters,decided,"C.A.L.-Alternativa: same as above, 2022"
+senate,69,Aut,autonomies,sure,"Per le Autonomie (SVP, PATT, ...): regional parties of the North"
+chamber,gr1589,MISTO,mixed,sure,Mixed group: no common line
+chamber,gr3033,MISTO,mixed,sure,Mixed group: no common line
+chamber,gr4111,MISTO,mixed,sure,Mixed group: no common line
+senate,9,Misto,mixed,sure,Mixed group: no common line

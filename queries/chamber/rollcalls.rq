@@ -1,0 +1,28 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Metadata of the electronic roll-call votes of the legislature.
+SELECT DISTINCT ?rollcall_id ?date ?sitting_id ?title ?description ?type ?approved
+       ?present ?voting ?yes ?no ?abstain ?majority
+       ?is_final ?is_confidence ?is_secret WHERE {
+  ?rollcall_id a ocd:votazione ;
+               ocd:rif_leg <$leg_uri> ;
+               dc:date ?date .
+  OPTIONAL { ?rollcall_id ocd:rif_seduta ?sitting_id }
+  OPTIONAL { ?rollcall_id dc:title ?title }
+  OPTIONAL { ?rollcall_id dc:description ?description }
+  OPTIONAL { ?rollcall_id dc:type ?type }
+  OPTIONAL { ?rollcall_id ocd:approvato ?approved }
+  OPTIONAL { ?rollcall_id ocd:presenti ?present }
+  OPTIONAL { ?rollcall_id ocd:votanti ?voting }
+  OPTIONAL { ?rollcall_id ocd:favorevoli ?yes }
+  OPTIONAL { ?rollcall_id ocd:contrari ?no }
+  OPTIONAL { ?rollcall_id ocd:astenuti ?abstain }
+  OPTIONAL { ?rollcall_id ocd:maggioranza ?majority }
+  OPTIONAL { ?rollcall_id ocd:votazioneFinale ?is_final }
+  OPTIONAL { ?rollcall_id ocd:richiestaFiducia ?is_confidence }
+  OPTIONAL { ?rollcall_id ocd:votazioneSegreta ?is_secret }
+}

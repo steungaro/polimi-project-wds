@@ -1,0 +1,15 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Plenary sittings (roll-call dates are stored here).
+SELECT DISTINCT ?sitting_id ?number ?date WHERE {
+  ?sitting_id a osr:SedutaAssemblea ;
+              osr:legislatura $leg ;
+              osr:dataSeduta ?date .
+  OPTIONAL { ?sitting_id osr:numeroSeduta ?number }
+}

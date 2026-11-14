@@ -1,0 +1,9 @@
+pandas>=2.2
+pyarrow>=17
+requests>=2.32
+tqdm>=4.66
+# exploration: data explorer app and notebooks
+streamlit>=1.40
+altair>=5.4
+jupyterlab>=4.2
+matplotlib>=3.9

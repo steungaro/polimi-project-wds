@@ -1,0 +1,19 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Deputies of the legislature, with basic personal data and term start/end.
+SELECT DISTINCT ?member_id ?first_name ?last_name ?gender ?term_start ?term_end WHERE {
+  ?member_id a ocd:deputato ;
+             ocd:rif_leg <$leg_uri> ;
+             foaf:firstName ?first_name ;
+             foaf:surname ?last_name .
+  OPTIONAL { ?member_id foaf:gender ?gender }
+  OPTIONAL {
+    ?member_id ocd:rif_mandatoCamera ?term .
+    OPTIONAL { ?term ocd:startDate ?term_start }
+    OPTIONAL { ?term ocd:endDate ?term_end }
+  }
+}

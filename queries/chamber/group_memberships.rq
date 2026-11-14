@@ -1,0 +1,15 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Group membership of each deputy, with dates (covers group switches).
+SELECT DISTINCT ?member_id ?group_id ?start ?end WHERE {
+  ?member_id a ocd:deputato ;
+             ocd:rif_leg <$leg_uri> ;
+             ocd:aderisce ?m .
+  ?m ocd:rif_gruppoParlamentare ?group_id .
+  OPTIONAL { ?m ocd:startDate ?start }
+  OPTIONAL { ?m ocd:endDate ?end }
+}

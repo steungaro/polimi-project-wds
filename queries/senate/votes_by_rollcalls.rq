@@ -1,0 +1,15 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+# Its firewall also rejects requests containing "&&" or longer than roughly 1,500 characters,
+# so the roll calls are passed as a short chain of "||" and conditions go in separate FILTERs.
+
+# Individual votes for a small batch of roll calls ($rollcall_filter is a chain of
+# ?rollcall_id = <...> || ...). Used for heavy sittings, where a single sitting query exceeds
+# 10,000 rows and sorted pagination times out at the Senate gateway (HTTP 502).
+SELECT DISTINCT ?rollcall_id ?member_id ?p WHERE {
+  ?rollcall_id ?p ?member_id .
+  FILTER ($rollcall_filter)
+  FILTER (?p = osr:favorevole || ?p = osr:contrario || ?p = osr:astenuto ||
+          ?p = osr:presenteNonVotante || ?p = osr:richiedenteNonVotante ||
+          ?p = osr:inCongedoMissione)
+}

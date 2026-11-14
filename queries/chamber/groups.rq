@@ -1,0 +1,15 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+# Parliamentary groups of the legislature.
+SELECT DISTINCT ?group_id ?name ?acronym ?start ?end WHERE {
+  ?group_id a ocd:gruppoParlamentare ;
+            ocd:rif_leg <$leg_uri> .
+  OPTIONAL { ?group_id dc:title ?name }
+  OPTIONAL { ?group_id dcterms:alternative ?acronym }
+  OPTIONAL { ?group_id ocd:startDate ?start }
+  OPTIONAL { ?group_id ocd:endDate ?end }
+}

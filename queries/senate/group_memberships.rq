@@ -1,0 +1,17 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Group membership of each senator, with dates. Needed to know the group at vote time.
+SELECT DISTINCT ?member_id ?group_id ?start ?end ?role WHERE {
+  ?member_id ocd:aderisce ?m .
+  ?m osr:legislatura $leg ;
+     osr:gruppo ?group_id ;
+     osr:inizio ?start .
+  OPTIONAL { ?m osr:fine ?end }
+  OPTIONAL { ?m osr:carica ?role }
+}

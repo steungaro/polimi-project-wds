@@ -1,0 +1,21 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Names (with dates) of the groups active in the legislature. A group can be renamed.
+SELECT DISTINCT ?group_id ?name ?acronym ?start ?end WHERE {
+  { SELECT DISTINCT ?group_id WHERE {
+      ?s ocd:aderisce ?m .
+      ?m osr:legislatura $leg ;
+         osr:gruppo ?group_id .
+  } }
+  ?group_id osr:denominazione ?d .
+  ?d osr:titolo ?name .
+  OPTIONAL { ?d osr:titoloBreve ?acronym }
+  OPTIONAL { ?d osr:inizio ?start }
+  OPTIONAL { ?d osr:fine ?end }
+}

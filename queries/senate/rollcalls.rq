@@ -1,0 +1,29 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Metadata of plenary roll calls, with the item under discussion and the linked bill.
+SELECT DISTINCT ?rollcall_id ?sitting_id ?number ?title ?type ?outcome ?present ?voting
+       ?yes ?no ?abstain ?majority ?item_id ?bill_id WHERE {
+  ?rollcall_id a osr:Votazione ;
+               osr:legislatura $leg ;
+               osr:seduta ?sitting_id .
+  OPTIONAL { ?rollcall_id osr:numero ?number }
+  OPTIONAL { ?rollcall_id rdfs:label ?title }
+  OPTIONAL { ?rollcall_id osr:tipoVotazione ?type }
+  OPTIONAL { ?rollcall_id osr:esito ?outcome }
+  OPTIONAL { ?rollcall_id osr:presenti ?present }
+  OPTIONAL { ?rollcall_id osr:votanti ?voting }
+  OPTIONAL { ?rollcall_id osr:favorevoli ?yes }
+  OPTIONAL { ?rollcall_id osr:contrari ?no }
+  OPTIONAL { ?rollcall_id osr:astenuti ?abstain }
+  OPTIONAL { ?rollcall_id osr:maggioranza ?majority }
+  OPTIONAL {
+    ?rollcall_id osr:oggetto ?item_id .
+    OPTIONAL { ?item_id osr:relativoA ?bill_id }
+  }
+}

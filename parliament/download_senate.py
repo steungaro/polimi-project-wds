@@ -5,7 +5,7 @@ Usage:
     python -m parliament.download_senate --leg 13 14 15 16 17 18 19 --metadata-only
 
 Output in data/raw/senate/leg<N>/:
-    members, group_memberships, groups, sittings, rollcalls, bills, bill_topics  (.parquet)
+    members, group_memberships, groups, sittings, rollcalls, bills, bill_topics, bill_committees  (.parquet)
     votes/<sitting id>.parquet  one file per sitting with roll calls
 
 Restartable: sittings already on disk are skipped.
@@ -36,7 +36,7 @@ TABLES = {
     "bills": ("?bill_id", ["bill_id"]),
 }
 BILL_URI = "http://dati.senato.it/ddl/{}"
-TOPIC_BATCH_SIZE = 15  # bills per request: keeps the request short for the firewall
+TOPIC_BATCH_SIZE = 15  # bills per request (topics, committees): keeps the request short for the firewall
 
 # OSR vote predicate -> English code (same codes as the Chamber where they overlap)
 CHOICES = {
@@ -73,27 +73,27 @@ def fetch_rollcalls(rollcall_ids: list[str]) -> pd.DataFrame:
     return df
 
 
-def download_bill_topics(out, force: bool = False) -> None:
-    """TESEO topics of the legislature's bills, a few bills per request.
+def download_by_bills(out, table: str, query: str, id_cols: list[str], force: bool = False) -> None:
+    """Download a per-bill table (TESEO topics, committees) a few bills per request.
 
     A single query over the whole legislature joins every roll call to its bills and times out
     at the Senate gateway (HTTP 502) for the 17th legislature, so we query by bill instead.
     """
-    path = out / "bill_topics.parquet"
+    path = out / f"{table}.parquet"
     if path.exists() and not force:
-        log.info("%s: bill_topics already present, skipping", out.name)
+        log.info("%s: %s already present, skipping", out.name, table)
         return
     bill_ids = pd.read_parquet(out / "bills.parquet")["bill_id"].drop_duplicates().tolist()
     parts = []
     for i in range(0, len(bill_ids), TOPIC_BATCH_SIZE):
         batch = bill_ids[i:i + TOPIC_BATCH_SIZE]
         bill_filter = " || ".join(f"?bill_id = <{BILL_URI.format(b)}>" for b in batch)
-        df = run_query("senate", load_query("senate", "bill_topics_by_bills", bill_filter=bill_filter))
+        df = run_query("senate", load_query("senate", query, bill_filter=bill_filter))
         assert len(df) < PAGE_SIZE, "batch too large: lower TOPIC_BATCH_SIZE"
         parts.append(df)
-    df = short_ids(pd.concat(parts, ignore_index=True), ["bill_id", "topic_id"])
+    df = short_ids(pd.concat(parts, ignore_index=True), id_cols)
     save(df, path)
-    log.info("%s: bill_topics -> %d rows", out.name, len(df))
+    log.info("%s: %s -> %d rows", out.name, table, len(df))
 
 
 def main() -> None:
@@ -109,7 +109,9 @@ def main() -> None:
     for leg in args.leg:
         out = DATA_DIR / "senate" / f"leg{leg}"
         download_metadata("senate", TABLES, out, args.force, leg=leg)
-        download_bill_topics(out, args.force)
+        download_by_bills(out, "bill_topics", "bill_topics_by_bills", ["bill_id", "topic_id"], args.force)
+        download_by_bills(out, "bill_committees", "bill_committees_by_bills", ["bill_id", "committee_id"],
+                          args.force)
         if args.metadata_only:
             continue
         rollcalls = pd.read_parquet(out / "rollcalls.parquet").drop_duplicates("rollcall_id")

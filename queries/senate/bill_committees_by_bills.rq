@@ -1,0 +1,16 @@
+PREFIX osr: <http://dati.senato.it/osr/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+# Note: the Senate endpoint only supports SPARQL 1.0 (no property paths, VALUES, BIND).
+
+# Committee in charge ("primaria") of a small batch of bills.
+# $bill_filter is "?bill_id = <uri1> || ?bill_id = <uri2> || ...".
+SELECT DISTINCT ?bill_id ?committee_id ?committee ?seat ?date WHERE {
+  ?bill_id osr:assegnazione ?a .
+  FILTER ($bill_filter)
+  ?a osr:tipoCommissione ?type ;
+     osr:organo ?committee_id .
+  FILTER (str(?type) = "primaria")
+  OPTIONAL { ?a rdfs:label ?committee }
+  OPTIONAL { ?a osr:sede ?seat }
+  OPTIONAL { ?a osr:dataAssegnazione ?date }
+}

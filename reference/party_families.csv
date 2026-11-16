@@ -29,8 +29,8 @@ chamber,gr4211,IV-CR,liberal_centre,sure,Italia Viva
 senate,91,Az-IV-RE / IV-C-RE / IV-CR,liberal_centre,sure,"Azione + Italia Viva until 2023, then Italia Viva"
 chamber,gr4135,AZ-PER-RE,liberal_centre,sure,Azione (Calenda)
 chamber,gr1613,CI,liberal_centre,proposed,"Scelta Civica (Monti), later Civici e Innovatori: liberal centre, in the centre-left governments"
-chamber,gr1849,AP-CPE-NCD-NCI,moderate_centre_right,decided,"Nuovo Centrodestra (Alfano): split from the PdL, but in the centre-left governments 2013-2018"
-chamber,gr2670,NCI-SCPI-MAIE,moderate_centre_right,decided,"Noi con l'Italia + rest of Scelta Civica, 2016-2018"
+chamber,gr1849,AP-CPE-NCD-NCI,centre_left_centrists,decided,"Nuovo Centrodestra (Alfano): split from the PdL, in the centre-left governments 2013-2018"
+chamber,gr2670,NCI-SCPI-MAIE,centre_left_centrists,decided,"Scelta Civica-ALA, renamed Noi con l'Italia-SC in Dec 2017: voted with the PD 91-99% of the time in 2016-2017"
 chamber,gr3591,CI,moderate_centre_right,sure,"Coraggio Italia (Toti, Brugnaro), 2021-2022"
 chamber,gr4152,NM(N-C-U-I)M-CP,moderate_centre_right,sure,"Noi Moderati, centre-right coalition"
 senate,92,Cd'I-NM,moderate_centre_right,sure,"Civici d'Italia-Noi Moderati, centre-right coalition"
@@ -45,3 +45,12 @@ chamber,gr1589,MISTO,mixed,sure,Mixed group: no common line
 chamber,gr3033,MISTO,mixed,sure,Mixed group: no common line
 chamber,gr4111,MISTO,mixed,sure,Mixed group: no common line
 senate,9,Misto,mixed,sure,Mixed group: no common line
+senate,74,SCMpI / SCpI,liberal_centre,decided,"Scelta Civica (Monti), Senate 2013-2015: same family as the Chamber group"
+senate,70,SCpI / PI,liberal_centre,decided,"Scelta Civica, then Per l'Italia (Mauro, Casini) after the Nov 2013 split, 2013-2014"
+senate,73,NCD / AP / AP-CpE-NCD,centre_left_centrists,decided,"Nuovo Centrodestra (Alfano), later Area Popolare: same as the Chamber group"
+senate,76,AL-A / ALA,centre_left_centrists,decided,"ALA (Verdini): ex-Forza Italia senators supporting the Renzi and Gentiloni governments, 2015-2018"
+senate,72,GAL,moderate_centre_right,decided,"Grandi Autonomie e Liberta: small centre-right parties, votes with FI 92% of the time"
+senate,80,"FL (Id-PL, PLI)",moderate_centre_right,decided,"Federazione della Liberta (Quagliariello): ex-NCD back to the centre-right opposition, 2017-2018"
+senate,75,CRi / CoR,moderate_centre_right,decided,"Conservatori e Riformisti (Fitto): 2015 split from Forza Italia, opposition"
+senate,81,NcI,moderate_centre_right,decided,"Noi con l'Italia, Dec 2017-2018: same as the Chamber group"
+senate,79,Art.1-MDP / Art.1-MDP-LeU,left,decided,"Articolo 1-MDP: 2017 split from the PD, later part of LeU: same as the Chamber group"

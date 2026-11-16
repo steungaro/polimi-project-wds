@@ -13,6 +13,11 @@ import pandas as pd
 import streamlit as st
 
 CLEAN = Path(__file__).resolve().parent.parent / "data" / "clean"
+ANALYSIS = CLEAN.parent / "analysis"
+# left to right, roughly; used to order the agreement heatmap
+FAMILY_ORDER = ["left", "pd", "democratic_centre", "liberal_centre", "centre_left_centrists", "m5s", "m5s_splinters",
+                "autonomies", "moderate_centre_right", "fi", "lega", "fdi"]
+MIN_PAIR_ROLLCALLS = 50  # fewer shared roll calls than this: too few to show
 HOUSES = {"chamber": "Chamber", "senate": "Senate"}
 CAST = ["yes", "no", "abstain"]  # choices that express a position
 CHOICE_COLORS = alt.Scale(
@@ -96,7 +101,7 @@ def page_overview():
     }).reset_index()
     summary["house"] = summary["house"].map(HOUSES)
     st.dataframe(summary, hide_index=True)
-    st.caption("Senate 13th–17th legislatures are not downloaded yet.")
+    st.caption("Senate 13th–16th legislatures are not downloaded yet.")
 
     st.subheader("Roll calls per month")
     per_month = (rollcalls.assign(month=rollcalls["date"].dt.to_period("M").dt.to_timestamp(),
@@ -296,8 +301,121 @@ def page_topics():
     st.dataframe(b[["leg", "number", "kind", "title", "status"]], hide_index=True)
 
 
+def page_agreement():
+    st.header("Who votes with whom")
+    path = ANALYSIS / "family_agreement.parquet"
+    if not path.exists():
+        st.warning("Run `python -m parliament.analysis.agreement` first.")
+        return
+    agreement = pd.read_parquet(path)
+    st.caption("Share of roll calls on which two party families took the same position (the most common "
+               "choice among their members). 'Contested' keeps only roll calls on which the families did not "
+               "all agree, which removes the many unanimous votes. Mixed group excluded; secret ballots and "
+               "quorum checks excluded.")
+    c1, c2 = st.columns(2)
+    house = c1.selectbox("House", list(HOUSES), format_func=HOUSES.get, key="ag_house")
+    measure = c2.radio("Roll calls", ["contested", "all"], horizontal=True, key="ag_measure")
+    value, count = ("agree_contested", "n_contested") if measure == "contested" else ("agree", "n_rollcalls")
+    a = agreement[(agreement.house == house) & (agreement[count] >= MIN_PAIR_ROLLCALLS)]
+
+    by_gov = a[a.period_type == "government"]
+    starts = T["governments"].set_index("name")["start"]
+    govs = sorted(by_gov["period"].unique(), key=lambda g: starts[g], reverse=True)
+    gov = st.selectbox("Government", govs, key="ag_gov")
+    g = by_gov[by_gov.period == gov]
+    both = pd.concat([g, g.rename(columns={"family_a": "family_b", "family_b": "family_a"})])
+    order = [f for f in FAMILY_ORDER if f in set(both["family_a"])]
+    base = alt.Chart(both).encode(
+        x=alt.X("family_a:N", sort=order, title=None), y=alt.Y("family_b:N", sort=order, title=None))
+    heat = base.mark_rect().encode(
+        color=alt.Color(f"{value}:Q", title="Agreement", scale=alt.Scale(domain=[0, 1], scheme="redyellowgreen"),
+                        legend=alt.Legend(format="%")),
+        tooltip=["family_a", "family_b", alt.Tooltip(f"{value}:Q", format=".0%", title="agreement"),
+                 alt.Tooltip(f"{count}:Q", title="roll calls")])
+    text = base.mark_text(fontSize=11).encode(text=alt.Text(f"{value}:Q", format=".0%"))
+    st.altair_chart((heat + text).properties(height=450), width="stretch")
+    st.caption(f"Pairs sharing fewer than {MIN_PAIR_ROLLCALLS} roll calls are hidden. The Senate has no roll calls "
+               "between November 2016 and October 2017 (gap in the source), so its Gentiloni period covers "
+               "only the last months of 2017.")
+
+    st.subheader("One pair over time")
+    families = [f for f in FAMILY_ORDER if f in set(a["family_a"]) | set(a["family_b"])]
+    c1, c2 = st.columns(2)
+    fa = c1.selectbox("Family", families, index=families.index("pd") if "pd" in families else 0, key="ag_fa")
+    fb = c2.selectbox("with", [f for f in families if f != fa], key="ag_fb")
+    pair = agreement[(agreement.period_type == "year") & (agreement[count] >= MIN_PAIR_ROLLCALLS)
+                     & (agreement.family_a == min(fa, fb)) & (agreement.family_b == max(fa, fb))]
+    pair = pair.assign(year=pd.to_datetime(pair["period"]), house=pair["house"].map(HOUSES))
+    st.altair_chart(alt.Chart(pair).mark_line(point=True).encode(
+        x=alt.X("year:T", title=None, axis=alt.Axis(format="%Y")),
+        y=alt.Y(f"{value}:Q", title="Agreement", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 1])),
+        color=alt.Color("house:N", title="House"),
+        tooltip=[alt.Tooltip("year:T", format="%Y"), "house", alt.Tooltip(f"{value}:Q", format=".0%"),
+                 alt.Tooltip(f"{count}:Q", title="roll calls")]).properties(height=300), width="stretch")
+    st.caption("Government changes: Letta 04/2013, Renzi 02/2014, Gentiloni 12/2016, Conte I 06/2018, "
+               "Conte II 09/2019, Draghi 02/2021, Meloni 10/2022.")
+
+
+TOPIC_NAMES = {
+    "constitutional_affairs": "Constitutional affairs, interior", "justice": "Justice",
+    "foreign_affairs_defence": "Foreign affairs, defence", "eu_affairs": "EU affairs", "budget": "Budget",
+    "finance": "Finance, taxes", "culture_education": "Culture, education",
+    "environment_infrastructure": "Environment, infrastructure, transport",
+    "economy_agriculture": "Industry, trade, agriculture", "labour_health": "Labour, health, welfare",
+    "other": "Other (special committees)"}
+MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def page_topics_by_month():
+    st.header("Topics by month")
+    if not (ANALYSIS / "topic_months.parquet").exists():
+        st.warning("Run `python -m parliament.analysis.topics` first.")
+        return
+    st.caption("Topic = area of the committee in charge of the bill being voted (same areas for both houses). "
+               "Motions and resolutions are not on bills and have no topic.")
+    months = pd.read_parquet(ANALYSIS / "topic_months.parquet")
+    seasons = pd.read_parquet(ANALYSIS / "topic_seasons.parquet")
+    c1, c2 = st.columns(2)
+    house = c1.selectbox("House", list(HOUSES), format_func=HOUSES.get, key="tm_house")
+    unit = c2.radio("Count", ["bills", "rollcalls"], horizontal=True, key="tm_unit",
+                    format_func={"bills": "distinct bills voted", "rollcalls": "roll calls"}.get)
+    m = months[months.house == house].assign(topic=lambda d: d["topic"].map(TOPIC_NAMES))
+    order = m.groupby("topic")[unit].sum().sort_values(ascending=False).index.tolist()
+
+    st.subheader("Month by month")
+    st.altair_chart(alt.Chart(m).mark_rect().encode(
+        x=alt.X("month:T", title=None, timeUnit="yearmonth", axis=alt.Axis(format="%Y", tickCount="year")),
+        y=alt.Y("topic:N", sort=order, title=None),
+        color=alt.Color(f"{unit}:Q", title=unit, scale=alt.Scale(scheme="blues")),
+        tooltip=[alt.Tooltip("month:T", format="%b %Y"), "topic", "bills", "rollcalls"]).properties(height=330),
+        width="stretch")
+
+    st.subheader("Which calendar months each topic concentrates in")
+    st.caption("Lift = share of the topic's roll calls in that month / share of all roll calls in that month. "
+               "Above 1: the topic is voted more than usual in that month (e.g. 3 = three times as much).")
+    s = seasons[seasons.house == house].assign(topic=lambda d: d["topic"].map(TOPIC_NAMES),
+                                              month=lambda d: d["calendar_month"].map(lambda i: MONTH_NAMES[i - 1]))
+    base = alt.Chart(s).encode(x=alt.X("month:N", sort=MONTH_NAMES, title=None),
+                               y=alt.Y("topic:N", sort=order, title=None))
+    st.altair_chart((base.mark_rect().encode(
+        color=alt.Color("lift:Q", scale=alt.Scale(type="log", domain=[0.25, 4], scheme="purpleorange", domainMid=1,
+                                                  clamp=True)),
+        tooltip=["topic", "month", alt.Tooltip("lift:Q", format=".1f"), "rollcalls"])
+        + base.mark_text(fontSize=10).encode(text=alt.Text("lift:Q", format=".1f"))).properties(height=330),
+        width="stretch")
+
+    st.subheader("Bills of one topic")
+    topic = st.selectbox("Topic", order, key="tm_topic")
+    key = {v: k for k, v in TOPIC_NAMES.items()}[topic]
+    committees = T["bill_committees"]
+    ids = committees.loc[(committees.house == house) & (committees.topic == key), "bill_id"]
+    b = bills[(bills.house == house) & bills.bill_id.isin(ids)]
+    st.dataframe(b[["leg", "number", "kind", "title"]].sort_values("leg", ascending=False), hide_index=True)
+
+
 PAGES = {"Overview": page_overview, "Roll calls": page_rollcalls, "Members": page_members,
-         "Groups": page_groups, "Topics (Senate)": page_topics}
+         "Groups": page_groups, "Agreement": page_agreement,
+         "Topics by month": page_topics_by_month, "Senate TESEO topics": page_topics}
 st.sidebar.title("Parliament explorer")
 page = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")
 st.sidebar.caption("Temporary explorer of data/clean. Rebuild the data with `python -m parliament.clean`.")

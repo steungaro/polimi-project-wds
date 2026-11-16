@@ -31,6 +31,9 @@ sittings. Data goes to `data/raw/` (not versioned), about 50 MB in total.
 ```bash
 # Build the clean tables in data/clean/ from data/raw/ (re-run after new downloads)
 .venv/bin/python -m parliament.clean
+# Analyses (data/analysis/, see docs/analysis.md)
+.venv/bin/python -m parliament.analysis.agreement
+.venv/bin/python -m parliament.analysis.topics
 
 # Temporary data explorer (opens in the browser)
 .venv/bin/streamlit run apps/explorer.py
@@ -44,6 +47,8 @@ sittings. Data goes to `data/raw/` (not versioned), about 50 MB in total.
 - `parliament/download_chamber.py`, `parliament/download_senate.py`: download to Parquet
 - `parliament/verify.py`: completeness checks
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
+- `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
+- `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by month
 - `apps/explorer.py`: temporary explorer of the clean data (Streamlit)
 - `docs/data.md`: what the endpoints contain, coverage, quirks, vote codes
 

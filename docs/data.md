@@ -118,12 +118,31 @@ calls with two slightly different titles) must be deduplicated in the cleaning s
 - **Roll calls without individual votes** (`has_votes = False`): 580 Chamber roll calls on 13
   days of 2021 (the endpoint has the roll calls but no votes for them), 3 on 2024-11-21, and the
   Senate sittings not downloaded yet.
+- **Senate roll calls missing from November 2016 to October 2017**: the 17th legislature jumps
+  from sitting 716 (8 Nov 2016) to sitting 901 (18 Oct 2017). The sittings exist on the endpoint
+  but have no `osr:Votazione`. The endpoint total, 17,310 roll calls, equals ours, so this is a
+  gap in the source and not in the download.
 - **Agreement with the official totals** (`totals_match`, secret ballots excluded): Chamber
-  17th 0.4% of roll calls disagree, 18th 1.3%, 19th one roll call; Senate none. Almost all
-  differ by a single vote.
+  17th 0.4% of roll calls disagree, 18th 1.3%, 19th one roll call. Almost all differ by a
+  single vote. Senate 18th and 19th: none. Senate 17th: 322 roll calls (1.9%), always with
+  *fewer* named votes than the official totals (median 3, up to 17), concentrated in
+  Nov–Dec 2013, Aug 2015, Nov 2015 and Jan 2016. The gap is in the source: e.g. the endpoint
+  lists 139 yes votes for roll call 17-141-1 against an official 153. The senators missing
+  there end up as `absent`.
+- **Wrong confidence flags (Chamber)**: two final votes on decrees and the two budget-deviation
+  resolutions of spring 2020 carry the flag but are not confidence votes (the opposition voted
+  yes too). Final votes and resolutions whose text never mentions "fiducia" are not counted.
+- **Majority and opposition** are measured, not written by hand: `confidence_support` records
+  how each party family voted on each confidence vote (`supports` = most of its members who
+  cast a vote said yes), and `governments` gives the government in office on each date
+  (from the Chamber data). This also catches changes during a government, e.g. Forza Italia
+  supporting Letta until the 2013 split, or Articolo 1 leaving the Gentiloni majority.
 - **Senate confidence votes before 2021 are missing**: no roll call by name and no "fiducia" title
   appears in 2018–2020, although several confidence votes took place (e.g. the Conte I government,
-  June 2018). To be checked against the endpoint once it is reachable again.
+  June 2018). The 17th legislature (2013–2018) has none at all: one title mentions "fiducia"
+  and no roll call is by name. So `confidence_support` covers the Senate only from 2021; for
+  the Senate 17th, the families of the small groups were chosen from how often each group
+  voted like PD, FI and M5S (`reference/party_families.csv`, notes column).
 
 ## Size
 

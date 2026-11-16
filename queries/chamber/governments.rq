@@ -1,0 +1,11 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+
+# Governments of the Republic with start and end dates (YYYYMMDD; no end for the current one).
+# Older governments have no dates, only a title like "I Governo Prodi (17.05.1996 - 21.10.1998)".
+SELECT DISTINCT ?government_id ?title ?start ?end WHERE {
+  ?government_id a ocd:governo ;
+                 dc:title ?title .
+  OPTIONAL { ?government_id ocd:startDate ?start }
+  OPTIONAL { ?government_id ocd:endDate ?end }
+}

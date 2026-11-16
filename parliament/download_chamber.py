@@ -32,6 +32,7 @@ TABLES = {
     "rollcalls": ("?rollcall_id", ["rollcall_id", "sitting_id"]),
     "rollcall_bills": ("?rollcall_id", ["rollcall_id", "bill_id"]),
     "bills": ("?bill_id", ["bill_id", "nature", "government_id"]),
+    "bill_committees": ("?bill_id ?committee_id ?seat", ["bill_id", "committee_id"]),
 }
 
 CHOICES = {
@@ -59,6 +60,10 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=3, help="parallel requests for votes")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+
+    # Governments (all of them, not per legislature): used to tell majority from opposition
+    download_metadata("chamber", {"governments": ("?government_id", ["government_id"])},
+                      DATA_DIR / "chamber", args.force)
 
     for leg in args.leg:
         out = DATA_DIR / "chamber" / f"leg{leg}"

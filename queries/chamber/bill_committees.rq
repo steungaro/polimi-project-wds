@@ -1,0 +1,15 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+
+# Committee in charge ("sede referente" or legislative) of each bill voted in the legislature.
+# A bill sent to joint committees has one row per committee.
+SELECT DISTINCT ?bill_id ?committee_id ?committee ?seat ?date WHERE {
+  ?rollcall a ocd:votazione ;
+            ocd:rif_leg <$leg_uri> ;
+            ocd:rif_attoCamera ?bill_id .
+  ?bill_id ocd:rif_assegnazione ?assignment .
+  ?assignment ocd:rif_organo ?committee_id ;
+              ocd:sede ?seat .
+  OPTIONAL { ?committee_id dc:title ?committee }
+  OPTIONAL { ?assignment dc:date ?date }
+}

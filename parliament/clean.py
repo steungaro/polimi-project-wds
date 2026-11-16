@@ -78,7 +78,12 @@ def chamber_rollcalls(leg: int, folder: Path) -> pd.DataFrame:
     # them: the opposite meaning. Confidence motions say "fiducia" (whole word); no-confidence
     # ones say "sfiducia" or only cite art. 115.
     description = clean_text(df["description"])
-    flagged = df["is_confidence"].eq("1")
+    # A few roll calls of spring 2020 carry the flag without being confidence votes: two final
+    # votes on decrees and the two budget-deviation resolutions, also voted by the opposition.
+    # They are final votes or resolutions whose text never mentions "fiducia".
+    mentions = (df["title"].fillna("") + " " + description.fillna("")).str.contains("fiducia", case=False)
+    wrong_flag = df["type"].isin(["Finale atto Camera", "Risoluzione"]) & ~mentions
+    flagged = df["is_confidence"].eq("1") & ~wrong_flag
     # (the type is not reliable: one no-confidence motion is typed "Articolo")
     no_confidence = flagged & (
         description.str.contains(r"sfiducia|articolo 115, comma 3", case=False, na=False)
@@ -250,6 +255,53 @@ def build_bills() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
             links[["house", "rollcall_id", "bill_id", "bill_known"]].sort_values(
                 ["house", "rollcall_id", "bill_id"], ignore_index=True),
             topics.sort_values(["bill_id", "level", "topic"], ignore_index=True))
+
+
+# Committee in charge -> topic. The committees differ between houses and the Senate merged
+# several of them in 2022, so the topics are the areas common to all of them.
+# First matching rule wins (applied to the lower-case committee name).
+TOPIC_RULES = [
+    ("constitutional_affairs", r"costituzional"),
+    ("justice", r"giustizia"),
+    ("eu_affairs", r"unione europea"),
+    ("foreign_affairs_defence", r"esteri|difesa"),
+    ("budget", r"bilancio"),
+    ("finance", r"finanze"),
+    ("culture_education", r"cultura|istruzione"),
+    ("environment_infrastructure", r"ambiente|lavori pubblici|trasporti|comunicazioni"),
+    ("economy_agriculture", r"attivit.{1,3}produttive|industria|agricoltura"),
+    ("labour_health", r"lavoro|sanit|affari sociali|previdenza"),
+]
+
+
+def committee_topic(committee: pd.Series) -> pd.Series:
+    name = committee.fillna("").str.lower()
+    topic = pd.Series("other", index=committee.index)
+    for label, pattern in reversed(TOPIC_RULES):  # reversed: earlier rules overwrite later ones
+        topic[name.str.contains(pattern, regex=True)] = label
+    return topic
+
+
+def build_bill_committees(bills: pd.DataFrame) -> pd.DataFrame:
+    """Committee in charge of each bill and its topic (several rows for joint committees)."""
+    parts = []
+    for house in ["chamber", "senate"]:
+        for leg, d in legislatures(house):
+            path = d / "bill_committees.parquet"
+            if path.exists():
+                parts.append(pd.read_parquet(path).assign(house=house, leg=leg))
+    df = pd.concat(parts, ignore_index=True)
+    df["committee"] = clean_text(df["committee"])
+    # Senate joint committees are one label, "Commissioni riunite 2ª (Giustizia) 13ª (...)":
+    # split it into its committees so that the bill gets the topic of each
+    parts = df["committee"].fillna("").str.findall(r"\d+ª \([^)]*\)")
+    df["committee"] = [p if len(p) > 1 else [c] for p, c in zip(parts, df["committee"])]
+    df = df.explode("committee", ignore_index=True)
+    df["topic"] = committee_topic(df["committee"])
+    df = df.drop_duplicates(["house", "bill_id", "committee"])
+    df = df.merge(bills[["house", "bill_id"]], on=["house", "bill_id"])  # only bills we keep
+    return df[["house", "leg", "bill_id", "committee_id", "committee", "topic"]].sort_values(
+        ["house", "bill_id"], ignore_index=True)
 
 
 MEMBER_COLUMNS = ["house", "leg", "member_id", "person_id", "first_name", "last_name", "gender",
@@ -545,10 +597,54 @@ def build_votes(rollcalls, members, memberships) -> pd.DataFrame:
     return pd.concat(counts, ignore_index=True)
 
 
+def build_governments() -> pd.DataFrame:
+    """Governments since 1996 (start of the Senate data) with start and end dates."""
+    g = pd.read_parquet(RAW / "chamber" / "governments.parquet").drop_duplicates("government_id")
+    out = pd.DataFrame({
+        "government_id": g["government_id"],
+        # "II Governo Conte (04.09.2019 - 12.02.2021)" -> "II Governo Conte"
+        "name": g["title"].str.replace(r"\s*\(.*\)\s*$", "", regex=True).str.strip(),
+        "start": pd.to_datetime(g["start"], format="%Y%m%d", errors="coerce"),
+        "end": pd.to_datetime(g["end"], format="%Y%m%d", errors="coerce"),
+    })
+    out = out[out["start"] >= "1996-01-01"].sort_values("start", ignore_index=True)
+    assert out["start"].is_monotonic_increasing and out["end"].iloc[:-1].notna().all()
+    return out
+
+
+def government_on(dates: pd.Series, governments: pd.DataFrame) -> pd.Series:
+    """Government in office on each date (the one that started most recently)."""
+    idx = governments["start"].searchsorted(dates, side="right") - 1
+    ids = governments["government_id"].to_numpy()
+    return pd.Series([ids[i] if i >= 0 else None for i in idx], index=dates.index)
+
+
+def build_confidence_support(rollcalls: pd.DataFrame, governments: pd.DataFrame) -> pd.DataFrame:
+    """How each party family voted on each confidence vote: the basis for telling majority
+    from opposition, measured from the votes instead of written by hand.
+
+    One row per (house, confidence roll call, family) with the counts of yes / no / abstain
+    among members who cast a vote, and `supports` = more than half of them voted yes.
+    """
+    families = pd.read_csv(FAMILIES_FILE, dtype=str)[["house", "group_id", "family"]]
+    conf = rollcalls[rollcalls["is_confidence"] & rollcalls["has_votes"]][["house", "leg", "rollcall_id", "date"]]
+    v = pd.read_parquet(CLEAN / "votes", columns=["house", "rollcall_id", "group_id", "choice"],
+                        filters=[("rollcall_id", "in", conf["rollcall_id"].tolist())])
+    v = v[v["choice"].isin(["yes", "no", "abstain"])].astype({"house": str, "rollcall_id": str, "group_id": str})
+    v = v.merge(families, on=["house", "group_id"], how="left")
+    counts = (v.groupby(["house", "rollcall_id", "family", "choice"], observed=True).size()
+               .unstack(fill_value=0).reindex(columns=["yes", "no", "abstain"], fill_value=0).reset_index())
+    counts["supports"] = counts["yes"] > (counts["no"] + counts["abstain"])
+    out = conf.astype({"house": str}).merge(counts, on=["house", "rollcall_id"])
+    out["government_id"] = government_on(out["date"], governments)
+    return out.sort_values(["date", "house", "family"], ignore_index=True)
+
+
 def main() -> None:
     CLEAN.mkdir(parents=True, exist_ok=True)
     rollcalls = build_rollcalls()
     bills, rollcall_bills, bill_topics = build_bills()
+    bill_committees = build_bill_committees(bills)
     # every link must point to a roll call we have
     known = rollcalls.set_index(["house", "rollcall_id"]).index
     assert rollcall_bills.set_index(["house", "rollcall_id"]).index.isin(known).all()
@@ -556,10 +652,13 @@ def main() -> None:
     members, groups, group_memberships = build_members()
     counts = build_votes(rollcalls, members, group_memberships)
     rollcalls = add_vote_checks(rollcalls, counts)
+    governments = build_governments()
+    confidence_support = build_confidence_support(rollcalls, governments)
 
     tables = {"rollcalls": rollcalls, "bills": bills,
-              "rollcall_bills": rollcall_bills, "bill_topics": bill_topics,
-              "members": members, "groups": groups, "group_memberships": group_memberships}
+              "rollcall_bills": rollcall_bills, "bill_topics": bill_topics, "bill_committees": bill_committees,
+              "members": members, "groups": groups, "group_memberships": group_memberships,
+              "governments": governments, "confidence_support": confidence_support}
     for name, df in tables.items():
         df.to_parquet(CLEAN / f"{name}.parquet", index=False)
         print(f"{name}: {len(df):,} rows -> data/clean/{name}.parquet")

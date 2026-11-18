@@ -413,8 +413,84 @@ def page_topics_by_month():
     st.dataframe(b[["leg", "number", "kind", "title"]].sort_values("leg", ascending=False), hide_index=True)
 
 
+@st.cache_data
+def load_issues():
+    issues = pd.read_csv(CLEAN.parent.parent / "reference" / "issues.csv", dtype=str, keep_default_na=False)
+    return (issues, pd.read_parquet(ANALYSIS / "rollcall_issues.parquet"),
+            pd.read_parquet(ANALYSIS / "issue_positions.parquet"))
+
+
+def page_issues():
+    st.header("Positions on concrete issues")
+    if not (ANALYSIS / "issue_positions.parquet").exists():
+        st.warning("Run `python -m parliament.motions` and `python -m parliament.analysis.issues` first.")
+        return
+    codebook, rc_issues, positions = load_issues()
+    st.caption("Bills and motions labelled with the issue codebook (reference/issues.csv). A vote counts when it "
+               "carries the document's direction: the final vote on a bill, or the vote on a motion (whole text or "
+               "some of its commitments). Pro side = yes on a document that pushes towards 'pro', or no on one "
+               "that pushes towards 'contra'.")
+    with_axis = codebook[codebook["pro"] != ""].sort_values(["flagship", "name"], ascending=[False, True])
+    names = with_axis.set_index("issue_id")["name"].to_dict()
+    c1, c2, c3 = st.columns([2, 1, 1])
+    issue = c1.selectbox("Issue", list(names), format_func=names.get, key="is_issue",
+                         index=list(names).index("israel_palestine"))
+    house = c2.selectbox("House", ["both"] + list(HOUSES), format_func=lambda h: HOUSES.get(h, "Both"), key="is_house")
+    side = c3.selectbox("Documents", ["all", "own", "other"], key="is_side", format_func={
+        "all": "all", "own": "of the family's own camp", "other": "of the other camp"}.get)
+    axis = with_axis.set_index("issue_id").loc[issue]
+    st.markdown(f"**Pro** = {axis['pro']} · **Contra** = {axis['contra']}")
+    st.caption(axis["definition"])
+
+    p = positions[positions.issue == issue]
+    if house != "both":
+        p = p[p.house == house]
+    if side != "all":
+        p = p[p.sponsor_side == side]
+    if p.empty:
+        st.info("No votes carrying a direction for this selection.")
+        return
+    docs = p.drop_duplicates(["house", "doc_id"])
+    st.markdown(f"{docs['doc_id'].nunique()} documents ({(docs.source == 'motion').sum()} motions, "
+                f"{(docs.source == 'bill').sum()} bills), {p['rollcall_id'].nunique()} roll calls.")
+    if side == "all":
+        st.caption("The majority usually rejects opposition motions whatever they say: compare 'own camp' and "
+                   "'other camp' before reading a share as a position. Camps = majority vs opposition at the last "
+                   "confidence vote; bills have no sponsor here.")
+
+    st.subheader("Share of each family's votes on the pro side, by year")
+    by = p.assign(year=p["date"].dt.year).groupby(["family", "year"]).agg(
+        pro=("pro_side", "mean"), n=("pro_side", "size")).reset_index()
+    by = by[by.n >= 3]
+    order = [f for f in FAMILY_ORDER if f in set(by.family)]
+    base = alt.Chart(by).encode(x=alt.X("year:O", title=None), y=alt.Y("family:N", sort=order, title=None))
+    st.altair_chart((base.mark_rect().encode(
+        color=alt.Color("pro:Q", title="Pro side", scale=alt.Scale(domain=[0, 1], scheme="redblue"),
+                        legend=alt.Legend(format="%")),
+        tooltip=["family", "year", alt.Tooltip("pro:Q", format=".0%", title="pro side"),
+                 alt.Tooltip("n:Q", title="votes")])
+        + base.mark_text(fontSize=11).encode(text=alt.Text("pro:Q", format=".0%")))
+        .properties(height=36 * len(order) + 40), width="stretch")
+    st.caption("Cells with fewer than 3 votes are hidden. Blue = pro side, red = contra side.")
+
+    st.subheader("The documents")
+    lines = p.pivot_table(index=["house", "rollcall_id"], columns="family", values="position", aggfunc="first")
+    lines = lines.reindex(columns=[f for f in FAMILY_ORDER if f in lines.columns])
+    votes = lines.apply(lambda r: ", ".join(f"{f} {v}" for f, v in r.dropna().items()), axis=1).rename("families")
+    rc = (rc_issues[(rc_issues.issue == issue) & rc_issues.carries_direction]
+          .merge(votes.reset_index(), on=["house", "rollcall_id"])
+          .merge(rollcalls[["house", "rollcall_id", "title", "approved"]], on=["house", "rollcall_id"]))
+    rc = rc.sort_values("date", ascending=False)
+    rc["house"] = rc["house"].map(HOUSES)
+    st.dataframe(rc[["date", "house", "source", "direction", "sponsor_family", "approved", "summary", "families",
+                     "title", "doc_id"]], hide_index=True, width="stretch",
+                 column_config={"date": st.column_config.DateColumn(format="YYYY-MM-DD"),
+                                "summary": st.column_config.TextColumn(width="large"),
+                                "families": st.column_config.TextColumn("how families voted", width="large")})
+
+
 PAGES = {"Overview": page_overview, "Roll calls": page_rollcalls, "Members": page_members,
-         "Groups": page_groups, "Agreement": page_agreement,
+         "Groups": page_groups, "Agreement": page_agreement, "Issues": page_issues,
          "Topics by month": page_topics_by_month, "Senate TESEO topics": page_topics}
 st.sidebar.title("Parliament explorer")
 page = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")

@@ -361,3 +361,47 @@ text or the title. A `yes` on a `pro` document or a `no` on a `contra` document 
 explains, for instance, the 73% of FdI and Lega on Ukraine in the 19th: they vote down opposition
 motions that ask for even more support. To tell a real position from opposition dynamics, compare
 votes on the motions of one's own side with votes on the other side's.
+
+## 5. One table for bills and motions (`parliament/analysis/issues.py`)
+
+Bills and motions are labelled separately, because their sources differ (titles, motion texts),
+but they answer the same question: how a party votes on an issue. `rollcall_issues.parquet`
+gives every roll call its issues and directions, whatever the document. `issue_positions.parquet`
+gives the family positions on the roll calls that count.
+
+### Which roll calls carry a direction
+
+| Document | Roll calls with the document's direction | Roll calls with its issue only |
+|---|---|---|
+| Bill | final vote | articles, amendments, orders of the day (they can go either way) |
+| Motion or resolution | whole text, or some of its commitments | premise only, amendments |
+
+- Motion directions with `basis = knowledge` are dropped, as section 4 explains.
+- Bill directions with `basis = knowledge` are kept: there the knowledge is about what the law
+  does, and it was checked against the official pages.
+
+This gives 2,630 roll calls with a direction (421 final votes on bills, 2,209 votes on motions), 3,407 roll call–issue pairs in all.
+
+### Camp of the sponsor
+
+- **Sponsor of a motion:** the group of its first signer on the day of the vote.
+  - Chamber: the signer's name from the PDF. Found for 96% of documents.
+  - Senate: the surname in the roll-call title, kept when only one senator has it. Found for 86%.
+- **Majority or opposition:** a family is in the majority if most of its members voted for the
+  government at the last confidence vote in that house.
+- **`sponsor_side`:** `own` when the voting family and the sponsor are on the same side of that
+  line, `other` when they are not. Two opposition parties are in the same camp. Bills have no
+  sponsor here (`unknown`).
+
+Reading positions on each camp's documents separately is how the explorer separates a position
+from the majority's habit of rejecting opposition motions. For example, on Ukraine in the 19th
+legislature FdI, Lega and FI vote on the pro side 100% of the time on majority documents and 71%
+on opposition documents.
+
+### Explorer: Issues page
+
+The page has three parts:
+- **Filters:** issue (flagship issues first), house, and documents of the family's own camp, of the
+  other camp, or all.
+- **Heatmap:** the share of each family's votes on the pro side, by year.
+- **Table:** the documents, each with its summary, sponsor, outcome and how every family voted.

@@ -124,3 +124,130 @@ Coverage: 87% of Chamber roll calls and 91% of Senate roll calls have a topic.
   hundreds of them in a few days. The number of distinct bills voted is the steadier measure.
 - A topic says what a bill is about, not where a party stands on it. Positions by topic come
   from how the families voted on those bills (next analysis).
+
+## 3. Concrete issues of each bill (`reference/bill_issues.csv`)
+
+Committee areas are too coarse to tell where a party stands ("justice" says nothing about
+whether a law is tougher or softer). Every voted bill is therefore labelled with the concrete
+**issues** it deals with and, where the issue has one, the **direction** it moves in.
+
+### Codebook (`reference/issues.csv`)
+
+There are 47 issues, each with a definition and one of 10 broad areas. Examples: migration, Ukraine and Russia,
+Israel and Palestine, end of life, regional autonomy, taxation, labour market, housing. For 22
+of them the codebook defines an axis, for example:
+
+- migration: more open ↔ more restrictive;
+- taxation: lower tax burden ↔ higher tax burden or more enforcement;
+- labour market: more worker protection ↔ more flexibility.
+
+### Labels
+
+For each bill, `reference/bill_issues.csv` records:
+
+- `issues`: 1 to 3 issue ids, the main one first;
+- `directions`: one per issue, `pro` or `contra` along the issue's axis, compared with the law
+  before the bill; `none` for issues without an axis or bills that do not move along it;
+  `unclear` when the direction is mixed or cannot be told;
+- `flags`: `ratification`, `omnibus`, `inquiry_commission`, `extension`;
+- `basis`: `title` if the title alone supports the label, `knowledge` if it relies on what the
+  labeller knows about the law (9% of the bills);
+- `note`: one sentence on what the bill does and why the direction was chosen.
+
+### How the labels were made
+
+- **Who labelled them.** Claude (Claude Code, Opus 5.5) read the bill titles. 100 bills were
+  labelled first as a pilot and reviewed with the user. The remaining 1,860 were then split into
+  6 batches, each labelled by a separate Claude subagent given the same codebook, rules and pilot.
+- **One label per law.** 416 Chamber bills are the same law as a Senate bill: they take the
+  Senate bill's labels, so the two houses stay consistent.
+- **Consistency pass.** Readings of the same law (e.g. C.204 and C.204-B) take the labels of the
+  latest reading, which aligned 12 bills. A housing issue was added after two batches labelled
+  the Piano Casa differently, and the taxation axis was reworded to cover tax increases.
+- **Result.** 2,370 bills. 506 of the bills labelled directly carry a pro/contra direction and
+  158 issue labels are `unclear`.
+
+### Validation
+
+**1. Blind check of the issues.**
+- `reference/validation/sample.csv` holds 120 bills, drawn at random with a fixed seed in two
+  strata of 60: bills whose labels carry a direction, and all the others. Chamber copies of Senate
+  labels are left out.
+- The user labelled them in `apps/validate.py`, which shows only the title. Answers are in
+  `reference/validation/user_labels.csv`; `python -m parliament.analysis.validate_issues`
+  compares them with the labels.
+- First results, weighted to the population:
+
+| Agreement | |
+|---|---|
+| Main issue identical | 57% |
+| User's issue among the labels | 64% |
+| User's **area** among the labels (10 areas) | **90%** |
+| Same direction, when the issue matches | 83% |
+
+- **The broad area is reliable; the fine issue less so.** Most disagreements came from the
+  codebook, not from the labels:
+  - Ratifications were placed by the user under treaties, development cooperation or EU
+    integration, because the codebook did not say where a ratification goes.
+  - The four justice issues overlapped.
+  - The rule "a constitutional bill takes its subject" was not shown on the page.
+- The codebook was then sharpened:
+  - every ratification has `international_treaties` as its main issue;
+  - the justice issues have explicit boundaries;
+  - the constitutional rule is in the definitions;
+  - each issue belongs to one of 10 broad areas (`area`), to be used when robustness matters
+    more than detail.
+- These figures were computed after the 437 ratifications were reordered (treaties first).
+  The user's answers, given with the old codebook, were not changed.
+
+**2. Directions cannot be checked blind from titles.** The user answered "none" for 97 of 120
+bills: a non-expert cannot tell from a title whether a law is more open or more restrictive.
+Directions mostly rest on what the law contains. Directions are therefore relied on, and checked,
+only for the 14 **flagship issues** (`flagship = yes`), the ones used to compare party
+positions:
+- migration, Ukraine, Israel and Palestine;
+- civil rights, end of life, reproductive rights, citizenship, drugs;
+- labour market, taxation;
+- regional autonomy, environment;
+- crime and security, justice system.
+
+**3. Direction check with sources (not blind).**
+- `reference/validation/direction_sample.csv` holds 60 flagship direction labels, up to 5 per
+  issue.
+- `apps/check_directions.py` shows each label with its reason and a link to the bill's official
+  page, and the user judges it: right, wrong direction, wrong issue, or can't tell. Answers go to
+  `reference/validation/direction_checks.csv`.
+- This measures how often a label holds up when checked against the source. It is not
+  independent agreement, and must be reported as such.
+
+Results (60 labels, 13 issues; none for Israel and Palestine, whose bills carry no direction):
+
+| Verdict | Title-based (43) | Knowledge-based (17) | All (60) |
+|---|---|---|---|
+| Right | 42 | 16 | 58 (97%) |
+| Wrong direction | 0 | 0 | 0 |
+| Wrong issue | 0 | 0 | 0 |
+| Can't tell, even from the source | 1 | 1 | 2 |
+
+The two unclear cases and the user's comments led to these fixes:
+- **Tax treaties carry no direction.** A double-taxation convention that adds exchange of tax
+  information had `taxation = contra` (more enforcement), but the treaty also removes double
+  taxation, so it moves the tax burden neither way. All 24 ratifications with a taxation direction
+  were set to `none`.
+- **Same decree, same labels.** Decree 16/2023 (temporary protection for people from Ukraine) had
+  `migration = pro` in the Senate and `none` in the Chamber. Both now have `none`: these
+  Ukraine-specific measures are recorded under `ukraine_russia`, so that they do not count as a
+  general position on migration. Decree 201/2025 had `defence_military = none` while the other arms
+  decrees for Ukraine have `pro`; it now has `pro`.
+- **Kept as labelled.** The other unclear case, an opposition constitutional bill on art. 116–117
+  (Senate 57195), is `regional_autonomy = contra`. The title states a supremacy clause for state
+  law and moves shared powers to the state, so the label stays.
+
+### Known limits
+
+- Titles do not always say what a law does. Where they do not, labels rely on the labeller's
+  knowledge (`basis = knowledge`), which may be wrong and is weaker for 2025–2026.
+- Some directions are contested by nature (e.g. separation of judges' and prosecutors' careers:
+  `pro` = more guarantees for the accused). They follow the codebook and are listed in the notes.
+- Few laws deal with some issues (Israel and Palestine 3, drugs 4, reproductive rights 5): in
+  Parliament these are mostly voted as motions, labelled separately (section 4).

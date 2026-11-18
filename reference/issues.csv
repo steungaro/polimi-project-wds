@@ -1,0 +1,48 @@
+issue_id,area,flagship,name,definition,pro,contra
+agriculture_food,economy_public_finance,,Agriculture and food,"Agriculture, fisheries, food production and labelling (e.g. lab-grown meat ban)",,
+banking_finance,economy_public_finance,,Banking and finance,"Banks (rescues of MPS, Venetian banks), savers, financial markets, insurance, public debt management",,
+budget_law,economy_public_finance,,Budget law,"Annual budget law (legge di bilancio / stabilità), budget adjustment and accounts (assestamento, rendiconto), deviations from fiscal targets",,
+business_support,economy_public_finance,,Business and industry,"Support to firms and industrial crises (ILVA, Alitalia), incentives, competition law, trade, tourism, public companies",,
+energy,economy_public_finance,,Energy,"Energy policy and prices: bills (bollette), renewables, nuclear power, gas, energy security",,
+taxation,economy_public_finance,yes,Taxation,"Tax rates and reforms (flat tax, delega fiscale), tax amnesties and settlements (condoni, rottamazione), tax evasion, local taxes","lower tax burden (cuts, reliefs, amnesties)",higher tax burden or more enforcement
+culture_sport,education_culture,,Culture and sport,"Cultural heritage, arts, cinema, sport, Olympic games",,
+school,education_culture,,School,"School system: teachers, curricula, school reform (Buona Scuola), school buildings",,
+university_research,education_culture,,University and research,"Universities, research, students, academic recruitment",,
+digital_telecom,environment_infrastructure,,Digital and telecom,"Telecommunications, broadband, digital services, artificial intelligence, cybersecurity",,
+disasters_reconstruction,environment_infrastructure,,Disasters and reconstruction,"Earthquakes, floods, civil protection, reconstruction",,
+environment_climate,environment_infrastructure,yes,Environment and climate,"Environmental protection, climate, land use, waste, environmental crimes, animal protection",more protection,less protection
+housing,environment_infrastructure,,Housing,"Housing policy: public and social housing, housing emergency, rents and evictions, housing plans (Piano Casa)",,
+infrastructure_transport,environment_infrastructure,,Infrastructure and transport,"Public works, procurement code, motorways, railways, Strait of Messina bridge, transport and road safety",,
+defence_military,foreign_eu_defence,,Defence and armed forces,"Armed forces, military spending, international military missions, arms exports and production",more military spending or engagement,less
+development_cooperation,foreign_eu_defence,,Development cooperation,Domestic laws on development aid and humanitarian cooperation. Not treaties (those are international_treaties),,
+eu_integration,foreign_eu_defence,,EU integration,"Domestic laws on Italy's place in the EU: transposition of EU law (legge europea, legge di delegazione europea), infringement procedures, the ESM (MES), EU treaty changes. EU agreements with third countries are international_treaties",more EU integration,less EU integration
+foreign_policy_other,foreign_eu_defence,,Other foreign policy,"Foreign policy laws not covered elsewhere: Italians abroad, diplomatic service, other regions and conflicts. Not treaties (international_treaties)",,
+international_treaties,foreign_eu_defence,,International treaties,"EVERY ratification of an international treaty or agreement, whatever its subject: always the main issue of a ratification. When the treaty has a specific subject (defence, taxes, police...), that issue is added second",,
+israel_palestine,foreign_eu_defence,yes,Israel and Palestine,"Israeli-Palestinian conflict and the war in Gaza: ceasefire, recognition of the State of Palestine, arms exports to Israel, humanitarian aid to Gaza, UNRWA, agreements with Israel",more pressure on Israel or support to Palestine,less pressure on Israel
+ukraine_russia,foreign_eu_defence,yes,Ukraine and Russia,"Military aid to Ukraine, sanctions, Ukrainian refugees, energy and economic measures caused by the war",more support to Ukraine,less support to Ukraine
+constitutional_reform,institutions,,Constitutional reform,"Changes to the institutional part of the Constitution: Parliament (number of MPs, bicameralism), Government (premierato), President, regions (Title V). A constitutional bill on another subject takes that subject instead (e.g. environment in art. 9 -> environment_climate)",,
+electoral_law,institutions,,Electoral law,"Rules for electing Parliament (Italicum, Rosatellum) and related referendum or voting rules",,
+politics_transparency,institutions,,Politics and transparency,"Party financing, conflicts of interest, lobbying, MPs' allowances (vitalizi), transparency of public bodies",,
+public_administration,institutions,,Public administration,"Organisation of the state and public employment: PA reform, simplification, public managers, digital administration",,
+regional_autonomy,institutions,yes,Regional autonomy,"Powers of regions and local authorities: differentiated autonomy (art. 116), fiscal federalism, provinces, Rome capital",more autonomy to regions,more central control
+anti_mafia_corruption,justice_security,,Anti-mafia and anti-corruption,"Organised crime and corruption specifically: mafia offences, confiscated assets, anti-mafia regime, corruption offences, the anti-corruption authority (ANAC), money laundering",stronger measures,weaker measures
+crime_security,justice_security,yes,Crime and public security,"What is a crime and how it is punished: new offences, harsher or lighter penalties, security decrees, public order, police powers, self-defence (legittima difesa). Not court procedure (justice_system), mafia and corruption (anti_mafia_corruption) or prison conditions (prisons)",tougher on crime,lighter or more rights-oriented
+justice_system,justice_security,yes,Justice system,"How courts and trials work: criminal and civil procedure, statute of limitations (prescrizione), judges' and prosecutors' careers, the magistrates' council (CSM), wiretaps, legal aid. Not new offences or penalties (crime_security)",more guarantees for the accused,faster or stronger prosecution
+prisons,justice_security,,Prisons,"Life in prison and its alternatives: overcrowding, prison regime (41-bis, ergastolo ostativo), prison benefits, alternatives to detention",tougher prison regime,more alternatives to detention
+covid_emergency,labour_welfare_health,,COVID-19 emergency,"COVID-19 decrees: lockdowns and restrictions, green pass, vaccination obligations, economic relief (ristori)",stricter measures,looser measures
+disability_family,labour_welfare_health,,Disability and family,"Disability, care, family policy, children, birth rate, elderly care",,
+health_system,labour_welfare_health,,Health system,"National health service, health workers, vaccines and vaccination obligations, medicines, hospitals",,
+income_support,labour_welfare_health,,Income support and poverty,"Basic income (reddito di cittadinanza), inclusion allowance (assegno di inclusione), anti-poverty measures, family allowances (assegno unico)",more support,less support
+labour_market,labour_welfare_health,yes,Labour market,"Employment contracts, dismissals (Jobs Act, decreto dignità), minimum wage, safety at work, gig work, illegal hiring (caporalato)",more worker protection,more flexibility
+pensions,labour_welfare_health,,Pensions,"Retirement age and pension rules (Fornero law, quota 100, quota 103), pension amounts",earlier or higher pensions,later or lower pensions
+migration,migration,yes,Migration and asylum,"Immigration, asylum, reception, repatriation, NGO rescues at sea, agreements with Libya or Albania, legal entry quotas (decreto flussi)",more open,more restrictive
+deadlines_extension,other,,Extension of deadlines,Omnibus decrees that extend legal deadlines (milleproroghe),,
+other,other,,Other,Bills that fit none of the issues above,,
+citizenship,rights,yes,Citizenship,"Acquisition and loss of Italian citizenship: ius soli, ius scholae, citizenship by descent",easier to obtain,harder to obtain
+civil_rights_lgbt,rights,yes,Civil rights and LGBT,"Civil unions, homo-transphobia (ddl Zan), discrimination, surnames, equality rules",extends rights,restricts or blocks rights
+drugs,rights,yes,Drugs,"Cannabis (including light cannabis), narcotics law, addiction",liberalises,restricts
+end_of_life,rights,yes,End of life,"Advance directives (biotestamento, DAT), assisted suicide, euthanasia, palliative care",extends self-determination,restricts it
+gender_violence,rights,,Gender-based violence,"Femicide, domestic violence (codice rosso), stalking, violence against women and minors",stronger protection,
+media_information,rights,,Media and information,"Public broadcaster (RAI), press and publishing, defamation, copyright, freedom of information",,
+religion_state,rights,,Religion and the state,"Agreements with religious denominations (intese, art. 8), religious freedom",,
+reproductive_rights,rights,yes,Reproductive rights,"Abortion (law 194), assisted procreation, surrogacy (gestazione per altri), family planning centres (consultori)",extends reproductive freedom,restricts it

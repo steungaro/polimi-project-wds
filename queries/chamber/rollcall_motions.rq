@@ -1,0 +1,13 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+
+# Motions (1/...) and resolutions (6/, 7/...) linked to the roll calls of the legislature,
+# with the title of the act and the link to its full text (PDF).
+SELECT DISTINCT ?rollcall_id ?motion_id ?motion_title ?text_url WHERE {
+  ?rollcall_id a ocd:votazione ;
+               ocd:rif_leg <$leg_uri> ;
+               ocd:rif_aic ?motion_id .
+  OPTIONAL { ?motion_id dc:title ?motion_title }
+  OPTIONAL { ?motion_id dcterms:isReferencedBy ?text_url }
+}

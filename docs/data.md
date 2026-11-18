@@ -30,6 +30,13 @@ The Senate alone supports a long-run analysis from 1996.
 - Deputy ids look like `d<person>_<leg>` (e.g. `d307822_19`): the number identifies the person
   across legislatures.
 - Bills: title, nature (e.g. `proposta_legge_ordinaria`), initiative, government.
+- Motions and resolutions (`ocd:aic`, "atti di indirizzo e controllo"): roll calls point to them
+  with `ocd:rif_aic` (e.g. `aic1_00233_19` = motion 1/00233 of the 19th). The record has the
+  signers and dates but no subject; `dcterms:isReferencedBy` links the full text, a PDF on
+  `documenti.camera.it`. The PDF server often answers "Documento non disponibile" to a request
+  that works a moment later, so `parliament.download_motions` retries. Two documents of the 17th
+  (1/01460, 6/00620) are broken on the server and are missing. Orders of the day (`aic9_...`)
+  are not downloaded: they are linked to their bill.
 
 ## Senate (`https://dati.senato.it/sparql`, OSR ontology)
 
@@ -46,6 +53,11 @@ The Senate alone supports a long-run analysis from 1996.
 - Bills have an **official topic classification** (TESEO thesaurus,
   `osr:classificazione` → `dcterms:subject` → `skos:prefLabel`, e.g. "OPERE PUBBLICHE").
   Usable as topic labels or to validate our own topic classifier.
+- Motions and resolutions are `osr:SindacatoIspettivo` records (`osr:tipo` "Mozione",
+  "Risoluzione in Assemblea"), with no subject and a link to the text on `senato.it`, which
+  refuses scripts. Roll calls do not link them, but their titles name the document and usually
+  the subject ("Mozione n. 76, Boccia e altri, ... su situazione Medio Oriente ..."), so
+  `parliament.motions` identifies Senate documents from the titles.
 - Senators also carry their Chamber terms (`osr:mandato` `C_<leg>_...`): useful to follow people
   across houses.
 

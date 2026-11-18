@@ -5,7 +5,8 @@ Usage:
     python -m parliament.download_chamber --leg 17 18 19 --metadata-only
 
 Output in data/raw/chamber/leg<N>/:
-    members, groups, group_memberships, rollcalls, rollcall_bills, bills  (.parquet)
+    members, groups, group_memberships, rollcalls, rollcall_bills, bills, bill_committees,
+    rollcall_motions  (.parquet)
     votes/<YYYYMMDD>.parquet  one file per sitting day
 
 Restartable: days already on disk are skipped.
@@ -33,6 +34,7 @@ TABLES = {
     "rollcall_bills": ("?rollcall_id", ["rollcall_id", "bill_id"]),
     "bills": ("?bill_id", ["bill_id", "nature", "government_id"]),
     "bill_committees": ("?bill_id ?committee_id ?seat", ["bill_id", "committee_id"]),
+    "rollcall_motions": ("?rollcall_id ?motion_id", ["rollcall_id", "motion_id"]),
 }
 
 CHOICES = {

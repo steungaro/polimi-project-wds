@@ -251,3 +251,113 @@ The two unclear cases and the user's comments led to these fixes:
   `pro` = more guarantees for the accused). They follow the codebook and are listed in the notes.
 - Few laws deal with some issues (Israel and Palestine 3, drugs 4, reproductive rights 5): in
   Parliament these are mostly voted as motions, labelled separately (section 4).
+
+## 4. Motions and resolutions (`reference/motion_issues.csv`)
+
+Many positions are taken in motions and resolutions, not in laws: Israel and Gaza, Ukraine before
+and after 2022, European Councils, international missions. These documents are labelled with
+the same codebook.
+
+### Data (`parliament/motions.py`, see docs/data.md)
+
+- 3,241 documents voted in the Assembly from 2013: 2,571 in the Chamber (1,819 motions and 752
+  resolutions) and 670 in the Senate. They are linked to 5,889 roll calls.
+- **Chamber:** full text from the PDF of each act. Two documents are missing because their PDFs
+  are broken on the server.
+- **Senate:** title of the roll call only. The texts cannot be downloaded.
+- Each roll call records which part was voted (`part`):
+  - `whole`: the whole document;
+  - `premise`: the premise only;
+  - `part`: some commitments;
+  - `amendment`: an amendment to the document.
+
+  Many motions are voted by parts. A part is given the label of its document, which is an
+  approximation.
+
+### Labels
+
+- Columns: house, leg, motion_id, issues (1 to 3), directions, summary (one sentence on what
+  the document asks), basis, note.
+- **Direction** means which way the document pushes compared with the government policy of the
+  time, on the issue's axis. For example, asking to recognise the State of Palestine gives
+  `israel_palestine = pro`. Asking to keep sending support to Ukraine gives `ukraine_russia = pro`,
+  even when the government already does it.
+- Labelled by 18 LLM subagents (Claude). Each worked on about 180 documents, with the documents of
+  one sitting kept together. A script checked every output: ids, issue codes, and one direction
+  per issue.
+- **Basis:**
+
+  | Basis | Rows | What the label rests on |
+  |---|---|---|
+  | `text` | 2,568 | The commitments of the document. Chamber only. |
+  | `title` | 462 | The Senate title. |
+  | `knowledge` | 211 | The labeller's knowledge, mostly Senate resolutions whose title gives only the debate. |
+
+- **Truncated text.** Labellers saw the first 300 characters of the premise and the first 1,800
+  of the commitments. Long resolutions (international missions, European Councils) were labelled
+  from their first points only, so 674 Chamber documents with a flagship issue have a longer text
+  than was read.
+- **One fix after merging.** 18 resolutions that explicitly ask to keep supporting Ukraine had
+  `none` in some batches. They were set to `pro`, as the codebook says.
+
+### Validation (not blind)
+
+- **Sample:** `reference/validation/motion_sample.csv`, 40 documents in three strata:
+  - 26 Chamber motions with a direction on a flagship issue, 2 per issue (none of the flagship
+    issues has fewer than 2). 19 of the 26 have commitments longer than the 1,800 characters the
+    labellers read, which tests whether the truncation matters;
+  - 8 other Chamber motions;
+  - 6 Senate documents labelled from the title.
+- **App:** `apps/check_motions.py` shows the full operative part of each motion, or the Senate
+  title, next to its labels, and asks three questions:
+  - is the summary right?
+  - are the issues right?
+  - is the direction right?
+
+  Answers go to `reference/validation/motion_checks.csv`.
+- Like the direction check of the bills, this measures how often a label holds up when checked
+  against the source.
+
+**Results:**
+
+| Question | Right |
+|---|---|
+| Summary | 40 of 40 |
+| Issues | 40 of 40 |
+| Direction (27 documents with one) | 26 of 27 |
+| Direction, commitments truncated for the labellers (13) | 13 of 13 |
+| Direction, commitments read in full (14) | 13 of 14 |
+
+- **Truncation does not matter.** The 13 documents whose commitments were cut were all labelled
+  correctly, so no second pass on the full texts is needed.
+- **The one error** is a 2015 motion on the cash limit and card fees. It was labelled
+  `taxation = contra` (more enforcement), but cutting merchant fees lowers the burden, so it is
+  now `pro`.
+- **One fix from a comment.** A 2024 resolution asking for humanitarian aid and reception for
+  Ukrainians had `ukraine_russia = unclear`. It is now `pro`.
+- Both fixes are recorded in the label notes.
+- The Senate documents have very few directions (one in the sample), since most titles do not say
+  which way a document pushes.
+
+### Rule for party positions
+
+`basis = knowledge` directions are **never** used to measure party positions. For many Senate
+resolutions the labellers inferred the direction from the group that tabled them, e.g. "a Lega
+resolution on the EU is contra". Using those directions to measure the Lega's position would be
+circular. Their issues are still usable.
+
+### First look (share of a family's votes on the pro side of an issue)
+
+Roll calls on the whole document or on some of its commitments, with directions based on the
+text or the title. A `yes` on a `pro` document or a `no` on a `contra` document counts as pro.
+
+| Issue | What it shows |
+|---|---|
+| Israel and Palestine | 19th legislature: left 96%, M5S 93% and PD 88% on the side of more pressure on Israel; FdI, Lega and FI 16%. In the 17th the PD was at 43%. |
+| Ukraine and Russia | 17th (sanctions after Crimea): PD 100%; M5S, Lega, FI and left 20–30%. 18th (Draghi, 2022): about 98% for every family. 19th: M5S 19% and left 17%. |
+| Migration | M5S 62% in the 17th, 47% in the 18th (government with the Lega), 100% in the 19th. FdI, Lega and FI 0–14% throughout, except the Lega at 31% in the 18th. |
+
+**Caveat.** The majority usually votes against opposition motions whatever they say. This
+explains, for instance, the 73% of FdI and Lega on Ukraine in the 19th: they vote down opposition
+motions that ask for even more support. To tell a real position from opposition dynamics, compare
+votes on the motions of one's own side with votes on the other side's.

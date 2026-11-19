@@ -62,7 +62,12 @@ The Senate alone supports a long-run analysis from 1996.
   in a row), and their text saved as `data/raw/senate/motions/leg<N>_1-<number>.txt` (list and
   links in `data/raw/senate/motions_to_save.html`): 294 of 299. Missing: 1-00062 of the 19th,
   whose page answers "Pagina non disponibile", a motion of the 18th whose roll-call title has no
-  number, and three Giunta proposals filed as motions. Each page holds one version of
+  number, and three Giunta proposals filed as motions. The resolutions are printed in the Allegato A of each
+  sitting report: the 125 sittings with a voted resolution were opened the same way (links built
+  from the yearly lists of Assembly reports, `.../resoconti-elenco-cronologico?year=YYYY`) and
+  saved as `data/raw/senate/resolutions/res_leg<N>_s<sitting>.txt` (list in
+  `data/raw/senate/resolutions_to_save.html`). 310 of the 318 voted resolutions are found there;
+  the 7 committee resolutions are printed elsewhere. Each page holds one version of
   the motion, the last one ("Testo 2", ...). Roll calls do not link them, but their titles name the document and usually
   the subject ("Mozione n. 76, Boccia e altri, ... su situazione Medio Oriente ..."), so
   `parliament.motions` identifies Senate documents from the titles.

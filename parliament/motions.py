@@ -22,7 +22,10 @@ is the longest title of its roll calls. senato.it answers scripts with a bot cha
 texts cannot be downloaded; the texts of the motions on flagship issues were read from pages
 opened by hand in a browser and saved as data/raw/senate/motions/leg<N>_1-<number>.txt (see
 docs/data.md). When such a file exists it gives the signers, premise and commitments; otherwise
-the motion rests on its title.
+the motion rests on its title. Resolutions are printed in the Allegato A of the sitting report,
+saved the same way as data/raw/senate/resolutions/res_leg<N>_s<sitting>.txt: each proposal starts
+with its number ("(6-00043) n. 1 (12 febbraio 2019)"), then the signers, the outcome and the text.
+When a proposal was rewritten ("testo 2"), the last version is kept.
 
 `part` tells what was voted: the whole text, only the premise, a part of it (some commitments, or
 all but some), or an amendment to it. Many motions are voted by parts.
@@ -54,6 +57,10 @@ PART = (r"limitatamente|capovers|lettera|lett\.|ad eccezione|tranne|scheda|parag
         r"parte restante|restante parte|\(prem|\(disp|dispositivo n|nn\.")
 
 SENATE_TEXTS = DATA_DIR / "senate" / "motions"
+SENATE_RESOLUTIONS = DATA_DIR / "senate" / "resolutions"
+RESOLUTION_HEAD = re.compile(r"^\((6-\d{5,6})\)\s*(.*)$", re.MULTILINE)
+# a heading in capitals (next debate, amendments, orders of the day) closes the last proposal
+SECTION = re.compile(r"^[A-ZÀÈÉÌÒÙ'’ ,.\d()-]{20,}$", re.MULTILINE)
 SENATE_OPERATIVE = re.compile(r"^\s*(esprime (?:la propria )?sfiducia|si impegna|impegna|impegnano|invita il Governo|chiede al Governo|delibera)\b",
                               re.IGNORECASE | re.MULTILINE)
 SENATE_HEADER = re.compile(r"^(url:|Atto n\.|Pubblicato|Esame|Riformulat|Ritirat|Decadut|Trasformat)", re.IGNORECASE)
@@ -159,6 +166,32 @@ def senate_text(path: Path) -> dict:
             "commitments": re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n", "\n", commitments)).strip()}
 
 
+def senate_resolutions_in(path: Path) -> dict:
+    """The resolution proposals printed in a saved Allegato A, keyed by their number in the debate
+    ("1", "2", ... or "" when the only proposal has no number)."""
+    text = path.read_text(encoding="utf-8")
+    heads = list(RESOLUTION_HEAD.finditer(text))
+    found = {}
+    for i, h in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        block = text[h.end():end]
+        start = block.find("Il Senato")  # the signers line is in capitals too: look after it
+        if start >= 0 and (section := SECTION.search(block, start)):
+            block = block[:section.start()]
+        number = re.search(r"n\.\s?(\d+)", h.group(2))
+        lines = [l.strip() for l in block.split("Il Senato", 1)[0].splitlines() if l.strip()]
+        outcome = next((l.lower() for l in lines if re.fullmatch(r"(Approvat|Respint|Preclus|Ritirat|Decadut|Assorbit)[ao]", l)), None)
+        body = "Il Senato" + block.split("Il Senato", 1)[1] if "Il Senato" in block else block
+        match = SENATE_OPERATIVE.search(body)
+        premise, commitments = (body[:match.start()], body[match.start():]) if match else (body, "")
+        found[number.group(1) if number else ""] = {  # a later "testo 2" overwrites the first version
+            "signer": re.split(r"\s*,\s*", lines[0])[0].strip() if lines else None,
+            "outcome": outcome,
+            "premise": re.sub(r"\s+", " ", re.sub(r"^Il Senato[^,]*,?", "", premise.strip())).strip(),
+            "commitments": re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n", "\n", commitments)).strip()}
+    return found
+
+
 def senate_part(title: pd.Series) -> pd.Series:
     t = title.fillna("")
     part = pd.Series("whole", index=t.index)
@@ -182,7 +215,7 @@ def senate_motions(rollcalls: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]
     first = (rc.sort_values(["date", "title_len"], ascending=[True, False]).drop_duplicates("motion_id"))
     longest = rc.sort_values("title_len", ascending=False).drop_duplicates("motion_id").set_index("motion_id")["title"]
     motions = first.assign(house="senate", title=first["motion_id"].map(longest))[
-        ["house", "leg", "motion_id", "kind", "number", "sitting_id", "date", "title"]]
+        ["house", "leg", "motion_id", "kind", "number", "sitting_id", "date", "title", "rollcall_id"]]
     texts = {}
     for m in motions[motions["kind"] == "motion"].itertuples():
         number = m.number if m.number.isdigit() else (re.findall(r"1-0*(\d+)", m.title) or [None])[0]
@@ -190,7 +223,20 @@ def senate_motions(rollcalls: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]
         if path and path.exists():
             texts[m.motion_id] = senate_text(path)
     log.info("senate: %d motions with a text", len(texts))
-    motions = motions.join(pd.DataFrame.from_dict(texts, orient="index"), on="motion_id")
+    n_motions = len(texts)
+    for m in motions[motions["kind"] == "resolution"].itertuples():
+        sitting = int(m.rollcall_id.split("-")[1])
+        path = SENATE_RESOLUTIONS / f"res_leg{m.leg}_s{sitting:03d}.txt"
+        if not path.exists():
+            continue
+        found = senate_resolutions_in(path)
+        # the number in the record, then the one after "n." in the title, then a lone unnumbered one
+        keys = [m.number, *re.findall(r"\bn\.\s?(\d+)", m.title)] + ([""] if list(found) == [""] else [])
+        key = next((k for k in keys if k in found), None)
+        if key is not None:
+            texts[m.motion_id] = found[key]
+    log.info("senate: %d resolutions with a text", len(texts) - n_motions)
+    motions = motions.join(pd.DataFrame.from_dict(texts, orient="index"), on="motion_id").drop(columns="rollcall_id")
     return motions, rc.assign(house="senate")[["house", "rollcall_id", "motion_id", "part"]]
 
 

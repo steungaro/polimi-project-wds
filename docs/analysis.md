@@ -267,8 +267,11 @@ the same codebook.
 - **Senate:** the text of 294 of the 299 voted motions. `senato.it` refuses scripts, so these
   pages were opened by hand and saved (see docs/data.md). Missing: 1-00062 of the 19th (page not
   available), one 18th-legislature motion whose roll-call title has no number, and three
-  proposals of the Giunta delle elezioni filed as motions. Resolutions (mostly proposals on
-  government communications, printed only in the sitting reports) rest on the roll-call title.
+  proposals of the Giunta delle elezioni filed as motions. Resolutions are printed in the
+  Allegato A of the sitting report, saved the same way for the 125 sittings with a voted
+  resolution: 310 of the 318 voted resolutions have their text. The other 8 are 7 committee
+  resolutions, whose text is a separate document, and a 2015 Senate decision recorded as a
+  resolution; they rest on the roll-call title.
 - Each roll call records which part was voted (`part`):
   - `whole`: the whole document;
   - `premise`: the premise only;
@@ -293,9 +296,9 @@ the same codebook.
 
   | Basis | Rows | What the label rests on |
   |---|---|---|
-  | `text` | 2,861 | The commitments of the document: Chamber, and Senate motions. |
-  | `title` | 219 | The Senate title (resolutions, orders of the day). |
-  | `knowledge` | 161 | The labeller's knowledge, mostly Senate resolutions whose title gives only the debate. |
+  | `text` | 3,172 | The text of the document: Chamber, Senate motions and Senate resolutions. |
+  | `title` | 60 | The Senate title (orders of the day, committee resolutions). |
+  | `knowledge` | 9 | The labeller's knowledge, when the title gives only the debate. |
 
 - **Truncated text.** Labellers saw the first 300 characters of the premise and the first 1,800
   of the commitments. Long resolutions (international missions, European Councils) were labelled
@@ -365,6 +368,25 @@ issues, then the other 187.
   had `citizenship = pro`. They ask to grant citizenship to one person for merit and do not change
   the citizenship rules, so their direction is now `none`.
 
+### Senate resolutions relabelled on their text
+
+The 310 Senate resolutions with a saved text were labelled again by 5 subagents, with the same
+instructions plus an addendum (approval-only resolutions, deficit reports, justice reports).
+Before, 158 rested on the title and 152 on the labeller's knowledge, so none had a direction
+usable for party positions.
+
+- Main issue unchanged for 91%. No direction flipped between pro and contra.
+- 209 usable directions now, against none before.
+- About 66 resolutions have no operative part: majority texts that only approve the government's
+  communications ("udite le comunicazioni, le approva") or authorise new borrowing. They are
+  labelled with the subject of the debate and direction `none`.
+- The labellers read up to 6,000 characters of commitments. In 14 longer texts a flagship issue
+  appears only later; each was read and 4 labels were completed by hand (two AVS/SEL resolutions
+  asking the EU to recognise Palestine, one asking for shared reception of refugees, one FdI
+  resolution asking to close the sea borders), recorded in the note column.
+- Known inconsistency, not fixed: on `eu_integration`, asking to drop EU fiscal rules is `contra`
+  in some batches and `unclear` or `none` in others. It is not a flagship issue.
+
 ### Rule for party positions
 
 `basis = knowledge` directions are **never** used to measure party positions. For many Senate
@@ -379,9 +401,13 @@ text or the title. A `yes` on a `pro` document or a `no` on a `contra` document 
 
 | Issue | What it shows |
 |---|---|
-| Israel and Palestine | 19th legislature: left 93%, M5S 92% and PD 94% on the side of more pressure on Israel; FdI, Lega and FI 14%. In the 17th the PD was at 43%. |
-| Ukraine and Russia | 17th (sanctions after Crimea): PD 100%; M5S, Lega, FI and left 23–25%, FdI 0%. 18th (Draghi, 2022): 93% for most families, FdI (in opposition) 76%. 19th: M5S 19%, left 20%, PD 68%, FdI, Lega and FI 71%. |
-| Migration | M5S 86% in the 17th, 41% in the 18th (government with the Lega), 100% in the 19th. FdI, Lega and FI 0–12% throughout, except the Lega at 30% in the 18th. |
+| Israel and Palestine | 19th legislature: left 93%, M5S 89% and PD 90% on the side of more pressure on Israel; FdI, Lega and FI 18%. In the 17th the PD was at 33%. |
+| Ukraine and Russia | 17th (sanctions after Crimea): PD 100%; M5S 46%, left 25%, Lega 22%, FI 19%, FdI 0%. 18th (Draghi, 2022): 91–93% for most families, FdI (in opposition) 84%. 19th: M5S 18%, left 20%, PD 69%, FdI, Lega and FI 71%. |
+| Migration | M5S 85% in the 17th, 48% in the 18th (government with the Lega), 89% in the 19th. FdI, Lega and FI 7–16% throughout, except the Lega at 30% in the 18th. |
+
+With the Senate resolutions, part of the majority's "pro" share on Israel in the 19th comes from
+opposition resolutions voted by parts: the majority approved some of their points (e.g.
+humanitarian aid) and rejected others, and a part takes the direction of its whole document.
 
 Shares are computed as in section 5: main issue of motions and bills, every issue of resolutions,
 each document counted once per family.
@@ -409,8 +435,8 @@ gives the family positions on the roll calls that count.
 - Bill directions with `basis = knowledge` are kept: there the knowledge is about what the law
   does, and it was checked against the official pages.
 
-This gives 2,704 roll calls with a direction (421 final votes on bills, 2,283 votes on motions),
-3,498 roll call–issue pairs in all.
+This gives 2,859 roll calls with a direction (421 final votes on bills, 2,438 votes on motions and
+resolutions), 3,738 roll call–issue pairs in all.
 
 ### Which issues count, and how much each document weighs
 
@@ -424,8 +450,8 @@ counting every issue of every roll call distorts the positions:
   a debate on government communications (European Councils, DEF, missions) and cover several
   subjects by nature, and the labellers added an issue only when the commitments take a clear
   position on it (e.g. a ceasefire in Gaza in a European Council resolution). Most of the evidence
-  on Israel and Ukraine comes from there: 19 of the 35 documents with a direction on Israel and
-  86 of the 147 on Ukraine have it as a second or third issue of a resolution.
+  on Israel and Ukraine comes from there: 26 of the 42 documents with a direction on Israel and
+  105 of the 180 on Ukraine have it as a second or third issue of a resolution.
 - **Votes by parts.** Some motions are voted in 7–10 parts. Counted roll call by roll call, a
   handful of documents dominated an issue (e.g. the fair-pay motions made up most of the labour
   votes of the 18th).
@@ -443,8 +469,8 @@ Rules:
   with the share of parts the family voted on the pro side. Shares are weighted means.
 - No intermediate weights (e.g. 1, 0.5, 0.25 by rank): any value would be arbitrary, while the
   rule above rests on what the documents are.
-- With these rules 2,058 roll calls and 1,319 documents count (1,488 document–issue pairs, out of
-  2,089 with any direction).
+- With these rules 2,213 roll calls and 1,458 documents count (1,698 document–issue pairs, out of
+  2,299 with any direction).
 
 **Effect.** The flagship issues barely move, since their evidence is main issues and resolutions
 (e.g. Israel in the 19th: left 96% → 93%, PD 88% → 94%, the right 16% → 14%). The tangential

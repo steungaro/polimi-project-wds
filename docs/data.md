@@ -54,8 +54,16 @@ The Senate alone supports a long-run analysis from 1996.
   `osr:classificazione` → `dcterms:subject` → `skos:prefLabel`, e.g. "OPERE PUBBLICHE").
   Usable as topic labels or to validate our own topic classifier.
 - Motions and resolutions are `osr:SindacatoIspettivo` records (`osr:tipo` "Mozione",
-  "Risoluzione in Assemblea"), with no subject and a link to the text on `senato.it`, which
-  refuses scripts. Roll calls do not link them, but their titles name the document and usually
+  "Risoluzione in Assemblea"), with no subject and a link to the text on `senato.it`
+  (`osr:URLTesto`; resolutions have an empty id). `senato.it` sits behind an AWS WAF that answers
+  scripted requests with a bot challenge (HTTP 202, `x-amzn-waf-action: challenge`, empty body),
+  so the texts are not downloaded by script. The voted motions of the 17th-19th were opened by
+  hand in a browser, in blocks of 40-90 pages (the site also blocks a person who opens too many
+  in a row), and their text saved as `data/raw/senate/motions/leg<N>_1-<number>.txt` (list and
+  links in `data/raw/senate/motions_to_save.html`): 294 of 299. Missing: 1-00062 of the 19th,
+  whose page answers "Pagina non disponibile", a motion of the 18th whose roll-call title has no
+  number, and three Giunta proposals filed as motions. Each page holds one version of
+  the motion, the last one ("Testo 2", ...). Roll calls do not link them, but their titles name the document and usually
   the subject ("Mozione n. 76, Boccia e altri, ... su situazione Medio Oriente ..."), so
   `parliament.motions` identifies Senate documents from the titles.
 - Senators also carry their Chamber terms (`osr:mandato` `C_<leg>_...`): useful to follow people

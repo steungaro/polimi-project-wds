@@ -108,7 +108,7 @@ chamber,ac17_2208,labour_market,contra,,knowledge,Poletti decree 2014: fixed-ter
 chamber,ac17_2208-B,labour_market,contra,,knowledge,Poletti decree 2014 final reading: fixed-term contracts without justification: more flexibility.
 chamber,ac17_2210,public_administration;pensions,none;none,,title,Reorganises the governing bodies of INPS and INAIL.
 chamber,ac17_2212,business_support;environment_climate,none;pro,,title,Public management of water and re-publicisation of the water service; principles for protecting water.
-chamber,ac17_2213,electoral_law;civil_rights_lgbt,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality) (copied from the Senate reading)
+chamber,ac17_2213,electoral_law;anti_discrimination,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality) (copied from the Senate reading)
 chamber,ac17_2215,drugs,unclear,,knowledge,Drugs decree 2014 after the Constitutional Court struck down the Fini-Giovanardi law: direction mixed
 chamber,ac17_2236,agriculture_food,none,,title,Consolidated law on vine growing and wine production and trade.
 chamber,ac17_224,pensions,pro,,knowledge,Eases requirements for pension derogations after the Fornero reform (esodati): earlier pensions.
@@ -236,7 +236,7 @@ chamber,ac17_3056,international_treaties,none,ratification,title,Work permits fo
 chamber,ac17_3057,environment_climate,pro,,title,Limits waste and promotes sustainable use of resources: more protection.
 chamber,ac17_3059,electoral_law,none,,title,Decree 27/2015: regional and local elections held on the same day (copied from the Senate reading)
 chamber,ac17_3083,international_treaties;business_support,none;none,ratification,title,Geneva act on international registration of industrial designs.
-chamber,ac17_3084,international_treaties;crime_security;civil_rights_lgbt,none;pro;pro,ratification,title,Cybercrime protocol criminalising racist and xenophobic acts online.
+chamber,ac17_3084,international_treaties;crime_security;anti_discrimination,none;pro;pro,ratification,title,Cybercrime protocol criminalising racist and xenophobic acts online.
 chamber,ac17_3085,international_treaties;crime_security,none;none,ratification,title,Joint police operations with France.
 chamber,ac17_3086,international_treaties;crime_security,none;none,ratification,title,Police cooperation with Austria
 chamber,ac17_3098,public_administration,none,,title,Delegations to reorganise public administrations (Madia reform) (copied from the Senate reading)
@@ -278,7 +278,7 @@ chamber,ac17_3269,international_treaties,none,ratification,title,Extradition and
 chamber,ac17_327,migration,unclear,,title,Organic law on asylum refugee status and subsidiary protection; direction not clear from the title.
 chamber,ac17_3272,media_information,none,,title,Reform of RAI and the public broadcasting service (copied from the Senate reading)
 chamber,ac17_3285,international_treaties;crime_security,none;none,ratification,title,Cooperation against crime with Jordan.
-chamber,ac17_3297,electoral_law;civil_rights_lgbt,none;pro,,title,Gender balance in the election of regional councils: more equality (copied from the Senate reading)
+chamber,ac17_3297,electoral_law;anti_discrimination,none;pro,,title,Gender balance in the election of regional councils: more equality (copied from the Senate reading)
 chamber,ac17_3299,international_treaties;defence_military,none;none,ratification,title,Defence cooperation with Azerbaijan (copied from the Senate reading)
 chamber,ac17_3300,international_treaties;university_research,none;none,ratification,title,Mutual recognition of university degrees with China (copied from the Senate reading)
 chamber,ac17_3301,international_treaties,none,ratification,title,EU partnership with Mongolia (copied from the Senate reading)
@@ -297,7 +297,7 @@ chamber,ac17_3330,international_treaties;taxation,none;none,ratification,title,T
 chamber,ac17_3331,international_treaties;taxation,none;none,ratification,title,Protocol amending the double taxation convention with Switzerland.
 chamber,ac17_3332,international_treaties;taxation,none;none,ratification,title,Tax information exchange with Liechtenstein: more enforcement against evasion.
 chamber,ac17_3340,other,none,omnibus,title,"Decree 154/2015 on unspecified economic and social matters; content not known, title only."
-chamber,ac17_3343,crime_security,pro,,title,New offence of fascist and Nazi-fascist propaganda (Fiano bill).
+chamber,ac17_3343,political_extremism,pro,,title,New offence of fascist and Nazi-fascist propaganda (Fiano bill).
 chamber,ac17_3365,anti_mafia_corruption;labour_market,pro;pro,,title,Protects whistleblowers in public and private employment.
 chamber,ac17_3365-B,anti_mafia_corruption;labour_market,pro;pro,,title,Protects whistleblowers reporting offences in public or private employment (copied from the Senate reading)
 chamber,ac17_338,agriculture_food,none,,title,Pelagic fishing and maritime professional titles.
@@ -674,7 +674,7 @@ chamber,ac18_2577,international_treaties,none,ratification,title,Extradition and
 chamber,ac18_2578,international_treaties;defence_military,none;none,ratification,title,Indefinite renewal of defence cooperation with North Macedonia
 chamber,ac18_2579,international_treaties;digital_telecom,none;none,ratification,title,Protocol amending the Council of Europe data protection convention (108+)
 chamber,ac18_2617,covid_emergency,pro,extension,knowledge,Extends the COVID-19 state of emergency and its measures beyond July 2020
-chamber,ac18_2619,electoral_law;civil_rights_lgbt,none;pro,,title,Imposes gender parity rules in regional elections: extends equality
+chamber,ac18_2619,electoral_law;anti_discrimination,none;pro,,title,Imposes gender parity rules in regional elections: extends equality
 chamber,ac18_2631,international_treaties;defence_military,none;none,ratification,title,Defence cooperation with Argentina (copied from the Senate reading)
 chamber,ac18_2641,environment_climate,unclear,,title,"Changes the ban on hunting from aircraft, vehicles and motorboats: direction not clear from the title"
 chamber,ac18_2648,public_administration;infrastructure_transport;digital_telecom,none;none;none,,title,Simplification and digital innovation decree 2020 (copied from the Senate reading)
@@ -791,7 +791,7 @@ chamber,ac18_484,energy,none,,title,Continuity of the energy authority ARERA
 chamber,ac18_491,health_system;politics_transparency,none;none,,title,Sunshine act: transparency of relations between industry and health operators
 chamber,ac18_506,disability_family,none,,title,Allowance after divorce or dissolution of a civil union
 chamber,ac18_52,environment_climate;business_support,unclear;none,,title,Public and participatory management of the water cycle
-chamber,ac18_522,labour_market;civil_rights_lgbt,pro;pro,,title,Closing the gender pay gap and supporting women's employment
+chamber,ac18_522,labour_market;anti_discrimination,pro;pro,,title,Closing the gender pay gap and supporting women's employment
 chamber,ac18_523,school;culture_sport,none;none,,title,Physical education in primary school
 chamber,ac18_543,electoral_law,none,,title,Changes to Chamber and municipal election laws and referendum rules
 chamber,ac18_544,school;university_research,none;none,,title,"Reform of higher technical education (ITS), first reading"
@@ -825,7 +825,7 @@ chamber,ac19_1039,international_treaties;business_support,none;none,ratification
 chamber,ac19_1040,international_treaties;business_support,none;none,ratification,title,EU investment protection agreement with Singapore
 chamber,ac19_1041,international_treaties;business_support,none;none,ratification,title,Geneva Act of the Hague Agreement on international registration of industrial designs
 chamber,ac19_1042,health_system;foreign_policy_other,none;none,,title,Health care for Italian citizens resident abroad (AIRE)
-chamber,ac19_1049,civil_rights_lgbt,none,,title,National day against body shaming
+chamber,ac19_1049,anti_discrimination,none,,title,National day against body shaming
 chamber,ac19_1060,energy;health_system,none;none,,title,"Support to families and firms for energy bills, health and tax measures 2023"
 chamber,ac19_1067,infrastructure_transport,none,,title,Strait of Messina bridge decree
 chamber,ac19_107,business_support;taxation,none;pro,,title,Tax breaks and incentives for innovative start-ups and SMEs
@@ -1051,7 +1051,7 @@ chamber,ac19_2473-B,regional_autonomy,pro,,knowledge,Reform of the Trentino-Alto
 chamber,ac19_2482,disasters_reconstruction,none,,title,"Decree 65/2025: floods in Emilia-Romagna, Tuscany, Marche and Campi Flegrei bradyseism"
 chamber,ac19_2488,culture_sport,none,,title,Decree 96/2025 on organising major sporting events and sport
 chamber,ac19_2488-B,culture_sport,none,,title,"Decree 96/2025 on organising major sporting events and sport, later reading"
-chamber,ac19_249,civil_rights_lgbt;health_system,pro;none,,title,Prevents discrimination against former cancer patients (right to be forgotten): extends rights
+chamber,ac19_249,anti_discrimination;health_system,pro;none,,title,Prevents discrimination against former cancer patients (right to be forgotten): extends rights
 chamber,ac19_2500,regional_autonomy;politics_transparency,none;none,,title,Composition of regional executives and councils and incompatibilities (copied from the Senate reading)
 chamber,ac19_2511,public_administration,none,,title,Career development and performance evaluation of public managers and staff
 chamber,ac19_2521,culture_sport,none,,title,Safety rules for underwater (diving) activities
@@ -1394,7 +1394,7 @@ senate,43693,international_treaties;taxation,none;none,ratification,title,Tax in
 senate,43694,international_treaties;taxation,none;none,ratification,title,Tax information exchange agreement with the Cook Islands: strengthens enforcement against tax evasion
 senate,43695,international_treaties,none,ratification,title,Working holiday agreement with South Korea
 senate,43696,international_treaties;crime_security;anti_mafia_corruption,none;none;none,ratification,title,"Cooperation with Estonia against organised crime, terrorism and drug trafficking"
-senate,43706,electoral_law;civil_rights_lgbt,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
+senate,43706,electoral_law;anti_discrimination,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
 senate,43713,civil_rights_lgbt,pro,,title,Civil unions between same-sex persons: extends rights
 senate,43719,justice_system,pro,,knowledge,"Reform of personal precautionary measures (law 47/2015): pre-trial detention as last resort, more guarantees for suspects"
 senate,43733,civil_rights_lgbt;disability_family,unclear;none,,title,Amends civil code and divorce law on dissolution of marriage and property regime: direction not clear from title
@@ -1405,7 +1405,7 @@ senate,43742,international_treaties;university_research,none;none,ratification,t
 senate,43743,international_treaties;taxation,none;none,ratification,title,Protocol amending the double taxation convention with Mexico
 senate,43751,defence_military;development_cooperation,none;none,,title,"Decree 2/2014: extends international military and police missions, development cooperation and peace initiatives"
 senate,43790,school,none,,title,Decree 3/2014: extends automatic salary increments for school staff
-senate,43795,electoral_law;civil_rights_lgbt,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
+senate,43795,electoral_law;anti_discrimination,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
 senate,43814,crime_security;digital_telecom;disability_family,pro;none;none,,knowledge,Prevention and fight against cyberbullying of minors (law 71/2017): adds police warning procedure
 senate,43816,banking_finance;business_support,none;none,,title,Delegation to reform the credit guarantee consortia (confidi)
 senate,43833,constitutional_reform,none,,title,"Constitutional bill reforming bicameralism, cutting the number of MPs and streamlining the legislative procedure"
@@ -1424,8 +1424,8 @@ senate,43927,business_support;energy;infrastructure_transport,none;none;none,omn
 senate,43928,international_treaties;digital_telecom,none;none,ratification,title,EU-Norway cooperation agreement on satellite navigation
 senate,43929,international_treaties;banking_finance,none;none,ratification,title,Financial collaboration agreement with San Marino
 senate,43930,international_treaties;taxation,none;none,ratification,title,Additional protocol to the double taxation convention with South Korea
-senate,43932,electoral_law;civil_rights_lgbt,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
-senate,43939,electoral_law;civil_rights_lgbt,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
+senate,43932,electoral_law;anti_discrimination,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
+senate,43939,electoral_law;anti_discrimination,none;pro,,title,European Parliament election law: gender representation guarantees for the 2014 elections (more equality)
 senate,43940,environment_climate,pro,,title,Rules on environmental monitoring and control: more protection
 senate,43943,development_cooperation,none,,title,Reorganisation of development cooperation and international solidarity
 senate,43966,international_treaties,none,ratification,title,Strategic collaboration agreement with Montenegro
@@ -1498,7 +1498,7 @@ senate,44620,international_treaties;drugs;crime_security,none;none;none,ratifica
 senate,44621,international_treaties;disability_family,none;none,ratification,title,Hague convention on parental responsibility and protection of children
 senate,44622,crime_security;infrastructure_transport,pro;none,,title,Creates the offences of road homicide and road personal injury: tougher on crime
 senate,44631,international_treaties;taxation,none;none,ratification,title,Tax information exchange agreement with Gibraltar: strengthens enforcement against tax evasion
-senate,44639,electoral_law;civil_rights_lgbt,none;pro,,title,Gender balance in the election of regional councils: more equality
+senate,44639,electoral_law;anti_discrimination,none;pro,,title,Gender balance in the election of regional councils: more equality
 senate,44653,banking_finance,none,,title,Reorganisation of financial advisory activity
 senate,44693,agriculture_food;disability_family,none;none,,title,Rules on social farming
 senate,44699,culture_sport,none,,title,Research prize and library of the Di Vagno foundation
@@ -1928,7 +1928,7 @@ senate,53069,electoral_law;covid_emergency,none;none,,title,Elections in 2020 du
 senate,53158,public_administration;infrastructure_transport;digital_telecom,none;none;none,,title,Simplification and digital innovation decree 2020
 senate,53180,income_support;disability_family,pro;none,,title,Delegation for the single universal child allowance (assegno unico)
 senate,53181,defence_military;labour_market,none;pro,,title,Trade-union freedom in the armed forces and military police
-senate,53210,electoral_law;civil_rights_lgbt,none;pro,,title,Decree imposing gender parity in ordinary regions' elections
+senate,53210,electoral_law;anti_discrimination,none;pro,,title,Decree imposing gender parity in ordinary regions' elections
 senate,53220,budget_law,none,,title,State accounts 2019
 senate,53221,budget_law,none,,title,Budget adjustment 2020
 senate,53236,international_treaties;digital_telecom,none;none,ratification,title,Seat of the Galileo satellite control centre in Italy
@@ -2008,14 +2008,14 @@ senate,55223,business_support,none,,title,Support for start-ups and innovative S
 senate,55266,gender_violence,pro,,title,Stronger measures against domestic and gender violence
 senate,55268,gender_violence,none,inquiry_commission,title,Inquiry commission on femicide and gender-based violence
 senate,55281,end_of_life,pro,,title,Medically assisted voluntary death
-senate,55285,civil_rights_lgbt;health_system,pro;none,,title,Right to be forgotten for former cancer patients: against discrimination
+senate,55285,anti_discrimination;health_system,pro;none,,title,Right to be forgotten for former cancer patients: against discrimination
 senate,55286,international_treaties;taxation,none;none,ratification,title,Taxation of cross-border workers with Switzerland
 senate,55320,culture_sport,none,,title,Constitution: sport (art. 33)
 senate,55321,culture_sport,none,,title,Constitution: sport (art. 33)
 senate,55340,reproductive_rights,contra,,title,Makes surrogacy committed abroad punishable: restricts it
 senate,55351,defence_military,none,,title,National Unity and Armed Forces day
 senate,55864,health_system,none,,title,National day for veterinary prevention
-senate,55869,civil_rights_lgbt;health_system,pro;none,,title,Equal treatment for former cancer patients: against discrimination
+senate,55869,anti_discrimination;health_system,pro;none,,title,Equal treatment for former cancer patients: against discrimination
 senate,55883,reproductive_rights,contra,,title,Makes surrogacy committed abroad by Italians punishable: restricts it
 senate,55934,regional_autonomy,pro,,title,Implementation of differentiated autonomy (art. 116): more powers to regions
 senate,55935,prisons;crime_security;covid_emergency,pro;pro;contra,omnibus,knowledge,Rave decree 2022: no prison benefits for non-cooperating inmates; offence of illegal raves; ends health workers' vaccine obligation early
@@ -2095,7 +2095,7 @@ senate,56933,agriculture_food,none,,title,Ban on lab-grown meat and on meat name
 senate,56955,environment_climate;infrastructure_transport,none;none,,title,Drought decree 2023: water scarcity and water infrastructure
 senate,56988,banking_finance,none,,title,Capital markets competitiveness and delegation to reform financial law
 senate,56996,international_treaties,none,ratification,title,Judicial assistance in criminal matters with Armenia
-senate,57014,civil_rights_lgbt;health_system,pro;none,,title,Right to be forgotten for former cancer patients: extends anti-discrimination rights
+senate,57014,anti_discrimination;health_system,pro;none,,title,Right to be forgotten for former cancer patients: extends anti-discrimination rights
 senate,57021,international_treaties;culture_sport;university_research,none;none;none,ratification,title,Cultural scientific and technological cooperation with Costa Rica
 senate,57022,income_support;labour_market,contra;contra,,knowledge,Labour decree May 2023: replaces citizenship income with narrower inclusion allowance and loosens fixed-term contracts
 senate,57027,international_treaties;taxation,none;none,ratification,title,Taxation of cross-border workers and double taxation with Switzerland
@@ -2114,7 +2114,7 @@ senate,57162,business_support,none,,title,Rules for the profession of tourist gu
 senate,57180,gender_violence;crime_security,pro;pro,,title,Criminal law changes against domestic violence: stronger protection
 senate,57181,eu_integration,none,,title,Decree 69/2023 to comply with EU obligations and close infringement procedures
 senate,57195,regional_autonomy;constitutional_reform,contra;none,,title,Constitution: supremacy clause and moving shared matters to exclusive state power: more central control
-senate,57215,civil_rights_lgbt;health_system,pro;none,,title,Anti-discrimination rights for former cancer patients
+senate,57215,anti_discrimination;health_system,pro;none,,title,Anti-discrimination rights for former cancer patients
 senate,57229,justice_system,none,,title,Communication of income changes for state-funded legal aid
 senate,57232,crime_security,pro,,title,Looting during disasters (sciacallaggio) becomes an aggravating circumstance: tougher on crime
 senate,57251,international_treaties;environment_climate,none;pro,ratification,title,Protocol on transboundary air pollution
@@ -2135,8 +2135,8 @@ senate,57371,labour_market;taxation,pro;none,extension,title,Protection of worke
 senate,57385,constitutional_reform,none,,title,Constitution: direct election of the Prime Minister
 senate,57390,business_support,none,,title,Rules for the profession of tourist guide
 senate,57412,school,none,,title,Non-cognitive and transversal skills in schools and adult education
-senate,57416,civil_rights_lgbt;health_system,pro;none,,title,Right to be forgotten and equal treatment for former cancer patients
-senate,57431,civil_rights_lgbt;health_system,pro;none,,title,Anti-discrimination rights for former cancer patients
+senate,57416,anti_discrimination;health_system,pro;none,,title,Right to be forgotten and equal treatment for former cancer patients
+senate,57431,anti_discrimination;health_system,pro;none,,title,Anti-discrimination rights for former cancer patients
 senate,57435,defence_military,pro,,knowledge,Government revision of arms export law 185/1990: loosens controls and transparency on arms exports
 senate,57442,international_treaties;prisons,none;none,ratification,title,Transfer of sentenced persons with the United Arab Emirates
 senate,57450,international_treaties;infrastructure_transport,none;none,ratification,title,EU air transport agreement with Qatar
@@ -2184,7 +2184,7 @@ senate,57883,international_treaties;migration,none;contra,ratification,title,Ita
 senate,57890,electoral_law,none,,title,Rules for the 2024 elections and population registers
 senate,57891,international_treaties;agriculture_food,none;none,ratification,title,Seat of the International Organisation of Vine and Wine
 senate,57900,university_research;health_system,none;none,,title,Delegation to revise admission to medicine dentistry and veterinary degrees
-senate,57902,civil_rights_lgbt,pro,,title,Measures against antisemitism and adoption of its operational definition
+senate,57902,anti_discrimination,pro,,title,Measures against antisemitism and adoption of its operational definition
 senate,57904,taxation,unclear,,title,Decree 212/2023 on superbonus building tax credits: direction not clear from title
 senate,57911,culture_sport,none,,title,Prize for masters of Italian cuisine
 senate,57925,culture_sport;infrastructure_transport,none;none,,title,Governance of the Milano Cortina 2026 Olympic infrastructure company
@@ -2301,14 +2301,14 @@ senate,59313,digital_telecom,none,,title,Rules and delegations on artificial int
 senate,59320,business_support,none,,title,Decree 92/2025 supporting productive sectors
 senate,59339,budget_law,none,,title,State accounts 2024
 senate,59340,budget_law,none,,title,Budget adjustment 2025
-senate,59355,civil_rights_lgbt,unclear,,title,Adoption of the operational definition of antisemitism: effect on rights not clear from title
+senate,59355,anti_discrimination,unclear,,title,Adoption of the operational definition of antisemitism: effect on rights not clear from title
 senate,59356,disability_family,none,,title,Constitution art. 38: rights of persons with disabilities
 senate,59357,environment_climate,pro,,title,Abolishes hunters' right to enter private land: more protection
 senate,59387,taxation,none,,title,Amendments to the 2023 tax reform delegation law
 senate,59399,taxation,unclear,,title,Decree 84/2025 on tax matters: direction not clear from title
 senate,59464,disability_family,none,,title,Constitution art. 38: equality and inclusion of persons with disabilities
 senate,59478,business_support;environment_climate,none;none,,title,Valorisation of the sea as an economic resource
-senate,59493,civil_rights_lgbt,pro,,title,Measures against antisemitism and adoption of its operational definition
+senate,59493,anti_discrimination,pro,,title,Measures against antisemitism and adoption of its operational definition
 senate,59495,disability_family,none,,title,Constitution art. 38: recognition and protection of persons with disabilities
 senate,59541,justice_system;constitutional_reform,pro;none,,knowledge,"Nordio constitutional reform, second deliberation: separation of careers and disciplinary court (presented as stronger judge impartiality)"
 senate,59566,environment_climate,pro,,title,Bans hunting to protect wild animals: more protection
@@ -2317,14 +2317,14 @@ senate,59612,regional_autonomy,pro,,knowledge,Reform of the Trentino-Alto Adige 
 senate,59640,foreign_policy_other,none,,title,Revision of services for citizens and firms abroad
 senate,59654,budget_law,none,,title,State budget 2026-2028
 senate,59695,regional_autonomy,unclear,,title,Amendments to the Friuli-Venezia Giulia statute: direction not clear from title
-senate,59733,civil_rights_lgbt;digital_telecom,pro;none,,title,Prevention of antisemitism including online platform content
+senate,59733,anti_discrimination;digital_telecom,pro;none,,title,Prevention of antisemitism including online platform content
 senate,59752,health_system;foreign_policy_other,none;none,,title,Health care for Italians abroad resident outside the EU and EFTA
 senate,59753,business_support,none,,title,Decree 180/2025: operational continuity of former ILVA plants
 senate,59761,school,none,,title,Informed (parental) consent for school activities
 senate,59768,eu_integration,none,,title,European delegation law 2025: transposition of EU directives
-senate,59816,civil_rights_lgbt;school;university_research,pro;none;none,,title,Prevention of antisemitism and awareness initiatives in schools and universities
-senate,59830,civil_rights_lgbt,pro,,title,Prevention and contrast of antisemitism
-senate,59834,civil_rights_lgbt,pro,,title,Prevention of antisemitism and racial ethnic or religious hatred and discrimination
+senate,59816,anti_discrimination;school;university_research,pro;none;none,,title,Prevention of antisemitism and awareness initiatives in schools and universities
+senate,59830,anti_discrimination,pro,,title,Prevention and contrast of antisemitism
+senate,59834,anti_discrimination,pro,,title,Prevention of antisemitism and racial ethnic or religious hatred and discrimination
 senate,59837,culture_sport;business_support,none;none,,title,Promotion of Italian walking routes (cammini) for culture and tourism
 senate,59838,school,none,,title,Delegation to support non-formal educational and recreational activities
 senate,59851,public_administration,none,,title,Careers of public managers and performance evaluation of public staff

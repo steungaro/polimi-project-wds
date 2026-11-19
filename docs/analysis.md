@@ -133,8 +133,8 @@ whether a law is tougher or softer). Every voted bill is therefore labelled with
 
 ### Codebook (`reference/issues.csv`)
 
-There are 47 issues, each with a definition and one of 10 broad areas. Examples: migration, Ukraine and Russia,
-Israel and Palestine, end of life, regional autonomy, taxation, labour market, housing. For 22
+There are 49 issues, each with a definition and one of 10 broad areas. Examples: migration, Ukraine and Russia,
+Israel and Palestine, end of life, regional autonomy, taxation, labour market, housing. For 24
 of them the codebook defines an axis, for example:
 
 - migration: more open ↔ more restrictive;
@@ -478,6 +478,31 @@ issues move most: regional autonomy in the 19th goes from 75–85% for every fam
 the opposition and 93% for the majority, which is the vote on the Calderoli law and not motions on
 cohesion funds or gambling. Labour in the 18th no longer rests on the fair-pay motions.
 
+### Two issues split, and contested documents
+
+Checks on the 19th legislature showed two issues mixing contested and consensual documents:
+
+- `civil_rights_lgbt` held the civil unions and the ddl Zan, but also antisemitism laws, the right
+  to be forgotten for former cancer patients and motions against racism, voted by almost
+  everyone. The right came out at 82% "extends rights".
+- `crime_security` held self-defence and the security decrees, but also the motions to dissolve
+  neo-fascist groups, labelled "tougher on crime", so the left looked tough on crime.
+
+Two issues were added to the codebook (now 49): `anti_discrimination` (racism, antisemitism,
+equality between women and men, disability, former cancer patients) and `political_extremism`
+(neo-fascist and other extremist groups; jihadist terrorism stays in `crime_security`).
+`civil_rights_lgbt` now covers LGBT rights and family law only. The 408 documents carrying one of
+the two old issues were checked by 2 subagents, which only decided whether the issue stays or
+moves to a new one, keeping its direction: 68 moved to `anti_discrimination` and 10 to
+`political_extremism`. On the 19th legislature, `crime_security` now reads FdI, Lega and FI 95%,
+PD 27%, M5S 40% on the "tougher" side.
+
+`contested` (in `issue_positions`) marks a document–issue on which at least one family is mostly
+on the pro side and another mostly on the other side. 75% of the position rows are on contested
+documents, but the share varies by issue: 19% for gender-based violence (almost everything
+unanimous), about 54% for anti-mafia and regional autonomy, 86% for Israel, 92% for migration.
+The explorer can hide the uncontested documents.
+
 ### Camp of the sponsor
 
 - **Sponsor of a motion:** the group of its first signer on the day of the vote.
@@ -500,7 +525,7 @@ on opposition documents.
 The page has three parts:
 - **Filters:** issue (flagship issues first), house, and documents of the family's own camp, of the
   other camp, or all. A switch adds the second and third issues of motions and bills (sensitivity
-  check).
+  check), another hides the documents every family voted the same way.
 - **Heatmap:** the share of each family's documents on the pro side, by year (weighted as above;
   cells with fewer than 2 documents are hidden).
 - **Table:** the documents, each with its summary, sponsor, outcome and how every family voted.

@@ -7,11 +7,25 @@ Reads reference/bill_issues.csv, reference/motion_issues.csv, data/clean/ and
 data/analysis/family_positions.parquet. Writes to data/analysis/:
 
     rollcall_issues.parquet   one row per roll call and issue
-        house, leg, rollcall_id, date, source (bill / motion), doc_id, issue, direction,
-        carries_direction, sponsor_family, sponsor_majority, summary
+        house, leg, rollcall_id, date, source (bill / motion), doc_id, kind, issue, rank,
+        direction, carries_direction, headline, sponsor_family, sponsor_majority, summary
     issue_positions.parquet   one row per roll call, issue and family, only where the direction
                               counts: the family's position and whether it is on the pro side
-        ... family, position, family_majority, pro_side, sponsor_side (own / other / unknown)
+        ... family, position, family_majority, pro_side, sponsor_side (own / other / unknown),
+        weight
+
+`rank` is the place of the issue in the label (1 = main issue). `headline` marks the directions
+used for the main results: the main issue of every document, plus every issue of a resolution.
+Resolutions close a debate on government communications (European Councils, DEF, missions) and
+cover several subjects by nature: each issue labelled there is an explicit commitment (e.g. a
+ceasefire in Gaza in a European Council resolution). In motions and bills a second or third issue
+is often a side detail (school fees as taxation, gambling as local autonomy) while the vote is
+about the main one, so those directions are kept only for a sensitivity check (`headline` False).
+
+`weight` makes each document count once per family and issue: 1 / the number of roll calls on
+that document where the family voted yes or no. Without it a motion voted in ten parts would
+weigh ten times a motion voted once. Shares of the pro side are weighted means. When several bills
+share one final vote (bills absorbed into one law), that vote is counted once, under the first bill.
 
 Which roll calls carry the direction of their document:
 - motions and resolutions: the vote on the whole document or on some of its commitments (not
@@ -53,7 +67,9 @@ def split_labels(labels: pd.DataFrame, drop_knowledge_directions: bool) -> pd.Da
     """One row per document and issue. With `drop_knowledge_directions`, a pro/contra resting on
     basis = knowledge becomes `unclear`."""
     out = labels.assign(issue=labels["issues"].str.split(";"), direction=labels["directions"].str.split(";"))
-    out = out.explode(["issue", "direction"], ignore_index=True)
+    out = out.explode(["issue", "direction"])
+    out["rank"] = out.groupby(level=0).cumcount() + 1
+    out = out.reset_index(drop=True)
     if drop_knowledge_directions:
         guessed = (out["basis"] == "knowledge") & out["direction"].isin(DIRECTIONS)
         out.loc[guessed, "direction"] = "unclear"
@@ -68,7 +84,7 @@ def bill_rollcalls(rollcalls: pd.DataFrame) -> pd.DataFrame:
     df = links.merge(rc, on=["house", "rollcall_id"]).merge(labels, on=["house", "bill_id"])
     df["carries_direction"] = df["is_final"] & df["direction"].isin(DIRECTIONS)
     df["summary"] = df["note"]
-    return df.assign(source="bill").rename(columns={"bill_id": "doc_id"})
+    return df.assign(source="bill", kind="bill").rename(columns={"bill_id": "doc_id"})
 
 
 def normalise(name: str) -> str:
@@ -100,7 +116,9 @@ def motion_sponsors(motions: pd.DataFrame) -> pd.DataFrame:
     se = motions[motions["house"] == "senate"].copy()
     surname = se["title"].str.extract(
         r"(?:n\.?\s*\d+|\d-\d{5}|G\d+)[^,]*,\s*([A-Z][\w'’ ]+?)\s*(?:,|\be\b|\bed\b|\(|$)")[0]
-    se["last"] = surname.fillna("").map(normalise)
+    # where the text was saved, the first signer of the page ("ROMANI Paolo": surname in capitals)
+    from_text = se["signer"].str.extract(r"^((?:[A-Z'’]+\s?)+)(?:\s[A-Z][a-z]|$)")[0].str.strip()
+    se["last"] = from_text.fillna(surname).fillna("").map(normalise)
     sen = members[members["house"] == "senate"]
     unique = sen.groupby(["leg", "last"])["member_id"].nunique().loc[lambda s: s == 1].index
     sen = sen.set_index(["leg", "last"]).loc[lambda d: d.index.isin(unique)].reset_index()
@@ -116,7 +134,8 @@ def motion_rollcalls(rollcalls: pd.DataFrame) -> pd.DataFrame:
     links = pd.read_parquet(CLEAN / "rollcall_motions.parquet").astype({"house": str})
     rc = rollcalls[["house", "leg", "rollcall_id", "date"]]
     df = (links.merge(rc, on=["house", "rollcall_id"])
-          .merge(labels.drop(columns="leg"), on=["house", "motion_id"]))
+          .merge(labels.drop(columns="leg"), on=["house", "motion_id"])
+          .merge(motions[["house", "motion_id", "kind"]], on=["house", "motion_id"]))
     df["carries_direction"] = df["part"].isin(["whole", "part"]) & df["direction"].isin(DIRECTIONS)
     sponsors = motion_sponsors(motions)
     df = df.rename(columns={"motion_id": "doc_id"}).merge(sponsors, on=["house", "doc_id"], how="left")
@@ -136,15 +155,17 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     rollcalls = pd.read_parquet(CLEAN / "rollcalls.parquet").astype({"house": str})
     support = pd.read_parquet(CLEAN / "confidence_support.parquet").astype({"house": str})
-    cols = ["house", "leg", "rollcall_id", "date", "source", "doc_id", "issue", "direction",
-            "carries_direction", "basis", "sponsor_family", "summary"]
+    cols = ["house", "leg", "rollcall_id", "date", "source", "doc_id", "kind", "issue", "rank", "direction",
+            "carries_direction", "headline", "basis", "sponsor_family", "summary"]
     issues = pd.concat([bill_rollcalls(rollcalls), motion_rollcalls(rollcalls)], ignore_index=True)
+    issues["headline"] = (issues["rank"] == 1) | (issues["kind"] == "resolution")
     issues = issues.reindex(columns=cols)
     issues["sponsor_majority"] = majority_on(issues, "sponsor_family", support)
     issues.to_parquet(OUT / "rollcall_issues.parquet", index=False)
 
     positions = pd.read_parquet(OUT / "family_positions.parquet").astype({"house": str})
-    counted = issues[issues["carries_direction"]]
+    # several bills absorbed into one law share its final vote: count that vote once per issue
+    counted = issues[issues["carries_direction"]].drop_duplicates(["house", "rollcall_id", "issue"])
     pos = counted.merge(positions[["house", "rollcall_id", "family", "position", "government"]],
                         on=["house", "rollcall_id"])
     pos = pos[pos["position"].isin(["yes", "no"])].reset_index(drop=True)
@@ -154,11 +175,13 @@ def main() -> None:
     pos["sponsor_side"] = "unknown"
     pos.loc[known, "sponsor_side"] = (pos.loc[known, "sponsor_majority"] == pos.loc[known, "family_majority"]).map(
         {True: "own", False: "other"})
+    rows = pos.groupby(["house", "doc_id", "issue", "family"])["rollcall_id"].transform("size")
+    pos["weight"] = 1 / rows
     pos.to_parquet(OUT / "issue_positions.parquet", index=False)
 
     print(f"rollcall_issues: {len(issues):,} rows ({issues['rollcall_id'].nunique():,} roll calls), "
           f"{issues['carries_direction'].sum():,} carrying a direction")
-    print(f"issue_positions: {len(pos):,} rows; sponsor side: {pos['sponsor_side'].value_counts().to_dict()}")
+    print(f"issue_positions: {len(pos):,} rows, {pos['headline'].sum():,} headline; sponsor side: {pos['sponsor_side'].value_counts().to_dict()}")
 
 
 if __name__ == "__main__":

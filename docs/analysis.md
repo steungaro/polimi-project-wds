@@ -264,7 +264,11 @@ the same codebook.
   resolutions) and 670 in the Senate. They are linked to 5,889 roll calls.
 - **Chamber:** full text from the PDF of each act. Two documents are missing because their PDFs
   are broken on the server.
-- **Senate:** title of the roll call only. The texts cannot be downloaded.
+- **Senate:** the text of 294 of the 299 voted motions. `senato.it` refuses scripts, so these
+  pages were opened by hand and saved (see docs/data.md). Missing: 1-00062 of the 19th (page not
+  available), one 18th-legislature motion whose roll-call title has no number, and three
+  proposals of the Giunta delle elezioni filed as motions. Resolutions (mostly proposals on
+  government communications, printed only in the sitting reports) rest on the roll-call title.
 - Each roll call records which part was voted (`part`):
   - `whole`: the whole document;
   - `premise`: the premise only;
@@ -289,9 +293,9 @@ the same codebook.
 
   | Basis | Rows | What the label rests on |
   |---|---|---|
-  | `text` | 2,568 | The commitments of the document. Chamber only. |
-  | `title` | 462 | The Senate title. |
-  | `knowledge` | 211 | The labeller's knowledge, mostly Senate resolutions whose title gives only the debate. |
+  | `text` | 2,861 | The commitments of the document: Chamber, and Senate motions. |
+  | `title` | 219 | The Senate title (resolutions, orders of the day). |
+  | `knowledge` | 161 | The labeller's knowledge, mostly Senate resolutions whose title gives only the debate. |
 
 - **Truncated text.** Labellers saw the first 300 characters of the premise and the first 1,800
   of the commitments. Long resolutions (international missions, European Councils) were labelled
@@ -336,8 +340,30 @@ the same codebook.
 - **One fix from a comment.** A 2024 resolution asking for humanitarian aid and reception for
   Ukrainians had `ukraine_russia = unclear`. It is now `pro`.
 - Both fixes are recorded in the label notes.
-- The Senate documents have very few directions (one in the sample), since most titles do not say
-  which way a document pushes.
+- The Senate documents labelled from the title have very few directions (one in the sample), since
+  most titles do not say which way a document pushes.
+
+### Senate motions relabelled on their text
+
+The 293 Senate motions with a saved text were labelled again from their commitments by 6
+subagents, with the same instructions, without seeing the old labels: first the 106 on flagship
+issues, then the other 187.
+
+- Main issue unchanged for 85% of them (84% for the second group); 97% of the new labels share at
+  least one issue with the old one.
+- Directions: no direction flipped from pro to contra or back. The first 106 have 72 usable
+  directions instead of 57, the other 187 have 41 instead of 7: most titles do not say which way a
+  motion pushes. Of the issues in both labels of the first group, 27 changed direction:
+  mostly `unclear` or `none` became `pro` once the commitments were visible (e.g. the 2014 motions
+  on Mare Nostrum that ask for EU-wide reception), and a few `pro` became `none` (the ecobonus
+  motions are about lower taxes, not the environment).
+- One label set by hand: the PD motion of 10 October 2023 on Israel (1-00076) is `none`, not `pro`.
+  It asks what the majority and Italia Viva motions of the same day ask (hostages, Israel's
+  defence, two states) and adds humanitarian corridors only.
+- 1-00051 of the 18th (gender violence), saved later, was labelled by hand from its text.
+- Two documents on Patrick Zaki (Chamber motion 1/00421 of the 18th and a Senate order of the day)
+  had `citizenship = pro`. They ask to grant citizenship to one person for merit and do not change
+  the citizenship rules, so their direction is now `none`.
 
 ### Rule for party positions
 
@@ -353,12 +379,15 @@ text or the title. A `yes` on a `pro` document or a `no` on a `contra` document 
 
 | Issue | What it shows |
 |---|---|
-| Israel and Palestine | 19th legislature: left 96%, M5S 93% and PD 88% on the side of more pressure on Israel; FdI, Lega and FI 16%. In the 17th the PD was at 43%. |
-| Ukraine and Russia | 17th (sanctions after Crimea): PD 100%; M5S, Lega, FI and left 20–30%. 18th (Draghi, 2022): about 98% for every family. 19th: M5S 19% and left 17%. |
-| Migration | M5S 62% in the 17th, 47% in the 18th (government with the Lega), 100% in the 19th. FdI, Lega and FI 0–14% throughout, except the Lega at 31% in the 18th. |
+| Israel and Palestine | 19th legislature: left 93%, M5S 92% and PD 94% on the side of more pressure on Israel; FdI, Lega and FI 14%. In the 17th the PD was at 43%. |
+| Ukraine and Russia | 17th (sanctions after Crimea): PD 100%; M5S, Lega, FI and left 23–25%, FdI 0%. 18th (Draghi, 2022): 93% for most families, FdI (in opposition) 76%. 19th: M5S 19%, left 20%, PD 68%, FdI, Lega and FI 71%. |
+| Migration | M5S 86% in the 17th, 41% in the 18th (government with the Lega), 100% in the 19th. FdI, Lega and FI 0–12% throughout, except the Lega at 30% in the 18th. |
+
+Shares are computed as in section 5: main issue of motions and bills, every issue of resolutions,
+each document counted once per family.
 
 **Caveat.** The majority usually votes against opposition motions whatever they say. This
-explains, for instance, the 73% of FdI and Lega on Ukraine in the 19th: they vote down opposition
+explains, for instance, the 71% of FdI and Lega on Ukraine in the 19th: they vote down opposition
 motions that ask for even more support. To tell a real position from opposition dynamics, compare
 votes on the motions of one's own side with votes on the other side's.
 
@@ -380,13 +409,55 @@ gives the family positions on the roll calls that count.
 - Bill directions with `basis = knowledge` are kept: there the knowledge is about what the law
   does, and it was checked against the official pages.
 
-This gives 2,630 roll calls with a direction (421 final votes on bills, 2,209 votes on motions), 3,407 roll call–issue pairs in all.
+This gives 2,704 roll calls with a direction (421 final votes on bills, 2,283 votes on motions),
+3,498 roll call–issue pairs in all.
+
+### Which issues count, and how much each document weighs
+
+A document has up to three issues, main first. Two checks on the first results showed that
+counting every issue of every roll call distorts the positions:
+
+- **Secondary issues.** About half of the roll call–issue pairs are a second or third issue. In
+  motions and bills these are often side details: school fees labelled as taxation, the powers of
+  municipalities over gambling as regional autonomy. The vote is about the main issue, so a share
+  built on them says little about the secondary one. In resolutions it is different: they close
+  a debate on government communications (European Councils, DEF, missions) and cover several
+  subjects by nature, and the labellers added an issue only when the commitments take a clear
+  position on it (e.g. a ceasefire in Gaza in a European Council resolution). Most of the evidence
+  on Israel and Ukraine comes from there: 19 of the 35 documents with a direction on Israel and
+  86 of the 147 on Ukraine have it as a second or third issue of a resolution.
+- **Votes by parts.** Some motions are voted in 7–10 parts. Counted roll call by roll call, a
+  handful of documents dominated an issue (e.g. the fair-pay motions made up most of the labour
+  votes of the 18th).
+
+Rules:
+
+| Case | Counts in the main results (`headline`)? |
+|---|---|
+| Main issue of any document | yes |
+| Second and third issues of a resolution | yes |
+| Second and third issues of a motion, bill or order of the day | no, kept for a sensitivity check |
+
+- **One document, one vote per family.** `weight` = 1 / the number of roll calls on the document
+  where the family voted yes or no, so the parts of a document together count as one document,
+  with the share of parts the family voted on the pro side. Shares are weighted means.
+- No intermediate weights (e.g. 1, 0.5, 0.25 by rank): any value would be arbitrary, while the
+  rule above rests on what the documents are.
+- With these rules 2,058 roll calls and 1,319 documents count (1,488 document–issue pairs, out of
+  2,089 with any direction).
+
+**Effect.** The flagship issues barely move, since their evidence is main issues and resolutions
+(e.g. Israel in the 19th: left 96% → 93%, PD 88% → 94%, the right 16% → 14%). The tangential
+issues move most: regional autonomy in the 19th goes from 75–85% for every family to 17–33% for
+the opposition and 93% for the majority, which is the vote on the Calderoli law and not motions on
+cohesion funds or gambling. Labour in the 18th no longer rests on the fair-pay motions.
 
 ### Camp of the sponsor
 
 - **Sponsor of a motion:** the group of its first signer on the day of the vote.
   - Chamber: the signer's name from the PDF. Found for 96% of documents.
-  - Senate: the surname in the roll-call title, kept when only one senator has it. Found for 86%.
+  - Senate: the first signer of the saved text, otherwise the surname in the roll-call title; kept
+    when only one senator has that surname. Found for 91%.
 - **Majority or opposition:** a family is in the majority if most of its members voted for the
   government at the last confidence vote in that house.
 - **`sponsor_side`:** `own` when the voting family and the sponsor are on the same side of that
@@ -395,13 +466,15 @@ This gives 2,630 roll calls with a direction (421 final votes on bills, 2,209 vo
 
 Reading positions on each camp's documents separately is how the explorer separates a position
 from the majority's habit of rejecting opposition motions. For example, on Ukraine in the 19th
-legislature FdI, Lega and FI vote on the pro side 100% of the time on majority documents and 71%
+legislature FdI, Lega and FI vote on the pro side 100% of the time on majority documents and 62%
 on opposition documents.
 
 ### Explorer: Issues page
 
 The page has three parts:
 - **Filters:** issue (flagship issues first), house, and documents of the family's own camp, of the
-  other camp, or all.
-- **Heatmap:** the share of each family's votes on the pro side, by year.
+  other camp, or all. A switch adds the second and third issues of motions and bills (sensitivity
+  check).
+- **Heatmap:** the share of each family's documents on the pro side, by year (weighted as above;
+  cells with fewer than 2 documents are hidden).
 - **Table:** the documents, each with its summary, sponsor, outcome and how every family voted.

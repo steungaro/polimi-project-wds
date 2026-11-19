@@ -446,9 +446,12 @@ def page_issues():
 
     secondary = st.toggle("Also count the second and third issues of motions and bills (sensitivity check)",
                           key="is_secondary")
+    contested = st.toggle("Only contested documents (hide those every family voted the same way)", key="is_contested")
     p = positions[positions.issue == issue]
     if not secondary:
         p = p[p.headline]
+    if contested:
+        p = p[p.contested]
     if house != "both":
         p = p[p.house == house]
     if side != "all":

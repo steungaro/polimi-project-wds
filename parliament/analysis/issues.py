@@ -12,7 +12,7 @@ data/analysis/family_positions.parquet. Writes to data/analysis/:
     issue_positions.parquet   one row per roll call, issue and family, only where the direction
                               counts: the family's position and whether it is on the pro side
         ... family, position, family_majority, pro_side, sponsor_side (own / other / unknown),
-        weight
+        weight, contested
 
 `rank` is the place of the issue in the label (1 = main issue). `headline` marks the directions
 used for the main results: the main issue of every document, plus every issue of a resolution.
@@ -26,6 +26,11 @@ about the main one, so those directions are kept only for a sensitivity check (`
 that document where the family voted yes or no. Without it a motion voted in ten parts would
 weigh ten times a motion voted once. Shares of the pro side are weighted means. When several bills
 share one final vote (bills absorbed into one law), that vote is counted once, under the first bill.
+
+`contested` marks the documents that split the families: on a document and issue, at least one
+family is mostly on the pro side (weighted share >= 0.5) and another mostly on the other side.
+A document every family voted the same way (e.g. a new offence everyone approved) says nothing
+about where the parties differ, and it can flatten an issue's shares; the explorer can hide them.
 
 Which roll calls carry the direction of their document:
 - motions and resolutions: the vote on the whole document or on some of its commitments (not
@@ -177,11 +182,16 @@ def main() -> None:
         {True: "own", False: "other"})
     rows = pos.groupby(["house", "doc_id", "issue", "family"])["rollcall_id"].transform("size")
     pos["weight"] = 1 / rows
+    share = (pos.assign(w=pos["pro_side"] * pos["weight"])
+             .groupby(["house", "doc_id", "issue", "family"])["w"].sum())
+    split = share.groupby(["house", "doc_id", "issue"]).agg(lambda s: (s >= 0.5).any() and (s < 0.5).any())
+    pos["contested"] = pos.set_index(["house", "doc_id", "issue"]).index.map(split).astype(bool)
     pos.to_parquet(OUT / "issue_positions.parquet", index=False)
 
     print(f"rollcall_issues: {len(issues):,} rows ({issues['rollcall_id'].nunique():,} roll calls), "
           f"{issues['carries_direction'].sum():,} carrying a direction")
-    print(f"issue_positions: {len(pos):,} rows, {pos['headline'].sum():,} headline; sponsor side: {pos['sponsor_side'].value_counts().to_dict()}")
+    print(f"issue_positions: {len(pos):,} rows, {pos['headline'].sum():,} headline, "
+          f"{pos['contested'].mean():.0%} on contested documents; sponsor side: {pos['sponsor_side'].value_counts().to_dict()}")
 
 
 if __name__ == "__main__":

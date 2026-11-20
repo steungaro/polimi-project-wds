@@ -22,13 +22,13 @@ senate,85,FdI,fdi,sure,
 chamber,gr1609,SI-SEL-POS-LU,left,sure,"SEL, then Sinistra Italiana"
 chamber,gr3070,LEU-ART 1-SI,left,sure,Liberi e Uguali
 chamber,gr4154,AVS,left,sure,"Alleanza Verdi e Sinistra: SI + Greens, not the same party as LeU"
-chamber,gr2749,MDP-LU,left,decided,"Articolo 1-MDP: 2017 split from the PD (Bersani, Speranza), later part of LeU: counted with the left"
+chamber,gr2749,MDP-LU,left,decided,"Articolo 1-MDP: 2017 split from the PD (Bersani, Speranza), later part of LeU: counted with the left. In 2017 it voted like SI-SEL (gr1609) on 69-90% of roll calls per quarter, like the PD on 45-62%; but it voted confidence in Gentiloni from April to September 2017, while SI-SEL always voted no, so in those months the left family counts as majority"
 chamber,gr3251,IV-IC'E',liberal_centre,sure,Italia Viva (Renzi)
 senate,86,IV-PSI,liberal_centre,sure,Italia Viva
 chamber,gr4211,IV-CR,liberal_centre,sure,Italia Viva
 senate,91,Az-IV-RE / IV-C-RE / IV-CR,liberal_centre,sure,"Azione + Italia Viva until 2023, then Italia Viva"
 chamber,gr4135,AZ-PER-RE,liberal_centre,sure,Azione (Calenda)
-chamber,gr1613,CI,liberal_centre,proposed,"Scelta Civica (Monti), later Civici e Innovatori: liberal centre, in the centre-left governments"
+chamber,gr1613,CI,liberal_centre,decided,"Scelta Civica (Monti), later Civici e Innovatori: liberal centre, in the centre-left governments; same family as the Senate group 74"
 chamber,gr1849,AP-CPE-NCD-NCI,centre_left_centrists,decided,"Nuovo Centrodestra (Alfano): split from the PdL, in the centre-left governments 2013-2018"
 chamber,gr2670,NCI-SCPI-MAIE,centre_left_centrists,decided,"Scelta Civica-ALA, renamed Noi con l'Italia-SC in Dec 2017: voted with the PD 91-99% of the time in 2016-2017"
 chamber,gr3591,CI,moderate_centre_right,sure,"Coraggio Italia (Toti, Brugnaro), 2021-2022"
@@ -46,11 +46,11 @@ chamber,gr3033,MISTO,mixed,sure,Mixed group: no common line
 chamber,gr4111,MISTO,mixed,sure,Mixed group: no common line
 senate,9,Misto,mixed,sure,Mixed group: no common line
 senate,74,SCMpI / SCpI,liberal_centre,decided,"Scelta Civica (Monti), Senate 2013-2015: same family as the Chamber group"
-senate,70,SCpI / PI,liberal_centre,decided,"Scelta Civica, then Per l'Italia (Mauro, Casini) after the Nov 2013 split, 2013-2014"
+senate,70,SCpI / PI,liberal_centre,decided,"Scelta Civica, then Per l'Italia (Mauro, Casini) after the Nov 2013 split, 2013-2014; the Chamber group with the same Per l'Italia component (gr1889, later DeS-CD) is democratic_centre: both families sat with the centre-left governments of the 17th legislature"
 senate,73,NCD / AP / AP-CpE-NCD,centre_left_centrists,decided,"Nuovo Centrodestra (Alfano), later Area Popolare: same as the Chamber group"
 senate,76,AL-A / ALA,centre_left_centrists,decided,"ALA (Verdini): ex-Forza Italia senators supporting the Renzi and Gentiloni governments, 2015-2018"
 senate,72,GAL,moderate_centre_right,decided,"Grandi Autonomie e Liberta: small centre-right parties, votes with FI 92% of the time"
 senate,80,"FL (Id-PL, PLI)",moderate_centre_right,decided,"Federazione della Liberta (Quagliariello): ex-NCD back to the centre-right opposition, 2017-2018"
 senate,75,CRi / CoR,moderate_centre_right,decided,"Conservatori e Riformisti (Fitto): 2015 split from Forza Italia, opposition"
-senate,81,NcI,moderate_centre_right,decided,"Noi con l'Italia, Dec 2017-2018: same as the Chamber group"
+senate,81,NcI,moderate_centre_right,decided,"Noi con l'Italia, Dec 2017-2018: part of the centre-right coalition at the 2018 election. Not the same as the Chamber group gr2670, which took the NcI name only in Dec 2017 after years as Scelta Civica-ALA allied with the PD, and is centre_left_centrists"
 senate,79,Art.1-MDP / Art.1-MDP-LeU,left,decided,"Articolo 1-MDP: 2017 split from the PD, later part of LeU: same as the Chamber group"

@@ -63,6 +63,14 @@ These match the known history:
   `moderate_centre_right` keeps the small allies of Forza Italia: GAL, FL, CoR, Noi con
   l'Italia (Senate), Coraggio Italia and Noi Moderati. Rule: a family groups parties that sat
   on the same side, not only parties with similar ideas.
+- **`left` in the Chamber, 2017**: it holds SI-SEL (`gr1609`, always in opposition) and Articolo
+  1-MDP (`gr2749`, split from the PD in February 2017). The two groups voted alike on 69–90% of roll
+  calls per quarter (MDP and PD on 45–62%), so they stay one family. But MDP voted confidence in
+  Gentiloni from April to September 2017 and SI-SEL never did: with more deputies, MDP makes the
+  family count as majority in those months. Both voted no from October 2017.
+- **`left` in the Senate** is only MDP (2017–2018). Sinistra Italiana, LeU in the 18th and AVS in
+  the 19th sat in the Mixed group, which has no family because its members follow no common line,
+  so the Senate has no left family outside 2017–2018.
 - **Senate, Oct–Dec 2017**: NCD/AP agrees with the PD on only 17% of contested roll calls.
   Those roll calls are mostly on the end-of-life law, which NCD/AP opposed.
 

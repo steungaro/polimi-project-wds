@@ -199,6 +199,11 @@ calls with two slightly different titles) must be deduplicated in the cleaning s
 - **Wrong confidence flags (Chamber)**: two final votes on decrees and the two budget-deviation
   resolutions of spring 2020 carry the flag but are not confidence votes (the opposition voted
   yes too). Final votes and resolutions whose text never mentions "fiducia" are not counted.
+- **Confidence asked on rejecting a text**: on 17 September 2014 (Senate, `17-312-A1`) the
+  government put the question of confidence on the rejection of amendment 24.0.100, so the
+  amendment was voted and the government side voted no. `rollcalls.confidence_on_rejection` marks
+  such votes (only this one, from the title "sulla reiezione del quale"), and `confidence_support`
+  swaps yes and no for them.
 - **Majority and opposition** are measured, not written by hand: `confidence_support` records
   how each party family voted on each confidence vote (`supports` = most of its members who
   cast a vote said yes), and `governments` gives the government in office on each date
@@ -211,11 +216,13 @@ calls with two slightly different titles) must be deduplicated in the cleaning s
   `parliament/senate_appello.py` reads them and writes `data/raw/senate/leg<N>/appello/`
   (roll calls with ids `<leg>-<sitting>-A<k>`, and votes), which `parliament/clean.py` adds to the
   downloaded ones: 109 roll calls (71 of the 17th, 37 of the 18th, one of the 19th missing from the
-  open data), 99 of them on confidence and 10 on no-confidence motions. Names are matched to the
+  open data): 98 on confidence, 10 on no-confidence motions and the budget-deviation resolution of
+  March 2020, which also needs a vote by name (absolute majority) but is not a confidence vote, so
+  for recovered roll calls the title must say "fiducia". Names are matched to the
   senators in office on the day (surname, first name for homonyms, a few missing commas in the
   lists); 104 of 109 agree with the official yes and no totals, the others by one or two votes,
   and 8 count one or two abstentions the lists do not print. `confidence_support` now covers the Senate
-  in all three legislatures (65, 60 and 60 confidence votes). The families of the small groups of
+  in all three legislatures (65, 59 and 60 confidence votes). The families of the small groups of
   the Senate 17th were chosen before this, from how often each group voted like PD, FI and M5S
   (`reference/party_families.csv`, notes column).
 

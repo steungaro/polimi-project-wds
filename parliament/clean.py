@@ -39,6 +39,7 @@ ROLLCALL_COLUMNS = [
     "approved",
     "present", "voting", "yes", "no", "abstain", "majority",
     "is_final", "is_confidence", "is_no_confidence", "is_secret",
+    "confidence_on_rejection",  # confidence asked on rejecting the text voted: the government side votes no
 ]
 COUNT_COLUMNS = ["present", "voting", "yes", "no", "abstain", "majority"]
 
@@ -104,6 +105,7 @@ def chamber_rollcalls(leg: int, folder: Path) -> pd.DataFrame:
         "is_confidence": flagged & ~no_confidence,
         "is_no_confidence": no_confidence,
         "is_secret": df["is_secret"].eq("1"),
+        "confidence_on_rejection": False,
     })
     for c in COUNT_COLUMNS:
         out[c] = pd.to_numeric(df[c], errors="coerce").astype("Int64")
@@ -128,6 +130,10 @@ def senate_rollcalls(leg: int, folder: Path) -> pd.DataFrame:
         df = pd.concat([df, pd.read_parquet(appello)], ignore_index=True)
 
     title = clean_text(df["title"])
+    recovered = df["number"].fillna("").str.startswith("A")
+    confidence = ((title.str.contains(r"\bfiducia\b", case=False, na=False)
+                   | (df["type"].eq("nominale con appello") & ~recovered))
+                  & ~title.str.contains("sfiducia", case=False, na=False))
     out = pd.DataFrame({
         "rollcall_id": df["rollcall_id"],
         "date": pd.to_datetime(df["date"], format="%Y-%m-%d"),
@@ -140,13 +146,17 @@ def senate_rollcalls(leg: int, folder: Path) -> pd.DataFrame:
         "approved": df["outcome"].map({"approvato": True, "respinto": False}),
         "is_final": title.eq("Votazione finale"),
         # No flag in the source. Confidence votes are taken by roll call by name ("nominale con
-        # appello") and their title says "fiducia" (whole word, so not "sfiducia"); either is enough,
-        # since some titles are truncated (e.g. "Em. 1.9000, il Governo").
-        "is_confidence": (title.str.contains(r"\bfiducia\b", case=False, na=False)
-                          | df["type"].eq("nominale con appello"))
-                         & ~title.str.contains("sfiducia", case=False, na=False),
+        # appello") and their title says "fiducia" (whole word, so not "sfiducia"); either is enough
+        # in the open data, since some titles are truncated (e.g. "Em. 1.9000, il Governo"). The roll
+        # calls recovered from the reports have the full subject, and other votes by name are among
+        # them (e.g. the budget-deviation resolution of March 2020, which needs an absolute
+        # majority): there the title must say "fiducia".
+        "is_confidence": confidence,
         "is_no_confidence": title.str.contains("sfiducia", case=False, na=False),
         "is_secret": df["type"].eq("segreta"),
+        # "dell'emendamento 24.0.100, sulla reiezione del quale il Governo ha posto la questione di
+        # fiducia" (Sept 2014): the amendment is voted, and the government side votes no
+        "confidence_on_rejection": confidence & title.str.contains("reiezione", case=False, na=False),
     })
     for c in COUNT_COLUMNS:
         out[c] = pd.to_numeric(df[c], errors="coerce").astype("Int64")
@@ -634,10 +644,14 @@ def build_confidence_support(rollcalls: pd.DataFrame, governments: pd.DataFrame)
     """
     families = pd.read_csv(FAMILIES_FILE, dtype=str)[["house", "group_id", "family"]]
     conf = rollcalls[rollcalls["is_confidence"] & rollcalls["has_votes"]][["house", "leg", "rollcall_id", "date"]]
+    rejection = set(rollcalls.loc[rollcalls["confidence_on_rejection"], "rollcall_id"])
     v = pd.read_parquet(CLEAN / "votes", columns=["house", "rollcall_id", "group_id", "choice"],
                         filters=[("rollcall_id", "in", conf["rollcall_id"].tolist())])
     v = v[v["choice"].isin(["yes", "no", "abstain"])].astype({"house": str, "rollcall_id": str, "group_id": str})
     v = v.merge(families, on=["house", "group_id"], how="left")
+    # confidence on rejecting a text: a no is a vote for the government, so swap yes and no
+    flip = v["rollcall_id"].isin(rejection)
+    v.loc[flip, "choice"] = v.loc[flip, "choice"].map({"yes": "no", "no": "yes", "abstain": "abstain"})
     counts = (v.groupby(["house", "rollcall_id", "family", "choice"], observed=True).size()
                .unstack(fill_value=0).reindex(columns=["yes", "no", "abstain"], fill_value=0).reset_index())
     counts["supports"] = counts["yes"] > (counts["no"] + counts["abstain"])

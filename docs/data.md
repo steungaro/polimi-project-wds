@@ -105,6 +105,14 @@ office on the day: 290,228 speeches, 139,416 by the chair; of the others 95.6% h
 (most of the rest are members of the government who are not senators); 22,039 vote statements,
 flagged from the request "Domando di parlare per dichiarazione di voto".
 
+**Chunks for retrieval** (`parliament/rag/chunks.py`): speeches of both houses (without the chair
+and without speeches under 200 characters) and motion texts are cut into chunks of about 1,500
+characters at paragraph and sentence boundaries, repeating a short last sentence in the next chunk,
+reading 20,000 speeches at a time to keep the memory under 3 GB. 725,701 chunks (451,474 Chamber
+speeches, 249,521 Senate speeches, 24,706 motions), 802 million characters
+(`data/rag/chunks.parquet`, 437 MB). Embeddings are computed by
+`parliament/rag/embed.py`, which can split the work between computers (see its docstring).
+
 ## Endpoint quirks
 
 - At most 10,000 rows per response.

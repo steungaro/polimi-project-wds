@@ -1,0 +1,5 @@
+# retrieval ("Ask the Parliament"): embeddings on CPU
+# PyTorch for CPU only (much smaller than the default build):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-rag.txt
+sentence-transformers[onnx]>=3.3

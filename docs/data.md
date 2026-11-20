@@ -74,6 +74,37 @@ The Senate alone supports a long-run analysis from 1996.
 - Senators also carry their Chamber terms (`osr:mandato` `C_<leg>_...`): useful to follow people
   across houses.
 
+## Speeches in the Assembly
+
+**Chamber** (`parliament/download_speeches.py`, `parliament/speeches.py`). The open data link every
+Assembly sitting (`ocd:seduta`, `dc:relation`) to its stenographic report on `documenti.camera.it`,
+which answers scripts. The HTML version is used
+(`https://documenti.camera.it/leg<N>/resoconti/assemblea/html/sed<NNNN>/stenografico.htm`): every
+speech is a `p.intervento` whose speaker links to the deputy's page with `idPersona`, the person id
+of the vote tables, and agenda items and their phases are `p.titolo` and `p.sottotitolo`. All 2,237
+sittings of the 17th-19th legislatures were downloaded on 2026-11-19 (845 MB, about 50 minutes at
+one request per second, none missing) and split into 214,906 speeches besides the chair's, about
+470 million characters. 99.9% have a member id; the group and family come from the memberships on
+the day, as for the votes, and agree with the group printed next to the name in all but 3 of the
+93,508 speeches where it is printed. Speeches under a "Dichiarazioni di voto" phase are flagged.
+
+**Senate.** `osr:Intervento` records say who spoke, in which sitting and on which subject, but carry
+no text. The text is only in the stenographic report on `senato.it`, behind the WAF, so it has to be
+opened by hand like the motions. The lists `data/raw/senate/speeches_to_save.html` (646 sittings of
+the 19th legislature) and `speeches_to_save_2.html` (1,219 of the 17th and 18th, final and trust
+votes first), built from the yearly lists of Assembly reports, were opened in the browser and each
+page's text saved as `data/raw/senate/speeches/sen_leg<L>_s<NNN>.txt`: all 1,865 sittings.
+`data/raw/senate/check_speeches.py` lists the ones still missing.
+
+`parliament/senate_speeches.py` splits them into speeches (`data/clean/senate_speeches.parquet`,
+same columns as the Chamber's). The text has no HTML classes, so a speech starts at a line
+"SURNAME (Group). ...", "SURNAME, role. ..." or "PRESIDENTE. ...", and an agenda item at a line that
+begins like the next entry of the report's table of contents (97.5% of the entries found).
+Speakers are matched to senators by surname (first name or group for homonyms) among those in
+office on the day: 290,228 speeches, 139,416 by the chair; of the others 95.6% have a member_id
+(most of the rest are members of the government who are not senators); 22,039 vote statements,
+flagged from the request "Domando di parlare per dichiarazione di voto".
+
 ## Endpoint quirks
 
 - At most 10,000 rows per response.

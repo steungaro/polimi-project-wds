@@ -201,12 +201,20 @@ calls with two slightly different titles) must be deduplicated in the cleaning s
   cast a vote said yes), and `governments` gives the government in office on each date
   (from the Chamber data). This also catches changes during a government, e.g. Forza Italia
   supporting Letta until the 2013 split, or Articolo 1 leaving the Gentiloni majority.
-- **Senate confidence votes before 2021 are missing**: no roll call by name and no "fiducia" title
-  appears in 2018–2020, although several confidence votes took place (e.g. the Conte I government,
-  June 2018). The 17th legislature (2013–2018) has none at all: one title mentions "fiducia"
-  and no roll call is by name. So `confidence_support` covers the Senate only from 2021; for
-  the Senate 17th, the families of the small groups were chosen from how often each group
-  voted like PD, FI and M5S (`reference/party_families.csv`, notes column).
+- **Senate roll calls by name before 2021 are recovered from the reports**: the open data have no
+  roll call "nominale con appello" (the way the Senate votes confidence) before 2021, although
+  many took place (e.g. the Conte I government, June 2018). The stenographic reports print each
+  one in full: the senators who answered yes, no or abstained, and the official totals.
+  `parliament/senate_appello.py` reads them and writes `data/raw/senate/leg<N>/appello/`
+  (roll calls with ids `<leg>-<sitting>-A<k>`, and votes), which `parliament/clean.py` adds to the
+  downloaded ones: 109 roll calls (71 of the 17th, 37 of the 18th, one of the 19th missing from the
+  open data), 99 of them on confidence and 10 on no-confidence motions. Names are matched to the
+  senators in office on the day (surname, first name for homonyms, a few missing commas in the
+  lists); 104 of 109 agree with the official yes and no totals, the others by one or two votes,
+  and 8 count one or two abstentions the lists do not print. `confidence_support` now covers the Senate
+  in all three legislatures (65, 60 and 60 confidence votes). The families of the small groups of
+  the Senate 17th were chosen before this, from how often each group voted like PD, FI and M5S
+  (`reference/party_families.csv`, notes column).
 
 ## Size
 

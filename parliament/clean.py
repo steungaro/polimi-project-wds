@@ -121,6 +121,12 @@ def senate_rollcalls(leg: int, folder: Path) -> pd.DataFrame:
     sittings = pd.read_parquet(folder / "sittings.parquet").drop_duplicates("sitting_id")
     df = df.merge(sittings[["sitting_id", "date"]], on="sitting_id", how="left", validate="m:1")
 
+    # Roll calls by name missing from the open data (confidence votes before 2021), recovered
+    # from the stenographic reports by parliament.senate_appello; they carry their own date
+    appello = folder / "appello" / "rollcalls.parquet"
+    if appello.exists():
+        df = pd.concat([df, pd.read_parquet(appello)], ignore_index=True)
+
     title = clean_text(df["title"])
     out = pd.DataFrame({
         "rollcall_id": df["rollcall_id"],
@@ -515,7 +521,7 @@ def keep_if_closer_to_totals(identified: pd.DataFrame, unidentified: pd.DataFram
 
 def clean_votes(house: str, leg: int, folder: Path, rollcalls: pd.DataFrame,
                 members: pd.DataFrame, memberships: pd.DataFrame) -> pd.DataFrame:
-    files = sorted((folder / "votes").glob("*.parquet"))
+    files = sorted((folder / "votes").glob("*.parquet")) + sorted((folder / "appello").glob("votes.parquet"))
     columns = ["rollcall_id", "member_id", "choice"] + (["group_id"] if house == "chamber" else [])
     v = pd.concat([pd.read_parquet(f, columns=columns) for f in files], ignore_index=True)
     v["choice"] = v["choice"].astype(str)

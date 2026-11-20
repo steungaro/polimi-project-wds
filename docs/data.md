@@ -111,7 +111,10 @@ characters at paragraph and sentence boundaries, repeating a short last sentence
 reading 20,000 speeches at a time to keep the memory under 3 GB. 725,701 chunks (451,474 Chamber
 speeches, 249,521 Senate speeches, 24,706 motions), 802 million characters
 (`data/rag/chunks.parquet`, 437 MB). Embeddings are computed by
-`parliament/rag/embed.py`, which can split the work between computers (see its docstring).
+`parliament/rag/embed.py`, which can split the work between computers (see its docstring). On a
+CPU bge-m3 would take a day or more; `parliament/rag/embed_gpu.ipynb` runs it on a Colab or Kaggle
+GPU instead: on a Colab T4 all chunks took about 2 hours (`data/rag/embeddings/BAAI__bge-m3/`,
+`vectors.npy` 725,701 x 1024 float16, unit length, rows in the order of `chunk_ids.parquet`).
 
 ## Endpoint quirks
 

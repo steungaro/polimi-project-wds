@@ -22,12 +22,18 @@ python3 -m venv .venv
 # Full texts (PDF) of the Chamber motions and resolutions voted in the Assembly (about 2,600)
 .venv/bin/python -m parliament.download_motions --leg 17 18 19
 
+# Stenographic reports of the Chamber Assembly (HTML, about 850 MB)
+.venv/bin/python -m parliament.download_speeches --leg 17 18 19
+
 # Completeness checks
 .venv/bin/python -m parliament.verify
 ```
 
 Downloads are restartable: re-running the same command only fetches the missing days or
-sittings. Data goes to `data/raw/` (not versioned), about 50 MB in total.
+sittings. Data goes to `data/raw/` (not versioned).
+
+senato.it blocks scripts, so the Senate motion texts, resolutions and stenographic reports were
+opened by hand in a browser and their page text saved in `data/raw/senate/` (see `docs/data.md`).
 
 ## Cleaning and exploring
 
@@ -36,6 +42,11 @@ sittings. Data goes to `data/raw/` (not versioned), about 50 MB in total.
 .venv/bin/python -m parliament.clean
 # Motions and resolutions of both houses, their texts and the roll calls on them
 .venv/bin/python -m parliament.motions
+# Speeches of both houses: data/clean/speeches.parquet, data/clean/senate_speeches.parquet
+.venv/bin/python -m parliament.speeches
+.venv/bin/python -m parliament.senate_speeches
+# Senate roll calls by name before 2021, from the reports (run before parliament.clean)
+.venv/bin/python -m parliament.senate_appello
 # Analyses (data/analysis/, see docs/analysis.md)
 .venv/bin/python -m parliament.analysis.agreement
 .venv/bin/python -m parliament.analysis.topics
@@ -54,6 +65,18 @@ sittings. Data goes to `data/raw/` (not versioned), about 50 MB in total.
 .venv/bin/streamlit run apps/check_motions.py
 ```
 
+## Retrieval ("Ask the Parliament")
+
+```bash
+.venv/bin/pip install -r requirements-rag.txt   # see the file for the CPU-only PyTorch
+# Chunks of speeches and motions: data/rag/chunks.parquet
+.venv/bin/python -m parliament.rag.chunks
+# Their vectors (bge-m3): on a GPU with parliament/rag/embed_gpu.ipynb (Colab or Kaggle),
+# or on CPUs, split between computers (slow: see the docstring)
+.venv/bin/python -m parliament.rag.embed --share 0 1
+.venv/bin/python -m parliament.rag.embed --merge
+```
+
 ## Layout
 
 - `queries/chamber/`, `queries/senate/`: SPARQL queries (`.rq`) with `$leg`, `$day`, ... placeholders
@@ -63,6 +86,10 @@ sittings. Data goes to `data/raw/` (not versioned), about 50 MB in total.
 - `parliament/verify.py`: completeness checks
 - `parliament/download_motions.py`: downloads the texts of the Chamber motions and resolutions
 - `parliament/motions.py`: motions and resolutions of both houses, their texts and the roll calls on them
+- `parliament/download_speeches.py`, `parliament/speeches.py`: Chamber stenographic reports and their speeches
+- `parliament/senate_speeches.py`: speeches from the Senate reports saved by hand
+- `parliament/senate_appello.py`: Senate roll calls by name (confidence votes) recovered from the reports
+- `parliament/rag/`: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`) for retrieval
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
 - `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by month

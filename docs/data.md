@@ -81,12 +81,16 @@ Assembly sitting (`ocd:seduta`, `dc:relation`) to its stenographic report on `do
 which answers scripts. The HTML version is used
 (`https://documenti.camera.it/leg<N>/resoconti/assemblea/html/sed<NNNN>/stenografico.htm`): every
 speech is a `p.intervento` whose speaker links to the deputy's page with `idPersona`, the person id
-of the vote tables, and agenda items and their phases are `p.titolo` and `p.sottotitolo`. All 2,237
-sittings of the 17th-19th legislatures were downloaded on 2026-11-19 (845 MB, about 50 minutes at
-one request per second, none missing) and split into 214,906 speeches besides the chair's, about
-470 million characters. 99.9% have a member id; the group and family come from the memberships on
-the day, as for the votes, and agree with the group printed next to the name in all but 3 of the
-93,508 speeches where it is printed. Speeches under a "Dichiarazioni di voto" phase are flagged.
+of the vote tables, and agenda items and their phases are `p.titolo` and `p.sottotitolo`. The list of
+sittings from the open data is incomplete (in the 19th legislature 108 sittings are missing, almost
+all of July-October 2026; 42 in the 17th, one in the 18th), while their reports are online, so the
+download tries every sitting number up to the last one listed and a few after it, taking the date
+from the report's title when the open data lack it. All 2,393 sittings of the 17th-19th
+legislatures are on disk (905, 741, 747, up to 17 November 2026; first download 2026-11-19, the
+missing ones 2026-11-20, one request per second), split into 228,974 speeches besides the chair's.
+99.9% have a member id; the group and family come from the memberships on the day, as for the
+votes, and agreed with the group printed next to the name in all but 3 of the 93,508 speeches where
+it was printed (checked on the first download). Speeches under a "Dichiarazioni di voto" phase are flagged.
 
 **Senate.** `osr:Intervento` records say who spoke, in which sitting and on which subject, but carry
 no text. The text is only in the stenographic report on `senato.it`, behind the WAF, so it has to be
@@ -108,13 +112,16 @@ flagged from the request "Domando di parlare per dichiarazione di voto".
 **Chunks for retrieval** (`parliament/rag/chunks.py`): speeches of both houses (without the chair
 and without speeches under 200 characters) and motion texts are cut into chunks of about 1,500
 characters at paragraph and sentence boundaries, repeating a short last sentence in the next chunk,
-reading 20,000 speeches at a time to keep the memory under 3 GB. 725,701 chunks (451,474 Chamber
-speeches, 249,521 Senate speeches, 24,706 motions), 802 million characters
-(`data/rag/chunks.parquet`, 437 MB). Embeddings are computed by
+reading 20,000 speeches at a time to keep the memory under 3 GB. 758,290 chunks (484,063 Chamber
+speeches, 249,521 Senate speeches, 24,706 motions), 838 million characters
+(`data/rag/chunks.parquet`, 456 MB). Embeddings are computed by
 `parliament/rag/embed.py`, which can split the work between computers (see its docstring). On a
 CPU bge-m3 would take a day or more; `parliament/rag/embed_gpu.ipynb` runs it on a Colab or Kaggle
-GPU instead: on a Colab T4 all chunks took about 2 hours (`data/rag/embeddings/BAAI__bge-m3/`,
-`vectors.npy` 725,701 x 1024 float16, unit length, rows in the order of `chunk_ids.parquet`).
+GPU instead: on a Colab T4 the first 725,701 chunks took about 2 hours, and the 32,589 chunks of
+the Chamber sittings downloaded later took 6 minutes on a Kaggle T4 (the old chunks were unchanged,
+same ids and text, so their vectors were kept). `data/rag/embeddings/BAAI__bge-m3/`: `vectors.npy`
+758,290 x 1024 float16, unit length, rows in the order of `chunk_ids.parquet` and of
+`chunks.parquet`.
 
 ## Endpoint quirks
 

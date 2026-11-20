@@ -19,7 +19,9 @@ Restartable: reports already on disk are skipped.
 
 import argparse
 import logging
+import re
 import time
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -55,6 +57,21 @@ def sittings(leg: int) -> pd.DataFrame:
     return df.drop_duplicates("number").sort_values("number").reset_index(drop=True)
 
 
+MONTHS = {m: i for i, m in enumerate(["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+                                       "agosto", "settembre", "ottobre", "novembre", "dicembre"], 1)}
+TITLE_DATE = re.compile(r"Sed\. n\. (\d+) di \w+ (\d{1,2})°? (\w+) (\d{4})")  # "1° marzo"
+PROBE_AFTER_LAST = 5  # sittings tried after the last one listed, for the newest reports
+
+
+def date_from_report(path: Path) -> str | None:
+    """yyyymmdd from the page title: "Stenografico Assemblea - Sed. n. 742 di martedì 10 novembre 2026"."""
+    head = path.read_bytes()[:4000].decode("utf-8", errors="replace")
+    m = TITLE_DATE.search(head)
+    if not m or m[3].lower() not in MONTHS:
+        return None
+    return f"{m[4]}{MONTHS[m[3].lower()]:02d}{int(m[2]):02d}"
+
+
 def fetch(session: requests.Session, url: str) -> bytes | None:
     for attempt in range(1, ATTEMPTS + 1):
         try:
@@ -74,8 +91,12 @@ def download_leg(session: requests.Session, leg: int, limit: int | None) -> bool
     out = DATA_DIR / "chamber" / f"leg{leg}" / "speeches"
     out.mkdir(parents=True, exist_ok=True)
     sit = sittings(leg)
-    sit.to_csv(out / "sittings.csv", index=False)
-    todo = [n for n in sit["number"] if not (out / f"sed{n:04d}.htm").exists()]
+    # The open data miss some sittings (in the 19th legislature 108, almost all of July-October
+    # 2026), whose reports are online all the same: try every number up to the last one listed,
+    # and a few after it.
+    last = int(sit["number"].max())
+    numbers = range(1, last + PROBE_AFTER_LAST + 1)
+    todo = [n for n in numbers if not (out / f"sed{n:04d}.htm").exists()]
     if limit:
         todo = todo[:limit]
     log.info("leg%d: %d sittings, %d to download", leg, len(sit), len(todo))
@@ -95,6 +116,14 @@ def download_leg(session: requests.Session, leg: int, limit: int | None) -> bool
         if i % 50 == 0:
             log.info("leg%d: %d/%d", leg, i, len(todo))
     log.info("leg%d: done, %d not available: %s", leg, len(missing), missing[:30])
+    # sittings.csv: number and date of every report on disk, the date from the open data or,
+    # where they miss the sitting, from the report's title
+    listed = dict(zip(sit["number"].astype(int), sit["date"].astype(str)))
+    rows = []
+    for path in sorted(out.glob("sed*.htm")):
+        n = int(path.stem[3:])
+        rows.append({"number": n, "date": listed.get(n) or date_from_report(path)})
+    pd.DataFrame(rows).to_csv(out / "sittings.csv", index=False)
     return True
 
 

@@ -75,7 +75,17 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 # or on CPUs, split between computers (slow: see the docstring)
 .venv/bin/python -m parliament.rag.embed --share 0 1
 .venv/bin/python -m parliament.rag.embed --merge
+# Word index for search by exact words (SQLite FTS5): data/rag/search.sqlite
+.venv/bin/python -m parliament.rag.index
+# Search: by meaning and by words, filters, rerank, diversity (see the docstring)
+.venv/bin/python -m parliament.rag.search "reddito di cittadinanza" --house senate --leg 18
+# How they voted: ready-made SQL queries (DuckDB on data/clean and data/analysis)
+.venv/bin/python -m parliament.rag.votes rollcalls "reddito di cittadinanza" --final
+.venv/bin/python -m parliament.rag.votes families <rollcall_id>
 ```
+
+Retrieval uses no LLM: it finds the passages and the votes an answer must rest on. How it works,
+step by step, is in `parliament/rag/search.py` and `parliament/rag/votes.py`.
 
 ## Layout
 
@@ -89,7 +99,8 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 - `parliament/download_speeches.py`, `parliament/speeches.py`: Chamber stenographic reports and their speeches
 - `parliament/senate_speeches.py`: speeches from the Senate reports saved by hand
 - `parliament/senate_appello.py`: Senate roll calls by name (confidence votes) recovered from the reports
-- `parliament/rag/`: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`) for retrieval
+- `parliament/rag/`: retrieval: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`), word index (`index.py`),
+  hybrid search with rerank (`search.py`), SQL queries on the votes (`votes.py`)
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
 - `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by month

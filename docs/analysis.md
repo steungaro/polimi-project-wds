@@ -53,7 +53,8 @@ These match the known history:
   18 October 2017. This was checked against the endpoint: it holds 17,310 roll calls for the 17th
   legislature, all of which we have. The Senate's Gentiloni period therefore covers only Oct–Dec
   2017, which is dominated by the end-of-life law (DAT, Dec 2017). That law explains the unusual
-  M5S–PD agreement there.
+  M5S–PD agreement there. The confidence votes by name recovered from the reports (see
+  docs/data.md) add 15 roll calls inside the gap (Nov 2016–Aug 2017), too few to change this.
 - **Families must not mix alliances.** At first a single "moderate centre-right" family held
   NCD (in government with the PD, 2013–2018) and Noi Moderati (in the Meloni coalition). Its
   agreement with the PD then fell from 99% to 5%, which looked like one party changing side.
@@ -71,7 +72,7 @@ These match the known history:
 - **`left` in the Senate** is only MDP (2017–2018). Sinistra Italiana, LeU in the 18th and AVS in
   the 19th sat in the Mixed group, which has no family because its members follow no common line,
   so the Senate has no left family outside 2017–2018.
-- **Senate, Oct–Dec 2017**: NCD/AP agrees with the PD on only 17% of contested roll calls.
+- **Senate, Oct–Dec 2017**: NCD/AP agrees with the PD on only 19% of contested roll calls.
   Those roll calls are mostly on the end-of-life law, which NCD/AP opposed.
 
 ## 2. Topics by month (`parliament/analysis/topics.py`)

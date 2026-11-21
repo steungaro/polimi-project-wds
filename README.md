@@ -82,6 +82,8 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 # How they voted: ready-made SQL queries (DuckDB on data/clean and data/analysis)
 .venv/bin/python -m parliament.rag.votes rollcalls "reddito di cittadinanza" --final
 .venv/bin/python -m parliament.rag.votes families <rollcall_id>
+# One roll call as a hemicycle (HTML page in data/charts/): one dot per member, by vote
+.venv/bin/python -m parliament.rag.hemicycle <rollcall_id>
 ```
 
 Retrieval uses no LLM: it finds the passages and the votes an answer must rest on. How it works,
@@ -100,7 +102,8 @@ step by step, is in `parliament/rag/search.py` and `parliament/rag/votes.py`.
 - `parliament/senate_speeches.py`: speeches from the Senate reports saved by hand
 - `parliament/senate_appello.py`: Senate roll calls by name (confidence votes) recovered from the reports
 - `parliament/rag/`: retrieval: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`), word index (`index.py`),
-  hybrid search with rerank (`search.py`), SQL queries on the votes (`votes.py`)
+  hybrid search with rerank (`search.py`), SQL queries on the votes (`votes.py`), hemicycle chart
+  of a roll call (`hemicycle.py`)
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
 - `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by month

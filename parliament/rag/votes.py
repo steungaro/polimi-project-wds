@@ -286,8 +286,10 @@ class Votes:
 
     def agreement(self, family: str, other: str | None = None, house: str | None = None,
                   period_type: str = "government", contested: bool = True) -> pd.DataFrame:
-        """How often a family voted like the others, by government (or by year)."""
-        col = "agree_contested" if contested else "agree"
+        """How often a family voted like the others, by government (or by year). Family ids are
+        lowercase (pd, m5s, fi...): see reference/party_families.csv."""
+        family, other = family.strip().lower(), other.strip().lower() if other else None
+        col ="agree_contested" if contested else "agree"
         n = "n_contested" if contested else "n_rollcalls"
         params = [family, family]
         cond = ""

@@ -7,3 +7,6 @@ streamlit>=1.40
 altair>=5.4
 jupyterlab>=4.2
 matplotlib>=3.9
+duckdb>=1.1  # hemicycle in apps/cohesion.py
+# tests
+pytest>=7.4

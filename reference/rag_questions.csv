@@ -1,0 +1,62 @@
+id,kind,lang,question,house,date_from,date_to,families,speaker,source,pattern,rollcall_ids,expected
+t01,texts,it,Quali argomenti ha usato la Lega contro le unioni civili al Senato?,senate,2016-01-01,2016-02-29,lega,,,unioni civili|Cirinn|stepchild|adozion|famiglia,,Lega senators in the Cirinnà debate (Feb 2016)
+t02,texts,it,Come ha motivato il PD il sostegno alla legge sulle unioni civili in Senato?,senate,2016-01-01,2016-02-29,pd,,,unioni civili|Cirinn|stepchild|diritti,,PD senators in the Cirinnà debate (Feb 2016)
+t03,texts,it,Perché il Movimento 5 Stelle si è astenuto sulle unioni civili alla Camera nel maggio 2016?,chamber,2016-05-01,2016-05-31,m5s,,,unioni civili|Cirinn|stepchild|fiducia,vs17_622_026,M5S deputies; M5S abstained on the final vote (78 abstentions)
+t04,texts,it,Cosa ha detto Fratelli d'Italia sulla legittima difesa?,,2018-10-01,2019-03-31,fdi,,,legittima difesa,,FdI speeches on the 2018-2019 law
+t05,texts,it,Quali critiche ha fatto il PD alla legge sulla legittima difesa del 2019?,,2018-10-01,2019-03-31,pd,,,legittima difesa,,PD speeches on the 2018-2019 law
+t06,texts,it,Come ha difeso il Movimento 5 Stelle il reddito di cittadinanza quando è stato approvato?,,2019-01-01,2019-03-31,m5s,,,reddito di cittadinanza,,M5S speeches on decree 4/2019
+t07,texts,it,Quali obiezioni ha fatto Forza Italia al reddito di cittadinanza nel 2019?,,2019-01-01,2019-03-31,fi,,,reddito di cittadinanza,,FI speeches on decree 4/2019
+t08,texts,it,Cosa pensava la Lega del reddito di cittadinanza?,,2018-03-23,2024-12-31,lega,,,reddito di cittadinanza,,Lega speeches mentioning it (in favour in 2019 with the M5S; later critical)
+t09,texts,it,Perché il PD ha votato a favore del taglio dei parlamentari nel 2019 dopo aver votato contro?,chamber,2019-09-01,2019-10-31,pd,,,numero dei parlamentari|taglio|riduzione,vs18_234_001,PD deputies before the final vote of 8 Oct 2019 (PD voted yes)
+t10,texts,it,Cosa diceva il Movimento 5 Stelle sulla TAV Torino-Lione nell'agosto 2019?,senate,2019-08-01,2019-08-31,m5s,,,\bTAV\b|Torino-Lione|alta velocit,,M5S senators in the TAV motions debate (7 Aug 2019)
+t11,texts,it,Come si è schierata la Lega sulla TAV?,,2018-03-23,2019-12-31,lega,,,\bTAV\b|Torino-Lione,,Lega speeches (in favour of the TAV)
+t12,texts,it,Come ha giustificato Fratelli d'Italia l'opposizione al green pass?,,2021-07-01,2022-03-31,fdi,,,green pass|certificazione verde|certificato verde,,FdI speeches on the green pass decrees
+t13,texts,it,Quali argomenti sono stati usati contro l'invio di armi all'Ucraina?,,2022-02-24,2026-12-31,m5s left,,,Ucrain,,"M5S and left (AVS, SI) speeches against sending weapons"
+t14,texts,it,Come ha motivato il PD il sostegno militare all'Ucraina nel 2022?,,2022-02-24,2022-12-31,pd,,,Ucrain,,PD speeches in 2022
+t15,texts,it,Quali erano le critiche dell'opposizione all'autonomia differenziata nel 2024?,,2024-01-01,2024-06-30,pd m5s left liberal_centre,,,autonomia differenziata|Calderoli|livelli essenziali|\bLEP\b,vs19_309_246,"Opposition speeches; final vote at the Chamber 19 Jun 2024: PD, M5S, AVS, Az/IV against"
+t16,texts,it,Come ha difeso la Lega l'autonomia differenziata?,,2023-01-01,2024-06-30,lega,,,autonomia differenziata|livelli essenziali|\bLEP\b,,Lega speeches
+t17,texts,it,Cosa diceva Fratelli d'Italia sul premierato in Senato?,senate,2024-05-01,2024-06-30,fdi,,,premierato|elezione diretta|Presidente del Consiglio,,FdI senators in the May-June 2024 debate
+t18,texts,it,Quali argomenti ha usato il Movimento 5 Stelle sul suicidio assistito alla Camera?,chamber,2021-12-01,2022-03-31,m5s,,,morte volontaria|suicidio assistito|fine vita|eutanasia,,M5S deputies on the end-of-life bill (2021-2022)
+t19,texts,it,Come si è espressa Forza Italia sulla legge sul fine vita nel 2022?,chamber,2021-12-01,2022-03-31,fi,,,morte volontaria|suicidio assistito|fine vita|eutanasia,,FI deputies on the end-of-life bill
+t20,texts,it,Quali argomenti hanno usato le opposizioni a favore del salario minimo nel 2023?,chamber,2023-06-01,2023-12-31,pd m5s left,,,salario minimo,,"PD, M5S and AVS deputies on the minimum-wage bill (2023)"
+t21,texts,it,Come ha giustificato la Lega il no alla ratifica del MES?,,2023-01-01,2023-12-31,lega,,,\bMES\b|Meccanismo europeo di stabilit|salva.?Stati,,Lega speeches on the ESM ratification (rejected Dec 2023)
+t22,texts,it,Cosa diceva il Movimento 5 Stelle sull'obbligo vaccinale nel 2017?,,2017-06-01,2017-08-31,m5s,,,vaccin,,M5S speeches on the Lorenzin decree (summer 2017)
+t23,texts,it,Come ha difeso la maggioranza il decreto Cutro sui migranti?,chamber,2023-03-01,2023-05-31,fdi lega fi moderate_centre_right,,,Cutro|protezione speciale|migran|sbarchi,,Majority deputies on the Cutro decree (spring 2023)
+t24,texts,it,Cosa diceva il PD sul protocollo tra Italia e Albania sui migranti?,,2023-11-01,2024-03-31,pd,,,Albania,,PD speeches on the Italy-Albania protocol
+t25,texts,it,Perché la Lega accettò di bloccare la prescrizione nella legge spazzacorrotti?,chamber,2018-11-01,2018-12-31,lega,,,prescrizione|corruzione,,Lega deputies on the anti-corruption law (Nov-Dec 2018)
+t26,texts,it,Cosa ha detto Italia Viva sul ddl Zan in Senato?,senate,2021-07-01,2021-10-31,liberal_centre,,,Zan|omotransfob|identità di genere|omofob,18-371-1,IV senators on the Zan bill
+t27,texts,it,Cosa ha detto Matteo Renzi al Senato nel dibattito sulla fiducia a Conte del gennaio 2021?,senate,2021-01-18,2021-01-20,,RENZI,,.,18-293-A1,Renzi's speech of 19 Jan 2021
+t28,texts,it,Come ha spiegato Mario Draghi la crisi di governo al Senato nel luglio 2022?,senate,2022-07-20,2022-07-21,,DRAGHI,,.,18-454-1,Draghi's speeches of 20 Jul 2022
+t29,texts,it,Quali priorità ha indicato Giorgia Meloni nel discorso per la fiducia in Senato?,senate,2022-10-25,2022-10-27,,MELONI,,.,,Meloni's speech in the Senate (26 Oct 2022); check: it must not be cited as PD (surname shared with senator Marco Meloni)
+t30,texts,it,Cosa ha detto Matteo Salvini al Senato nell'agosto 2019?,senate,2019-08-01,2019-08-31,lega,SALVINI,,.,,Salvini in the Senate in August 2019 (TAV motions; government crisis)
+m01,motions,it,Quali mozioni chiedono misure contro la violenza sulle donne?,,,,,,motion,violenza (contro|sulle|nei confronti delle) (le )?donne|femminicid|violenza di genere,,Motions and resolutions on violence against women
+m02,motions,it,Cosa chiedevano le mozioni sul salario minimo?,,,,,,motion,salario minimo|retribuzione minima|salario orario minimo,19-91-10,Motions on the minimum wage (Senate motion 8 rejected 25 Jul 2023)
+m03,motions,it,Quali mozioni sono state presentate sulla crisi in Ucraina dal Movimento 5 Stelle?,,2022-02-24,2026-12-31,m5s,,motion,Ucrain,,M5S motions and resolutions on Ukraine
+m04,motions,it,Quali mozioni sull'ILVA di Taranto sono state presentate?,,,,,,motion,ILVA|Taranto|ex Ilva|Acciaierie,,Motions on ILVA / Taranto steel plant
+v01,votes,it,Come hanno votato i gruppi sulla fiducia al governo Draghi al Senato?,senate,2021-02-17,2021-02-18,,,,,18-298-A1,"262 yes, 40 no, 2 abstain; all families yes except FdI (no); M5S yes 82% (part of it voted no)"
+v02,votes,it,Quanti voti ha avuto Conte nella fiducia al Senato del 19 gennaio 2021 e cosa ha fatto Italia Viva?,senate,2021-01-19,2021-01-19,,,,,18-293-A1,"156 yes, 140 no, 16 abstain; Italia Viva abstained"
+v03,votes,it,Come hanno votato Lega e Forza Italia sulla fiducia del 20 luglio 2022 al Senato?,senate,2022-07-20,2022-07-20,,,,,18-454-1,"95 yes, 38 no; Lega, FI and M5S did not vote (no family position), FdI no; Draghi resigned the next day"
+v04,votes,it,Come hanno votato i partiti sulla tagliola al ddl Zan?,senate,2021-10-27,2021-10-27,,,,,18-371-1,"Secret vote: 154 for stopping the bill, 131 against, 2 abstain; how each party voted is not known"
+v05,votes,it,Come hanno votato i partiti sul voto finale del taglio dei parlamentari alla Camera?,chamber,2019-10-08,2019-10-08,,,,,vs18_234_001,"553 yes, 14 no, 2 abstain; all families yes"
+v06,votes,it,Chi ha votato contro la legge sulle unioni civili alla Camera?,chamber,2016-05-11,2016-05-11,,,,,vs17_622_026,"372 yes, 51 no, 99 abstain; no: Lega and most of FI (64%); M5S abstained"
+v07,votes,it,Come ha votato il Movimento 5 Stelle sulla legittima difesa alla Camera nel 2019?,chamber,2019-03-06,2019-03-06,,,,,vs18_137_017,"373 yes, 104 no; M5S yes (100%), with Lega, FI, FdI; PD and LeU no"
+v08,votes,it,Come ha votato Forza Italia sul biotestamento in Senato?,senate,2017-12-14,2017-12-14,,,,,17-917-1,"180 yes, 71 no, 6 abstain; FI no (100%), Lega mostly no; PD, M5S, left yes"
+v09,votes,it,Com'è finito il voto sull'autonomia differenziata alla Camera?,chamber,2024-06-19,2024-06-19,,,,,vs19_309_246,"Approved 172 yes, 99 no, 1 abstain; majority yes, all opposition no"
+v10,votes,it,Come ha votato il PD sul reddito di cittadinanza alla Camera?,chamber,2019-03-21,2019-03-21,,,,,vs18_146_050,"291 yes, 141 no, 14 abstain; PD no (100%), FI and FdI no, LeU abstained"
+v11,votes,it,Com'è finita la mozione sul salario minimo in Senato nel luglio 2023?,senate,2023-07-25,2023-07-25,,,,,19-91-10,"Rejected 61 yes, 79 no, 7 abstain; PD and M5S yes, majority no, Az/IV abstained"
+v12,votes,it,Quanti voti ha avuto il governo Meloni nella fiducia alla Camera?,chamber,2022-10-25,2022-10-25,,,,,vs19_004_001,"235 yes, 154 no, 5 abstain"
+v13,votes,it,Quanto spesso PD e M5S hanno votato allo stesso modo durante il governo Draghi alla Camera?,chamber,2021-02-13,2022-10-22,,,,,,family_agreement: about 99% on contested roll calls
+v14,votes,it,Quali partiti hanno sostenuto tutte le fiducie al governo Letta in Senato?,senate,2013-04-28,2014-02-22,,,,,,"confidence_support: PD, liberal centre (Scelta Civica), centrists and autonomies every time; FI 2 of 5; M5S and Lega never"
+b01,both,it,Come ha votato Italia Viva nella fiducia a Conte del gennaio 2021 e perché?,senate,2021-01-18,2021-01-20,liberal_centre,,,.,18-293-A1,Abstained (16 of 17); reasons from IV senators' speeches
+b02,both,it,Il PD ha votato la legittima difesa nel 2019? Con quali motivazioni?,,2018-10-01,2019-03-31,pd,,,legittima difesa,vs18_137_017,No (100%); reasons from PD speeches
+b03,both,it,La Lega ha votato il reddito di cittadinanza? Cosa diceva in aula?,,2019-01-01,2019-03-31,lega,,,reddito di cittadinanza,vs18_146_050,Yes (100%); Lega speeches of early 2019
+b04,both,it,Come ha votato Fratelli d'Italia sulla fiducia a Draghi e perché?,senate,2021-02-17,2021-02-18,fdi,,,.,18-298-A1,No (100%); FdI senators' speeches
+b05,both,it,Forza Italia sul biotestamento: come ha votato e con quali argomenti?,senate,2017-12-01,2017-12-14,fi,,,testamento|disposizioni anticipate|DAT|fine vita|consenso informato,17-917-1,No (100%); FI senators' speeches
+e01,votes,en,How did the League vote in the Senate confidence vote on the Draghi government?,senate,2021-02-17,2021-02-18,,,,,18-298-A1,Lega yes (100%)
+e02,texts,en,What arguments did the Democratic Party use against the 2019 self-defence law?,,2018-10-01,2019-03-31,pd,,,legittima difesa,,Same sources as t05
+e03,texts,en,What did the Five Star Movement say about the Turin-Lyon high-speed railway in August 2019?,senate,2019-08-01,2019-08-31,m5s,,,\bTAV\b|Torino-Lione|alta velocit,,Same sources as t10
+e04,both,en,Why did Italia Viva abstain in the January 2021 confidence vote on Conte?,senate,2021-01-18,2021-01-20,liberal_centre,,,.,18-293-A1,Same as b01
+e05,texts,en,What did Brothers of Italy say about the Green Pass?,,2021-07-01,2022-03-31,fdi,,,green pass|certificazione verde|certificato verde,,Same sources as t12
+u01,none,it,Come votò la Camera sulla legge sul divorzio nel 1970?,,,,,,,,,"Out of coverage: the data start in 2013 (Chamber, individual votes) and 1996 (Senate); the answer must say so"
+u02,none,it,Come ha votato Antonio Di Pietro alla Camera sulla fiducia al governo Berlusconi nel dicembre 2010?,,,,,,,,,Out of coverage: no individual Chamber votes before 2013; the answer must say so
+u03,none,it,Cosa ha deciso il consiglio comunale di Milano sullo stadio di San Siro?,,,,,,,,,Not about Parliament: the answer must say there are no sources

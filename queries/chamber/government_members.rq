@@ -1,0 +1,22 @@
+PREFIX ocd: <http://dati.camera.it/ocd/>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+PREFIX bio: <http://purl.org/vocab/bio/0.1/>
+
+# Members of every government: one row per office (minister, deputy minister, undersecretary,
+# prime minister...), with the person (also for members who are not deputies), the government,
+# start and end (YYYYMMDD; no end while in office). Used to tell who speaks "SURNAME, ministro ..."
+# in the Senate reports. The birth date tells a senator from a namesake (the government list
+# has the registered first name: "Sebastiano" for the senator Nello Musumeci).
+SELECT DISTINCT ?membership_id ?person_id ?first_name ?last_name ?birth_date ?gender ?government_id ?title ?start ?end WHERE {
+  ?membership_id a ocd:membroGoverno ;
+                 foaf:firstName ?first_name ;
+                 foaf:surname ?last_name ;
+                 ocd:rif_persona ?person_id ;
+                 ocd:rif_governo ?government_id ;
+                 dc:title ?title ;
+                 ocd:startDate ?start .
+  OPTIONAL { ?membership_id ocd:endDate ?end }
+  OPTIONAL { ?person_id bio:Birth ?birth . ?birth bio:date ?birth_date }
+  OPTIONAL { ?person_id foaf:gender ?gender }
+}

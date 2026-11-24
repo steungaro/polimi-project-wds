@@ -105,16 +105,32 @@ same columns as the Chamber's). The text has no HTML classes, so a speech starts
 "SURNAME (Group). ...", "SURNAME, role. ..." or "PRESIDENTE. ...", and an agenda item at a line that
 begins like the next entry of the report's table of contents (97.5% of the entries found).
 Speakers are matched to senators by surname (first name or group for homonyms) among those in
-office on the day: 290,228 speeches, 139,416 by the chair; of the others 95.6% have a member_id
-(most of the rest are members of the government who are not senators); 22,039 vote statements,
-flagged from the request "Domando di parlare per dichiarazione di voto".
+office on the day: 290,228 speeches, 139,416 by the chair; 22,039 vote statements, flagged from the
+request "Domando di parlare per dichiarazione di voto".
+
+Members of the government are printed "SURNAME, ministro ..." with no group, and many are not
+senators. Matching the surname alone gave them to namesake senators: Giorgia Meloni's 116 speeches
+went to the PD senator Marco Meloni, Antonio Tajani's 77 to the PD senator Cristina Tajani,
+Giuseppina Castiello's 106 to the M5S senator Francesco Castiello, and a few others (Simone
+Valente, Mario Giro, Enrico Zanetti, Elisabetta Trenta). So a speaker with a government role is
+looked up first in the members of the government in office that day
+(`data/raw/chamber/government_members.parquet`, `queries/chamber/government_members.rq`: 5,486
+offices of 1,717 people, with birth date for 81%). The speaker becomes the full name; the person is
+the senator with the same surname and birth date (without a birth date: same first name, or the
+only senator with that surname and gender if the person is not a deputy, since the list has the
+registered first name, "Sebastiano" for Nello Musumeci); a deputy gets the group and family of
+their Chamber group that day; a minister from outside Parliament gets none. Of 9,416 speeches by
+members of the government, 2,387 are by senators, 4,178 by deputies (before, most of these had no
+family) and 2,851 by others; 98.0% of the speeches besides the chair's now have a family.
 
 **Chunks for retrieval** (`parliament/rag/chunks.py`): speeches of both houses (without the chair
 and without speeches under 200 characters) and motion texts are cut into chunks of about 1,500
 characters at paragraph and sentence boundaries, repeating a short last sentence in the next chunk,
 reading 20,000 speeches at a time to keep the memory under 3 GB. 758,290 chunks (484,063 Chamber
 speeches, 249,521 Senate speeches, 24,706 motions), 838 million characters
-(`data/rag/chunks.parquet`, 456 MB). Embeddings are computed by
+(`data/rag/chunks.parquet`, 456 MB). Each chunk keeps the speaker's role (minister, rapporteur...)
+for the citation; motion chunks have the first signer as speaker, with the group and family of the
+day (96% of the Chamber's, 92% of the Senate's), as in the issue analysis. Embeddings are computed by
 `parliament/rag/embed.py`, which can split the work between computers (see its docstring). On a
 CPU bge-m3 would take a day or more; `parliament/rag/embed_gpu.ipynb` runs it on a Colab or Kaggle
 GPU instead: on a Colab T4 the first 725,701 chunks took about 2 hours, and the 32,589 chunks of

@@ -5,13 +5,15 @@ Usage (after parliament.speeches, parliament.senate_speeches and parliament.moti
 
 Writes data/rag/chunks.parquet, one row per chunk:
     chunk_id, source (speech / motion), house, leg, date, doc_id, chunk_no, n_chunks,
-    speaker, member_id, family, group_id, item, subitem, is_vote_statement, title, text
+    speaker, role, member_id, family, group_id, item, subitem, is_vote_statement, title, text
 
 - Speeches: the chair's speeches and speeches shorter than MIN_CHARS ("Chiedo di parlare") are
   left out. A speech is cut at paragraph, then sentence boundaries into chunks of about
   TARGET_CHARS, each starting with the last sentence of the previous one (overlap), so that a
   passage cut in two is still found whole in one of the chunks.
-- Motions and resolutions (both houses): premise and commitments, cut the same way.
+- Motions and resolutions (both houses): premise and commitments, cut the same way; the speaker,
+  group and family are those of the first signer on the day of the motion (found for about 96%
+  of Chamber and 91% of Senate documents, see docs/analysis.md, "Camp of the sponsor").
 - Every chunk keeps who said it, when and in which debate, so the answer can cite them and
   retrieval can be limited to sources before a date (block B).
 
@@ -27,6 +29,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from parliament.analysis.issues import motion_sponsors
 from parliament.download import DATA_DIR
 
 log = logging.getLogger("chunks")
@@ -78,7 +81,7 @@ def explode(df: pd.DataFrame, text_col: str, id_col: str) -> pd.DataFrame:
 def speech_chunks():
     """Chamber (parliament.speeches) and Senate (parliament.senate_speeches), read BATCH speeches at a
     time: the two files hold about 600M characters, too many to cut in memory at once."""
-    cols = ["house", "leg", "date", "speech_id", "item", "subitem", "speaker", "member_id", "group_id", "family",
+    cols = ["house", "leg", "date", "speech_id", "item", "subitem", "speaker", "role", "member_id", "group_id", "family",
             "is_president", "is_vote_statement", "n_chars", "text"]
     for name in SPEECHES:
         if not (CLEAN / name).exists():
@@ -98,8 +101,16 @@ def motion_chunks():
     body = ("Premessa: " + m["premise"].fillna("") + "\nImpegni: " + m["commitments"].fillna("")).str.strip()
     m = m.assign(body=body)
     m = m[m["body"].str.len() >= MIN_CHARS]
+    # the first signer, their group and family on the day of the motion (as in the issue analysis);
+    # the speaker shown is the member's name when the signer is found, else the signer as written
+    sponsors = motion_sponsors(m).rename(columns={"doc_id": "motion_id", "sponsor_family": "family"})
+    members = pd.read_parquet(CLEAN / "members.parquet").astype({"house": str})
+    members = members.assign(name=members["first_name"] + " " + members["last_name"]).drop_duplicates(
+        ["house", "member_id"])[["house", "member_id", "name"]]
+    m = m.merge(sponsors, on=["house", "motion_id"], how="left").merge(members, on=["house", "member_id"], how="left")
+    m["signer"] = m["name"].fillna(m["signer"])
     m = explode(m, "body", "motion_id").rename(columns={"motion_id": "doc_id", "signer": "speaker"})
-    m = m.assign(source="motion", item="", subitem="", is_vote_statement=False)
+    m = m.assign(source="motion", item="", subitem="", role="", is_vote_statement=False)
     m["chunk_id"] = m["house"] + ":" + m["doc_id"] + "#" + m["chunk_no"].astype(str)
     yield m
 
@@ -107,7 +118,7 @@ def motion_chunks():
 SCHEMA = pa.schema([(c, pa.large_string()) for c in ["chunk_id", "source", "house"]]
                    + [("leg", pa.int64()), ("date", pa.timestamp("us")), ("doc_id", pa.large_string()),
                       ("chunk_no", pa.int64()), ("n_chunks", pa.int64())]
-                   + [(c, pa.large_string()) for c in ["speaker", "member_id", "family", "group_id", "item",
+                   + [(c, pa.large_string()) for c in ["speaker", "role", "member_id", "family", "group_id", "item",
                                                        "subitem"]]
                    + [("is_vote_statement", pa.bool_())]
                    + [(c, pa.large_string()) for c in ["title", "text"]])

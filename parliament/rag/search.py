@@ -54,7 +54,7 @@ QUERY_PREFIX = {"intfloat/multilingual-e5-small": "query: ", "intfloat/multiling
                 "intfloat/multilingual-e5-large": "query: "}
 META = ["chunk_id", "source", "house", "leg", "date", "doc_id", "speaker", "member_id", "family",
         "is_vote_statement"]
-SHOW = ["chunk_id", "source", "house", "leg", "date", "doc_id", "chunk_no", "n_chunks", "speaker", "member_id",
+SHOW = ["chunk_id", "source", "house", "leg", "date", "doc_id", "chunk_no", "n_chunks", "speaker", "role", "member_id",
         "family", "group_id", "item", "subitem", "title", "is_vote_statement", "text"]
 RRF_K = 60  # the usual constant of reciprocal rank fusion
 BLOCK = 32768  # vectors compared at a time: 128 MB in float32
@@ -377,7 +377,10 @@ def _group_names() -> dict:
 def group_name(house, leg, group_id) -> str | None:
     if not isinstance(group_id, str) or not group_id:
         return None
-    return _group_names().get((house, int(leg), group_id), group_id)
+    names = _group_names()
+    # a minister who is a deputy speaking in the Senate keeps the Chamber group
+    other = "chamber" if house == "senate" else "senate"
+    return names.get((house, int(leg), group_id)) or names.get((other, int(leg), group_id), group_id)
 
 
 HOUSE_NAMES = {"chamber": "Camera", "senate": "Senato"}
@@ -389,7 +392,10 @@ def label(r) -> str:
     if r.source == "motion":
         return f"{when}, {r.title}"
     who = r.speaker.title() if isinstance(r.speaker, str) else "?"
-    return f"{when}, {who}" + (f" ({r.group})" if isinstance(r.group, str) else "") + (", dichiarazione di voto" if r.is_vote_statement else "")
+    role = getattr(r, "role", None)
+    return (f"{when}, {who}" + (f" ({r.group})" if isinstance(r.group, str) else "")
+            + (f", {role[0].lower()}{role[1:]}" if isinstance(role, str) and role else "")
+            + (", dichiarazione di voto" if r.is_vote_statement else ""))
 
 
 def main() -> None:

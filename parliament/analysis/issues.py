@@ -98,11 +98,11 @@ def normalise(name: str) -> str:
 
 
 def group_on(members: pd.DataFrame, memberships: pd.DataFrame, families: pd.Series) -> pd.DataFrame:
-    """Family of each (house, member_id, date) row of `members`, from the memberships."""
+    """Group and family of each (house, member_id, date) row of `members`, from the memberships."""
     m = members.merge(memberships, on=["house", "member_id"], how="left")
     m = m[(m["start"] <= m["date"]) & (m["end"].isna() | (m["date"] < m["end"]))]
     m["family"] = m.set_index(["house", "group_id"]).index.map(families)
-    return m.drop_duplicates(["house", "doc_id"])[["house", "doc_id", "family"]]
+    return m.drop_duplicates(["house", "doc_id"])[["house", "doc_id", "member_id", "group_id", "family"]]
 
 
 def motion_sponsors(motions: pd.DataFrame) -> pd.DataFrame:

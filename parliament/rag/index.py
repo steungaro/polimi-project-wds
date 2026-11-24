@@ -33,7 +33,7 @@ CHUNKS = RAG / "chunks.parquet"
 DB = RAG / "search.sqlite"
 BATCH = 20000
 COLUMNS = ["chunk_id", "source", "house", "leg", "date", "doc_id", "chunk_no", "n_chunks", "speaker",
-           "member_id", "family", "group_id", "item", "subitem", "is_vote_statement", "title", "text"]
+           "role", "member_id", "family", "group_id", "item", "subitem", "is_vote_statement", "title", "text"]
 # unicode61 splits at apostrophes ("dell'Unione" -> dell, unione); remove_diacritics 2 makes
 # "perché" and "perche" the same word
 TOKENIZER = "unicode61 remove_diacritics 2"
@@ -56,7 +56,7 @@ def build() -> None:
         PRAGMA synchronous = OFF;
         CREATE TABLE chunk (
             rowid INTEGER PRIMARY KEY, chunk_id TEXT NOT NULL, source TEXT, house TEXT, leg INTEGER,
-            date TEXT, doc_id TEXT, chunk_no INTEGER, n_chunks INTEGER, speaker TEXT, member_id TEXT,
+            date TEXT, doc_id TEXT, chunk_no INTEGER, n_chunks INTEGER, speaker TEXT, role TEXT, member_id TEXT,
             family TEXT, group_id TEXT, item TEXT, subitem TEXT, is_vote_statement INTEGER, title TEXT,
             text TEXT, heading TEXT);
         CREATE VIRTUAL TABLE chunk_fts USING fts5(

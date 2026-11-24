@@ -20,7 +20,16 @@ structure is read from the text:
 
 Speakers are matched to senators by surname (and first name or group for homonyms) among the
 members of the legislature in office on the day, so member_id, group_id and family are those of
-the day, as for the Chamber. `is_vote_statement` marks the speech that follows a request "Domando
+the day, as for the Chamber.
+
+Members of the government speak as "SURNAME, ministro ..." with no group, and many of them are
+not senators: matching the surname alone gave Giorgia Meloni's and Antonio Tajani's speeches to
+the PD senators Marco Meloni and Cristina Tajani. So a speaker with a government role is first
+looked up among the members of the government in office that day (data/raw/chamber/
+government_members.parquet, from parliament.download_chamber): the full name found there is
+the speaker; member_id is set only if that person is a senator (same surname and first name);
+a deputy (Meloni, Tajani) gets the group and family of their Chamber group that day; a minister
+from outside Parliament gets none. `is_vote_statement` marks the speech that follows a request "Domando
 di parlare per dichiarazione di voto": it announces how a group votes, so block B must not use it.
 """
 
@@ -213,6 +222,67 @@ class Senators:
         return ids[0] if len(ids) == 1 else None
 
 
+GOVERNMENT_ROLE = re.compile(r"ministr|sottosegretari|presidente del consiglio", re.I)
+
+
+class Government:
+    """Find the member of the government who spoke from the printed surname and role."""
+
+    def __init__(self, senators: Senators):
+        g = pd.read_parquet(DATA_DIR / "chamber" / "government_members.parquet")
+        g = g.assign(key=g["last_name"].map(norm), first=g["first_name"].fillna("").map(norm),
+                     start=pd.to_datetime(g["start"], format="%Y%m%d"),
+                     end=pd.to_datetime(g["end"], format="%Y%m%d", errors="coerce"),
+                     birth=pd.to_datetime(g["birth_date"], format="%Y%m%d", errors="coerce"),
+                     sex=g["gender"].map({"male": "M", "female": "F"}))
+        self.members = g.drop_duplicates(["person_id", "start", "end", "key"])
+        self.senators = senators.members
+        chamber = pd.read_parquet(CLEAN / "members.parquet").astype({"house": str})
+        self.deputies = chamber[chamber["house"] == "chamber"]
+        self.cache = {}
+
+    def find(self, leg: int, date, speaker: str, role: str):
+        """(full name, senate member_id, chamber member_id), or None if the role is not in the
+        government or nobody in the government that day has this surname."""
+        if not GOVERNMENT_ROLE.search(role or ""):
+            return None
+        k = (leg, date, speaker)
+        if k not in self.cache:
+            self.cache[k] = self._find(leg, date, speaker)
+        return self.cache[k]
+
+    def _find(self, leg, date, speaker):
+        upper = " ".join(w for w in speaker.split() if not re.match(r"^[A-Z][a-zà-ÿ'’]+$", w))
+        first = norm(speaker[len(upper):])
+        g = self.members[(self.members["start"] <= date) & (self.members["end"].isna() | (date <= self.members["end"]))]
+        c = g[g["key"] == norm(upper)]
+        if c.empty:  # "ALBERTI CASELLATI" printed, "CASELLATI" in the list, or the reverse
+            c = g[g["key"].str.startswith(norm(upper)) | g["key"].map(lambda k: bool(k) and norm(upper).startswith(k))]
+        if c["person_id"].nunique() > 1 and first:
+            c = c[c["first"].str.startswith(first)]
+        if c["person_id"].nunique() != 1:
+            return None
+        p = c.iloc[0]
+        name = f"{p['first_name']} {p['last_name']}".title()
+        d = self.deputies[(self.deputies["leg"] == leg) & (self.deputies["person_id"] == "C" + p["person_id"][1:])]
+        deputy = d["member_id"].iloc[0] if len(d) else None
+        # the same person among the senators: same surname and birth date; without a birth date,
+        # same first name, or (not a deputy) the only senator with that surname and gender. The
+        # first name alone misses senators known by another name (Nello Musumeci is "Sebastiano")
+        s = self.senators[(self.senators["leg"] == leg)
+                          & ((self.senators["key"] == p["key"]) | self.senators["key"].str.startswith(p["key"]))]
+        if pd.notna(p["birth"]):
+            s = s[s["birth_date"] == p["birth"]]
+        elif (s["first"] == p["first"]).any():
+            s = s[s["first"] == p["first"]]
+        elif deputy is None:
+            s = s[s["gender"] == p["sex"]]
+        else:
+            s = s.iloc[0:0]
+        senator = s["member_id"].iloc[0] if s["member_id"].nunique() == 1 else None
+        return name, senator, deputy
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     rows, stats = [], []
@@ -232,12 +302,27 @@ def main() -> None:
                        + "-" + df["seq"].astype(str).str.zfill(4))
     df["is_president"] = df["speaker"].eq("PRESIDENTE")
     senators = Senators()
-    df["member_id"] = [None if p else senators.find(leg, date, sp, g) for p, leg, date, sp, g in
-                       zip(df["is_president"], df["leg"], df["date"], df["speaker"], df["group_label"])]
+    government = Government(senators)
+    gov = [None if p or g else government.find(leg, date, sp, r) for p, leg, date, sp, g, r in
+           zip(df["is_president"], df["leg"], df["date"], df["speaker"], df["group_label"], df["role"])]
+    df["member_id"] = [x[1] if x else None if p else senators.find(leg, date, sp, g) for x, p, leg, date, sp, g in
+                       zip(gov, df["is_president"], df["leg"], df["date"], df["speaker"], df["group_label"])]
+    df["speaker"] = [x[0] if x else sp for x, sp in zip(gov, df["speaker"])]
+    deputy = pd.Series([x[2] if x and not x[1] else None for x in gov], index=df.index)
     df["person_id"] = ("S" + df["member_id"]).where(df["member_id"].notna())
     df["n_chars"] = df["text"].str.len()
     df["date"] = df["date"].astype("datetime64[us]")
     df = attach_groups(df)
+    # members of the government who are deputies: group and family of their Chamber group that day
+    dep = df[deputy.notna().to_numpy()]
+    if len(dep):
+        found = attach_groups(dep[["date"]].assign(house="chamber", member_id=deputy[deputy.notna()].to_numpy()))
+        df.loc[dep.index, "group_id"] = found["group_id"].to_numpy()
+        df.loc[dep.index, "family"] = found["family"].to_numpy()
+        df.loc[dep.index, "person_id"] = "C" + found["member_id"].str.extract(r"^d(\d+)_")[0].to_numpy()
+    log.info("%d speeches by members of the government (%d senators, %d deputies, %d others)",
+             sum(x is not None for x in gov), sum(bool(x and x[1]) for x in gov), int(deputy.notna().sum()),
+             sum(bool(x and not x[1] and not x[2]) for x in gov))
     cols = ["house", "leg", "sitting", "date", "speech_id", "item", "subitem", "speaker", "person_id",
             "member_id", "role", "group_label", "group_id", "family", "is_president", "is_vote_statement",
             "text", "n_chars"]

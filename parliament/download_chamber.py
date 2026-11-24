@@ -66,6 +66,11 @@ def main() -> None:
     # Governments (all of them, not per legislature): used to tell majority from opposition
     download_metadata("chamber", {"governments": ("?government_id", ["government_id"])},
                       DATA_DIR / "chamber", args.force)
+    # Members of the governments (also those who are not deputies): who speaks "SURNAME, ministro"
+    # in the Senate reports (parliament.senate_speeches)
+    download_metadata("chamber", {"government_members": ("?membership_id",
+                                                         ["membership_id", "person_id", "government_id"])},
+                      DATA_DIR / "chamber", args.force)
 
     for leg in args.leg:
         out = DATA_DIR / "chamber" / f"leg{leg}"

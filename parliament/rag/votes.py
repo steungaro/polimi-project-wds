@@ -34,6 +34,7 @@ them, anywhere in the title.
 
 import argparse
 import re
+import threading
 from pathlib import Path
 
 import duckdb
@@ -89,6 +90,7 @@ WRITE = re.compile(r"\b(insert|update|delete|create|drop|alter|attach|detach|cop
 class Votes:
     def __init__(self):
         self.con = duckdb.connect()
+        self.lock = threading.Lock()  # one query at a time: a page may answer in a background thread
         self.con.execute("SET enable_progress_bar = false")
         for name, (folder, _) in TABLES.items():
             if name == "votes":
@@ -106,7 +108,8 @@ class Votes:
         self.con.execute("CREATE MACRO norm(s) AS lower(strip_accents(coalesce(s, '')))")
 
     def q(self, sql: str, params: list | None = None) -> pd.DataFrame:
-        return self.con.execute(sql, params or []).df()
+        with self.lock:
+            return self.con.execute(sql, params or []).df()
 
     # ------------------------------------------------------------ free SQL
 
@@ -117,7 +120,8 @@ class Votes:
             raise ValueError("only one SELECT statement is allowed")
         if WRITE.search(re.sub(r"'[^']*'", "''", query)):
             raise ValueError("the query contains a statement that is not a read")
-        return self.con.execute(f"SELECT * FROM ({query.strip().rstrip(';')}) LIMIT {int(max_rows)}").df()
+        with self.lock:
+            return self.con.execute(f"SELECT * FROM ({query.strip().rstrip(';')}) LIMIT {int(max_rows)}").df()
 
     def schema(self) -> str:
         """Tables, what they hold and their columns: the context for writing a query."""
@@ -133,12 +137,16 @@ class Votes:
     # ------------------------------------------------------------ finding things
 
     @staticmethod
-    def _words(column: str, text: str | None) -> tuple[str, list]:
-        """A condition: every word of text appears in the column (accents and case ignored)."""
+    def _words(column: str, text: str | None, start: bool = False) -> tuple[str, list]:
+        """A condition: every word of text appears in the column (accents and case ignored); with
+        start, at the start of a word ("zan" finds "Zan" but not "Zanella" nor "Bonzani")."""
         words = [w for w in re.findall(r"\w+", text or "")]
         if not words:
             return "TRUE", []
-        cond = " AND ".join(f"norm({column}) LIKE '%' || norm(?) || '%'" for _ in words)
+        if start:
+            cond = " AND ".join(f"regexp_matches(norm({column}), '(^|[^a-z0-9])' || norm(?))" for _ in words)
+        else:
+            cond = " AND ".join(f"norm({column}) LIKE '%' || norm(?) || '%'" for _ in words)
         return cond, words
 
     @staticmethod
@@ -187,8 +195,18 @@ class Votes:
                   date_from: str | None = None, date_to: str | None = None, bill_id: str | None = None,
                   motion_id: str | None = None, final: bool = False, confidence: bool = False,
                   limit: int = 100) -> pd.DataFrame:
-        """Roll calls by words of their title, by bill or motion, by date; final votes or confidence votes only."""
-        cond, params = self._words("t.title || ' ' || coalesce(t.description, '')", text)
+        """Roll calls by words of their title, by bill or motion, by date; final votes or confidence votes only.
+        The words are looked for in the roll call's title and description and in the titles of the bills
+        and motions it is linked to (Senate final votes are titled only "Votazione finale")."""
+        cond, params = self._words("t.title || ' ' || coalesce(t.description, '')", text, start=True)
+        if text:
+            cb, pb = self._words("coalesce(b.short_title, '') || ' ' || b.title", text, start=True)
+            cm, pm = self._words("m.title", text, start=True)
+            cond = (f"(({cond}) OR t.rollcall_id IN (SELECT rb.rollcall_id FROM rollcall_bills rb JOIN bills b "
+                    f"ON b.house = rb.house AND b.bill_id = rb.bill_id WHERE rb.house = t.house AND {cb}) "
+                    f"OR t.rollcall_id IN (SELECT rm.rollcall_id FROM rollcall_motions rm JOIN motions m "
+                    f"ON m.house = rm.house AND m.motion_id = rm.motion_id WHERE rm.house = t.house AND {cm}))")
+            params = params + pb + pm
         where, p2 = self._where(house=house, leg=leg, date_from=date_from, date_to=date_to)
         extra, p3 = [], []
         if bill_id:

@@ -44,6 +44,34 @@ CATEGORIES = {  # category: (label, css class)
     "away": ("Non hanno votato / assenti", "away"),
 }
 HOUSE = {"chamber": "Camera", "senate": "Senato"}
+NO_GROUP = "Senza gruppo"
+# the words of the page, in Italian (default) and English
+WORDS = {
+    "it": {"cat": {c: label for c, (label, _) in CATEGORIES.items()}, "house": HOUSE, "no_group": NO_GROUP,
+           "approved": "approvata", "rejected": "respinta", "confidence": "Fiducia", "final": "Voto finale",
+           "rollcall": "Votazione", "leg": "legislatura", "group": "Gruppo", "family": "Famiglia", "total": "Totale",
+           "aria": "Emiciclo: un punto per parlamentare", "title": "Emiciclo",
+           "diff": "I totali ufficiali non coincidono con i voti nominativi: {d}.",
+           "diff_item": "{c} {o} ufficiali, {n} nei voti nominativi",
+           "rejection": "Fiducia posta sulla reiezione di un testo: qui votare no significa sostenere il governo.",
+           "secret": "Voto segreto: si sa chi ha votato, non come.",
+           "none": "{n} membri senza gruppo (per esempio senatori a vita).",
+           "seats": "{n} membri registrati per questa votazione: il numero cambia nella legislatura (dimissioni, "
+                    "subentri, senatori a vita). I posti non sono quelli reali dell'aula."},
+    "en": {"cat": {"yes": "Yes", "no": "No", "abstain": "Abstained", "voted": "Voted (secret ballot)",
+                   "present": "Present, not voting", "on_leave": "On official leave", "away": "Did not vote / absent"},
+           "house": {"chamber": "Chamber of Deputies", "senate": "Senate"}, "no_group": "No group",
+           "approved": "passed", "rejected": "rejected", "confidence": "Confidence vote", "final": "Final vote",
+           "rollcall": "Roll call", "leg": "legislature", "group": "Group", "family": "Family", "total": "Total",
+           "aria": "Hemicycle: one dot per member", "title": "Hemicycle",
+           "diff": "The official totals differ from the individual votes: {d}.",
+           "diff_item": "{c} {o} official, {n} in the individual votes",
+           "rejection": "Confidence asked on rejecting a text: here voting no means supporting the government.",
+           "secret": "Secret ballot: who voted is known, not how.",
+           "none": "{n} members without a group (senators for life, for example).",
+           "seats": "{n} members recorded for this roll call: the number changes during a legislature (resignations, "
+                    "replacements, senators for life). The seats are not the real ones of the chamber."},
+}
 
 
 # ------------------------------------------------------------------ data
@@ -71,7 +99,7 @@ def load(v: Votes, rollcall_id: str, house: str | None = None) -> tuple[pd.Serie
         {"house": rc["house"], "leg": int(rc["leg"]), "date": rc["date"], "id": rollcall_id})
     members["category"] = members["choice"].map(CATEGORY).fillna("away")
     members["family"] = members["family"].fillna("none")
-    members["acronym"] = members["acronym"].fillna("Senza gruppo")
+    members["acronym"] = members["acronym"].fillna(NO_GROUP)
     members["name"] = members["name"].fillna(members["member_id"])
     return rc, members
 
@@ -111,8 +139,10 @@ def seats(n: int, inner: float = 0.4) -> tuple[list[tuple[float, float, float]],
 
 # ------------------------------------------------------------------ drawing
 
-def svg(members: pd.DataFrame, width: int = 760) -> str:
+def svg(members: pd.DataFrame, width: int = 760, lang: str = "it") -> str:
+    w_ = WORDS[lang]
     m = order(members)
+    m["acronym"] = m["acronym"].replace(NO_GROUP, w_["no_group"])
     pos, dot = seats(len(m))
     w, h, pad = width, width * 0.5, width * 0.18  # side room for the group labels
     R = (w - 2 * pad) / 2
@@ -124,7 +154,7 @@ def svg(members: pd.DataFrame, width: int = 760) -> str:
     parts = []
     for (a, r, _), row in zip(pos, m.itertuples()):
         x, y = xy(a, r)
-        label, cls = CATEGORIES[row.category]
+        label, cls = w_["cat"][row.category], CATEGORIES[row.category][1]
         tip = html.escape(f"{row.name} · {row.acronym} · {label} ({row.choice})")
         parts.append(f'<circle class="{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{R * dot:.2f}"><title>{tip}</title></circle>')
 
@@ -144,39 +174,41 @@ def svg(members: pd.DataFrame, width: int = 760) -> str:
             anchor = "end" if a > math.pi * 0.6 else "start" if a < math.pi * 0.4 else "middle"
             labels.append(f'<text class="grp" x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}">'
                           f'{html.escape(acr)} <tspan class="n">{int(g["size"])}</tspan></text>')
-    return (f'<svg viewBox="0 0 {w} {h:.0f}" role="img" aria-label="Emiciclo: un punto per parlamentare">'
+    return (f'<svg viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{w_["aria"]}">'
             + "".join(lines) + "".join(parts) + "".join(labels) + "</svg>")
 
 
-def table(members: pd.DataFrame) -> str:
+def table(members: pd.DataFrame, lang: str = "it") -> str:
+    w_ = WORDS[lang]
     m = order(members)
+    m["acronym"] = m["acronym"].replace(NO_GROUP, w_["no_group"])
     t = (m.groupby(["acronym", "family"], sort=False)["category"].value_counts().unstack(fill_value=0)
          .reindex(columns=list(CATEGORIES), fill_value=0))
     t = t.loc[:, (t.sum() > 0) | t.columns.isin(["yes", "no", "abstain"])]
-    head = "".join(f"<th>{CATEGORIES[c][0]}</th>" for c in t.columns)
+    head = "".join(f"<th>{w_['cat'][c]}</th>" for c in t.columns)
     rows = "".join(f"<tr><td>{html.escape(a)}</td><td class='fam'>{html.escape(f)}</td>"
                    + "".join(f"<td>{n}</td>" for n in r) + f"<td>{sum(r)}</td></tr>"
                    for (a, f), r in zip(t.index, t.values.tolist()))
     tot = "".join(f"<td>{n}</td>" for n in t.sum()) + f"<td>{int(t.values.sum())}</td>"
-    return (f"<table><thead><tr><th>Gruppo</th><th>Famiglia</th>{head}<th>Totale</th></tr></thead>"
-            f"<tbody>{rows}</tbody><tfoot><tr><td>Totale</td><td></td>{tot}</tr></tfoot></table>")
+    return (f"<table><thead><tr><th>{w_['group']}</th><th>{w_['family']}</th>{head}<th>{w_['total']}</th></tr></thead>"
+            f"<tbody>{rows}</tbody><tfoot><tr><td>{w_['total']}</td><td></td>{tot}</tr></tfoot></table>")
 
 
-def notes(rc: pd.Series, members: pd.DataFrame) -> list[str]:
+def notes(rc: pd.Series, members: pd.DataFrame, lang: str = "it") -> list[str]:
+    w_ = WORDS[lang]
     out = []
     counted = members["category"].value_counts()
-    diffs = [f"{CATEGORIES[c][0].lower()} {int(rc[c])} ufficiali, {int(counted.get(c, 0))} nei voti nominativi"
+    diffs = [w_["diff_item"].format(c=w_["cat"][c].lower(), o=int(rc[c]), n=int(counted.get(c, 0)))
              for c in ("yes", "no", "abstain") if pd.notna(rc.get(c)) and int(rc[c]) != int(counted.get(c, 0))]
     if diffs:
-        out.append("I totali ufficiali non coincidono con i voti nominativi: " + "; ".join(diffs) + ".")
+        out.append(w_["diff"].format(d="; ".join(diffs)))
     if rc.get("confidence_on_rejection"):
-        out.append("Fiducia posta sulla reiezione di un testo: qui votare no significa sostenere il governo.")
+        out.append(w_["rejection"])
     if rc.get("is_secret"):
-        out.append("Voto segreto: si sa chi ha votato, non come.")
+        out.append(w_["secret"])
     if (members["family"] == "none").any():
-        out.append(f"{int((members['family'] == 'none').sum())} membri senza gruppo (per esempio senatori a vita).")
-    out.append(f"{len(members)} membri registrati per questa votazione: il numero cambia nella legislatura "
-               "(dimissioni, subentri, senatori a vita). I posti non sono quelli reali dell'aula.")
+        out.append(w_["none"].format(n=int((members["family"] == "none").sum())))
+    out.append(w_["seats"].format(n=len(members)))
     return out
 
 
@@ -206,28 +238,30 @@ tfoot td { font-weight:600; } .notes { color:var(--muted); font-size:13px; paddi
 """
 
 
-def page(rc: pd.Series, members: pd.DataFrame) -> str:
+def page(rc: pd.Series, members: pd.DataFrame, lang: str = "it") -> str:
+    """The whole page; lang "it" (default) or "en" for its words (titles of the votes stay as recorded)."""
+    w_ = WORDS[lang]
     counted = members["category"].value_counts()
     legend = "".join(
-        f'<li><svg viewBox="0 0 12 12"><circle class="{cls}" cx="6" cy="6" r="5"/></svg>{label} <b>{counted[c]}</b></li>'
-        for c, (label, cls) in CATEGORIES.items() if counted.get(c, 0))
-    outcome = {True: "approvata", False: "respinta"}.get(rc.get("approved"), "")
-    kind = "Fiducia" if rc.get("is_confidence") else "Voto finale" if rc.get("is_final") else "Votazione"
+        f'<li><svg viewBox="0 0 12 12"><circle class="{cls}" cx="6" cy="6" r="5"/></svg>{w_["cat"][c]} <b>{counted[c]}</b></li>'
+        for c, (_, cls) in CATEGORIES.items() if counted.get(c, 0))
+    outcome = {True: w_["approved"], False: w_["rejected"]}.get(rc.get("approved"), "")
+    kind = w_["confidence"] if rc.get("is_confidence") else w_["final"] if rc.get("is_final") else w_["rollcall"]
     # the Chamber has a short title ("Votazione finale PDL n.3785") and the subject in the
     # description; the Senate has the subject in the title: show the longer, then the shorter
     texts = sorted({str(t) for t in (rc.get("title"), rc.get("description")) if isinstance(t, str) and t.strip()},
                    key=len, reverse=True)
     title = texts[0] if texts else ""
-    sub = (f"{HOUSE[rc['house']]}, {pd.Timestamp(rc['date']):%d/%m/%Y}, legislatura {int(rc['leg'])} · "
+    sub = (f"{w_['house'][rc['house']]}, {pd.Timestamp(rc['date']):%d/%m/%Y}, {w_['leg']} {int(rc['leg'])} · "
            f"{kind} {outcome} · " + (f"{texts[1]} · " if len(texts) > 1 else "") + str(rc["rollcall_id"]))
-    return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Emiciclo {html.escape(str(rc['rollcall_id']))}</title>
+    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{w_['title']} {html.escape(str(rc['rollcall_id']))}</title>
 <style>{CSS}</style></head><body><main>
 <h1>{html.escape(title[:220])}{'…' if len(title) > 220 else ''}</h1><p class="sub">{html.escape(sub)}</p>
-{svg(members)}
+{svg(members, lang=lang)}
 <ul class="legend">{legend}</ul>
-<div class="wrap">{table(members)}</div>
-<ul class="notes">{''.join(f'<li>{html.escape(n)}</li>' for n in notes(rc, members))}</ul>
+<div class="wrap">{table(members, lang)}</div>
+<ul class="notes">{''.join(f'<li>{html.escape(n)}</li>' for n in notes(rc, members, lang))}</ul>
 </main></body></html>"""
 
 
@@ -236,11 +270,12 @@ def main() -> None:
     p.add_argument("rollcall_id")
     p.add_argument("--house", choices=["chamber", "senate"])
     p.add_argument("--out", type=Path)
+    p.add_argument("--lang", choices=["it", "en"], default="it")
     a = p.parse_args()
     rc, members = load(Votes(), a.rollcall_id, a.house)
     out = a.out or CHARTS / f"{rc['house']}_{a.rollcall_id}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page(rc, members), encoding="utf-8")
+    out.write_text(page(rc, members, a.lang), encoding="utf-8")
     print(f"{len(members)} members -> {out}")
 
 

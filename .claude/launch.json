@@ -52,6 +52,19 @@
         "8504"
       ],
       "port": 8504
+    },
+    {
+      "name": "ask",
+      "runtimeExecutable": ".venv/bin/streamlit",
+      "runtimeArgs": [
+        "run",
+        "apps/ask.py",
+        "--server.headless",
+        "true",
+        "--server.port",
+        "8505"
+      ],
+      "port": 8505
     }
   ]
 }

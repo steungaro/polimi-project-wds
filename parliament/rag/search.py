@@ -141,8 +141,12 @@ class Searcher:
     """Loads the index lazily: the vectors when the first search by meaning runs, the
     cross-encoder when the first rerank runs. Keep one Searcher and reuse it."""
 
-    def __init__(self, model: str = DEFAULT_MODEL, reranker: str = DEFAULT_RERANKER, backend: str = "torch"):
+    def __init__(self, model: str = DEFAULT_MODEL, reranker: str = DEFAULT_RERANKER, backend: str = "torch",
+                 quantize_reranker: bool = False):
+        """quantize_reranker: keep the cross-encoder's weights in 8-bit integers (dynamic
+        quantization): about 2.3 times faster on a CPU, scores slightly different."""
         self.model_name, self.reranker_name, self.backend = model, reranker, backend
+        self.quantize_reranker = quantize_reranker
         if not DB.exists():
             raise SystemExit(f"{DB} not found: run python -m parliament.rag.index")
         self.db = sqlite3.connect(DB, check_same_thread=False)
@@ -184,6 +188,10 @@ class Searcher:
             from sentence_transformers import CrossEncoder
             log.info("loading %s", self.reranker_name)
             self._reranker = CrossEncoder(self.reranker_name, max_length=512, device="cpu")
+            if self.quantize_reranker:
+                import torch
+                inner = next(m for m in self._reranker.modules() if type(m).__name__.endswith("ForSequenceClassification"))
+                torch.quantization.quantize_dynamic(inner, {torch.nn.Linear}, dtype=torch.qint8, inplace=True)
         return self._reranker
 
     # ------------------------------------------------------------ the steps
@@ -248,6 +256,11 @@ class Searcher:
             f"WHERE chunk_fts MATCH ? AND {where} ORDER BY bm25(chunk_fts, 1.0, 0.3) LIMIT ?",
             [match, *params, k]).fetchall()
         return pd.Series([r[1] for r in rows], index=[r[0] for r in rows], name="lexical", dtype=float)
+
+    @functools.lru_cache(maxsize=4096)
+    def doc_count(self, word: str) -> int:
+        """In how many chunks the word appears (any filter aside): a few milliseconds."""
+        return self.db.execute("SELECT count(*) FROM chunk_fts WHERE chunk_fts MATCH ?", [f'"{word}"']).fetchone()[0]
 
     def fetch(self, positions) -> pd.DataFrame:
         """Metadata and text of the chunks at these positions, in that order."""

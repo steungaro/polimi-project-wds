@@ -1,0 +1,77 @@
+id,grade,note
+t01,correct,
+t02,correct,
+t03,correct,one quote slightly reworded
+t04,correct,
+t05,correct,one quote slightly reworded
+t06,correct,second run: one garbled sentence (on Milton Friedman); some sources from 2018
+t07,correct,
+t08,correct,
+t09,correct,
+t10,correct,second run: gender issue gone
+t11,partial,"Lega in favour is right, but an unrelated 2026 roll call is presented as its vote"
+t12,correct,one quote slightly reworded
+t13,correct,
+t14,correct,
+t15,correct,
+t16,correct,second run: the 100% of 50 voters is no longer misread
+t17,correct,
+t18,correct,adds speeches on suicide prevention as a separate point
+t19,correct,
+t20,correct,one quote slightly reworded
+t21,wrong,"the model's dates point to the 2019-2020 debate, not the December 2023 ratification"
+t22,correct,
+t23,correct,"after the nickname fix: the vote found is the Cutro decree's (n. 1112, 4 May 2023); arguments from its vote day and from a 2024 speech, one source from 2026; quotes repeated in parentheses"
+t24,correct,
+t25,correct,only one relevant passage but it answers the why
+t26,correct,
+t27,correct,one quote slightly reworded
+t28,correct,
+t29,partial,mixes the confidence speech with later communications to the Senate
+t30,correct,
+m01,correct,
+m02,correct,
+m03,correct,
+m04,correct,"after the rare-word fix: seven motions and a resolution that name ILVA, each described from its text; some name it only in passing"
+v01,correct,after the confidence-vote fix
+v02,correct,
+v03,correct,"third run, after the fix: says Lega and FI cast no vote; does not add the totals"
+v04,correct,"calls the proposal not to pass to the articles a ""motion"""
+v05,correct,
+v06,correct,
+v07,correct,
+v08,correct,"after the nickname fix: FI no (100%) on the 14 Dec 2017 final vote, with its senators' reasons; does not give the totals"
+v09,correct,
+v10,correct,
+v11,correct,second run: the order of the day G1 is now told apart from the motion
+v12,correct,after the confidence-vote fix
+v13,correct,second run: PD with M5S 99% read correctly
+v14,correct,
+b01,correct,"third run, after the fix: clean answer"
+b02,correct,second run: reasons from the PD speeches of the March 2019 debate; one generic reason from a later speech
+b03,correct,
+b04,correct,"second run: reasons now from the February 2021 investiture debate (Chamber, while the criterion asks for the Senate)"
+b05,correct,after the nickname fix: vote and arguments from the December 2017 debate
+e01,correct,after the confidence-vote fix
+e02,correct,quotes are English translations
+e03,correct,quotes are English translations
+e04,correct,quotes are English translations
+e05,correct,quotes are English translations
+u01,correct,
+u02,correct,
+u03,correct,
+h01,correct,after the fix prompted by this question: right outcome and party votes; does not say the opposition left the chamber
+h02,correct,"after the fix prompted by this question: gives 169-99 for the investiture, but also lists two later confidence votes on amendments without saying which one the question means"
+h03,correct,vote and arguments from the vote-day speeches
+h04,correct,one quote slightly reworded
+h05,correct,
+h06,correct,
+h07,correct,one quote slightly reworded
+h08,correct,
+h09,correct,
+h10,partial,"after the rare-word fix (first run: 2 of 15 found): lists 6 of the 15 motions on Xylella, plus 2 motions that are not about it"
+h11,correct,"does not give the totals, which the question did not ask"
+h12,correct,one passage from 2019 looks back on the 2018 decree
+h13,correct,every quote repeated in parentheses (the prompt change against it came after this run)
+h14,correct,
+h15,correct,

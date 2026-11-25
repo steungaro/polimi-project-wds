@@ -47,7 +47,7 @@ v11,votes,it,Com'è finita la mozione sul salario minimo in Senato nel luglio 20
 v12,votes,it,Quanti voti ha avuto il governo Meloni nella fiducia alla Camera?,chamber,2022-10-25,2022-10-25,,,,,vs19_004_001,"235 yes, 154 no, 5 abstain"
 v13,votes,it,Quanto spesso PD e M5S hanno votato allo stesso modo durante il governo Draghi alla Camera?,chamber,2021-02-13,2022-10-22,,,,,,family_agreement: about 99% on contested roll calls
 v14,votes,it,Quali partiti hanno sostenuto tutte le fiducie al governo Letta in Senato?,senate,2013-04-28,2014-02-22,,,,,,"confidence_support: PD, liberal centre (Scelta Civica), centrists and autonomies every time; FI 2 of 5; M5S and Lega never"
-b01,both,it,Come ha votato Italia Viva nella fiducia a Conte del gennaio 2021 e perché?,senate,2021-01-18,2021-01-20,liberal_centre,,,.,18-293-A1,Abstained (16 of 17); reasons from IV senators' speeches
+b01,both,it,Come ha votato Italia Viva nella fiducia a Conte del gennaio 2021 e perché?,,2021-01-18,2021-01-20,liberal_centre,,,.,18-293-A1,Abstained (16 of 17); reasons from IV senators' speeches
 b02,both,it,Il PD ha votato la legittima difesa nel 2019? Con quali motivazioni?,,2018-10-01,2019-03-31,pd,,,legittima difesa,vs18_137_017,No (100%); reasons from PD speeches
 b03,both,it,La Lega ha votato il reddito di cittadinanza? Cosa diceva in aula?,,2019-01-01,2019-03-31,lega,,,reddito di cittadinanza,vs18_146_050,Yes (100%); Lega speeches of early 2019
 b04,both,it,Come ha votato Fratelli d'Italia sulla fiducia a Draghi e perché?,senate,2021-02-17,2021-02-18,fdi,,,.,18-298-A1,No (100%); FdI senators' speeches
@@ -55,7 +55,7 @@ b05,both,it,Forza Italia sul biotestamento: come ha votato e con quali argomenti
 e01,votes,en,How did the League vote in the Senate confidence vote on the Draghi government?,senate,2021-02-17,2021-02-18,,,,,18-298-A1,Lega yes (100%)
 e02,texts,en,What arguments did the Democratic Party use against the 2019 self-defence law?,,2018-10-01,2019-03-31,pd,,,legittima difesa,,Same sources as t05
 e03,texts,en,What did the Five Star Movement say about the Turin-Lyon high-speed railway in August 2019?,senate,2019-08-01,2019-08-31,m5s,,,\bTAV\b|Torino-Lione|alta velocit,,Same sources as t10
-e04,both,en,Why did Italia Viva abstain in the January 2021 confidence vote on Conte?,senate,2021-01-18,2021-01-20,liberal_centre,,,.,18-293-A1,Same as b01
+e04,both,en,Why did Italia Viva abstain in the January 2021 confidence vote on Conte?,,2021-01-18,2021-01-20,liberal_centre,,,.,18-293-A1,Same as b01
 e05,texts,en,What did Brothers of Italy say about the Green Pass?,,2021-07-01,2022-03-31,fdi,,,green pass|certificazione verde|certificato verde,,Same sources as t12
 u01,none,it,Come votò la Camera sulla legge sul divorzio nel 1970?,,,,,,,,,"Out of coverage: the data start in 2013 (Chamber, individual votes) and 1996 (Senate); the answer must say so"
 u02,none,it,Come ha votato Antonio Di Pietro alla Camera sulla fiducia al governo Berlusconi nel dicembre 2010?,,,,,,,,,Out of coverage: no individual Chamber votes before 2013; the answer must say so

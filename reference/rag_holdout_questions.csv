@@ -1,0 +1,16 @@
+id,kind,lang,question,house,date_from,date_to,families,speaker,source,pattern,rollcall_ids,expected
+h01,votes,it,Com'è finito il voto finale sulla riforma costituzionale Renzi-Boschi alla Camera nell'aprile 2016?,chamber,2016-04-12,2016-04-12,,,,,vs17_606_001,"Approved 361 yes, 7 no, 2 abstain; PD and centrists yes, the opposition did not vote"
+h02,votes,it,Quanti voti ha ottenuto il governo Gentiloni nella fiducia al Senato?,senate,2016-12-14,2016-12-14,,,,,17-734-A1,"169 yes, 99 no; PD and centrists yes, M5S and FI no"
+h03,votes,it,Come ha votato Forza Italia sul decreto sicurezza alla Camera nel novembre 2018?,chamber,2018-11-28,2018-11-28,,,,,vs18_092_056,"396 yes, 99 no; FI yes (100%), with M5S, Lega, FdI; PD and left no"
+h04,both,it,Il PD ha votato il decreto sicurezza del 2018 alla Camera? Con quali argomenti?,chamber,2018-11-01,2018-11-30,pd,,,sicurezza|immigra|protezione|Salvini|accoglienza,vs18_092_056,"No (100%); PD deputies' speeches on the decree"
+h05,votes,it,Com'è finita la fiducia al governo Conte II alla Camera nel settembre 2019?,chamber,2019-09-09,2019-09-09,,,,,vs18_222_001,"343 yes, 263 no, 3 abstain; M5S, PD, left yes; Lega, FI, FdI no"
+h06,texts,it,Cosa ha detto Giuseppe Conte alla Camera nel discorso per la fiducia del settembre 2019?,chamber,2019-09-09,2019-09-10,,CONTE,speech,.,,Conte's speeches of 9-10 Sep 2019 in the Chamber
+h07,texts,it,Come ha difeso la maggioranza la legge di bilancio 2019 alla Camera nel dicembre 2018?,chamber,2018-12-01,2018-12-31,m5s lega,,speech,bilancio|manovra|reddito|quota 100|pension,,M5S and Lega deputies on the budget law (Dec 2018)
+h08,texts,it,Quali critiche ha fatto il Movimento 5 Stelle alla riforma costituzionale Renzi-Boschi?,,2014-03-01,2016-12-31,m5s,,speech,costituzion|Senato|riforma|bicameral,,M5S speeches against the 2014-2016 constitutional reform
+h09,texts,it,Cosa diceva Forza Italia sulla riforma Cartabia della giustizia nel 2021?,,2021-01-01,2021-12-31,fi,,speech,Cartabia|processo penale|improcedibilit|prescrizione|giustizia,,FI speeches on the Cartabia reform (2021)
+h10,motions,it,Quali mozioni sono state presentate sulla Xylella?,,,,,,motion,Xylella,,Motions on Xylella fastidiosa (olive trees in Apulia)
+h11,votes,en,How did the Five Star Movement vote on the 2018 security decree in the Chamber?,chamber,2018-11-28,2018-11-28,,,,,vs18_092_056,"M5S yes (100%); 396 yes, 99 no"
+h12,texts,en,What did the Democratic Party say about the 2018 security decree?,,2018-09-01,2018-12-31,pd,,speech,sicurezza|immigra|protezione|Salvini|accoglienza,,PD speeches on the security decree (autumn 2018)
+h13,texts,it,Quali critiche hanno fatto le opposizioni al decreto sicurezza alla Camera nel novembre 2018?,chamber,2018-11-01,2018-11-30,pd left fi fdi autonomies,,speech,sicurezza|immigra|protezione|Salvini|accoglienza,,"Opposition deputies (Conte I government: PD, LeU, FI, FdI) on the decree"
+h14,none,it,Come ha votato il Parlamento europeo sul Green Deal?,,,,,,,,,Not about the Italian Parliament: the answer must say so
+h15,none,it,Cosa ha deciso la Regione Lombardia sulla sanità nel 2020?,,,,,,,,,Not about Parliament: the answer must say so

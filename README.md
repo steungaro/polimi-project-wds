@@ -52,6 +52,10 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 .venv/bin/python -m parliament.analysis.topics
 # Issues of every roll call (bills and motions together) and party positions on them
 .venv/bin/python -m parliament.analysis.issues
+# Majority cohesion: monthly signals that the governing coalition is dividing, and their charts
+.venv/bin/python -m parliament.analysis.cohesion
+.venv/bin/streamlit run apps/cohesion.py
+.venv/bin/python -m pytest tests
 
 # Temporary data explorer (opens in the browser)
 .venv/bin/streamlit run apps/explorer.py
@@ -108,6 +112,10 @@ step by step, is in `parliament/rag/search.py` and `parliament/rag/votes.py`.
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
 - `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by month
 - `parliament/analysis/issues.py`: issues of every roll call from bills and motions, and party positions on them
+- `parliament/analysis/cohesion.py`: monthly signals that the governing coalition is dividing
+- `apps/cohesion.py`: charts of the majority cohesion (Streamlit)
+- `reference/government_ends.csv`, `reference/government_events.csv`: how each government ended and key events
+- `tests/`: tests of the majority cohesion analysis
 - `reference/issues.csv`, `reference/bill_issues.csv`, `reference/motion_issues.csv`: issue codebook and the issues of each bill and motion
 - `apps/validate.py`, `parliament/analysis/validate_issues.py`, `apps/check_directions.py`, `apps/check_motions.py`: validation of the issue and direction labels
 - `apps/explorer.py`: temporary explorer of the clean data (Streamlit)

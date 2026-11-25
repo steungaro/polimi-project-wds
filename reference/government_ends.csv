@@ -1,0 +1,8 @@
+government_id,name,end_date,how,trigger,description,source
+g82,Letta,2014-02-14,party_decision,PD,resigned the day after the leadership of the PD (its largest party) voted to replace the government,https://it.wikipedia.org/wiki/Governo_Letta
+g102,Renzi,2016-12-07,referendum,,resigned after the constitutional referendum of 4 December 2016 was rejected,https://it.wikipedia.org/wiki/Governo_Renzi
+g122,Gentiloni,2018-03-24,election,,resigned after the general election that closed the legislature,https://it.wikipedia.org/wiki/Governo_Gentiloni
+g142,Conte I,2019-08-20,partner_withdrawal,Lega,the Lega declared that the majority no longer existed,https://it.wikipedia.org/wiki/Governo_Conte_I
+g162,Conte II,2021-01-26,partner_withdrawal,Italia Viva,Italia Viva left the majority and abstained on confidence,https://it.wikipedia.org/wiki/Governo_Conte_II
+g182,Draghi,2022-07-21,partner_withdrawal,"M5S, Lega, Forza Italia","M5S, Lega and Forza Italia did not support the government on confidence",https://it.wikipedia.org/wiki/Governo_Draghi
+g202,Meloni,,in_office,,in office,https://it.wikipedia.org/wiki/Governo_Meloni

@@ -538,3 +538,115 @@ The page has three parts:
 - **Heatmap:** the share of each family's documents on the pro side, by year (weighted as above;
   cells with fewer than 2 documents are hidden).
 - **Table:** the documents, each with its summary, sponsor, outcome and how every family voted.
+
+## 6. Majority cohesion (`parliament/analysis/cohesion.py`)
+
+Run `python -m parliament.analysis.cohesion` after `parliament.analysis.agreement`. It measures, month
+by month and for each government from Letta to Meloni, whether the parties that support the
+government vote together. It writes to `data/analysis/`:
+
+- `majority_support.parquet`: how each party family voted on each confidence vote, on all its members.
+- `majority_rollcalls.parquet`: per roll call, the majority line, whether the partners split, the votes
+  against the own party, whether the majority lost, the margin.
+- `majority_monthly.parquet`: per house, government and month, the five signals and their scores.
+- `majority_pressure.parquet`: per government and month, the signals in alarm in the two houses.
+- `majority_drift.parquet`: per majority family and month, how often it sided with the opposition.
+- `majority_robustness.parquet`: the results under other choices of the rules.
+
+`streamlit run apps/cohesion.py` opens the charts.
+
+### Majority
+
+A family is in the majority from a confidence vote on which it supports the government to the next
+one, within the same government. It **supports** the government when its yes outnumber its no and
+abstentions and come from at least 25% of its members. The Mixed group is left out.
+
+The threshold is needed because parties withdraw in two ways. Some vote against or abstain (Italia
+Viva in January 2021). Others leave the chamber: on 20 July 2022 no M5S or Lega senator voted, and 2 of
+51 from Forza Italia voted yes, so counting only the members who voted would keep Forza Italia in the
+majority. But loyal parties also miss confidence votes: asking for half of the members gives 33
+withdrawals, 23 of them by families that support the same government again later (on 29 July 2021 only
+17 of 50 Forza Italia senators voted). With 25% there are 15, 5 of them followed by new support.
+
+This differs from `confidence_support.supports` (used in section 5), which counts only the members
+who voted.
+
+### Five signals
+
+Per house, government and month; higher means a weaker majority. The line of the majority is the
+position of most of its voting members. Roll calls are those of section 1 (no secret ballots, no quorum
+checks): 87,851 with a majority, 58% of them on government bills, i.e. bills presented by the
+government, a minister or the President of the Council (1,434 of 2,370).
+
+| Signal | Definition | Roll calls |
+|---|---|---|
+| Partners split | share of roll calls on which at least two majority families took different positions | government bills |
+| Rebels | share of the votes of majority members against their own family's position | government bills |
+| Defeats | share of roll calls lost: line yes and rejected, or line no and approved | all |
+| Thin margin | 1 - median of (votes with the line - votes against) / votes cast (the app shows the margin itself) | government bills on which a family outside the majority took another position |
+| Confidence defections | members of the families that supported the government at the vote before who voted no or abstained, plus all who did not vote yes in a family that withdrew | confidence votes |
+
+- An abstaining majority is not defeated: it lets the text pass.
+- Absences in a family that still supports the government are not defections.
+- A month with fewer than 10 roll calls for a signal has no value for it (19 of 161 Chamber months and
+  41 of 160 Senate months for the partners' split).
+- Government bills leave out most votes of conscience, which are on bills of members of Parliament.
+
+**Score**: (value - mean of the government's previous months) / scale. The scale is the larger of the
+standard deviation of those months and that of the signal over all the months of the house. The first
+three months of a government have no score. A signal is **in alarm** from a score of 2; the colour of a
+month counts the signals in alarm in the two houses together (none green, one orange, two or more red).
+
+**Drift**: on the votes on government bills where the other majority families and the opposition
+took different positions, how often a family sided with the opposition.
+
+### Results
+
+| Government | How it ended (`reference/government_ends.csv`) | Months with an alarm | Alarms |
+|---|---|---|---|
+| Letta | decision of the PD leadership | 4 of 8 | rebels (Sep 2013), Forza Italia leaving the majority (Nov Senate, Dec Chamber), partners split (Feb 2014) |
+| Renzi | referendum | 3 of 32 | rebels (Jul 2014, Dec 2015), 2 votes lost of 82 (Sep 2015); none in the last year |
+| Gentiloni | end of the legislature | 3 of 10 | partners split (Apr and Jun 2017), rebels (Apr), confidence defections (May) |
+| Conte I | the Lega withdrew | 1 of 12 | 5 votes lost of 214 in August 2019, on the TAV motions, the day before the Lega ended the majority |
+| Conte II | Italia Viva withdrew | 4 of 14 | 5 votes lost in the Senate (Jun-Aug 2020), confidence defections (Jan 2021) |
+| Draghi | M5S, Lega and Forza Italia withdrew | 6 of 15 | rebels (May 2021), partners split (Jul 2021, Apr 2022), one vote lost (Oct and Dec 2021), confidence defections (Jul 2022) |
+| Meloni | in office | 1 of 47 | rebels (Apr 2024) |
+
+- **Draghi, April 2022**: the partners split on 119 of 266 Chamber votes on government bills, all on the
+  reform of the judiciary (C. 2681); Italia Viva voted against the line of the majority on 116. It is also
+  the largest drift before a withdrawal: 26% of the divided votes, three months before the crisis.
+- **Conte I and Conte II**: no drift. Lega and M5S took the same position on government bills until the end.
+- **Conte II**: none of the five votes lost in 2020 is on a government bill.
+- **Letta, Renzi, Gentiloni**: the votes do not explain how they ended, which was decided elsewhere.
+
+Months with an alarm in the last year of the governments, by how they ended, and in all the other
+months (months after the resignation left out):
+
+| Rules | A partner withdrew (Conte I, Conte II, Draghi) | Decision of the largest party (Letta) | Referendum (Renzi) | Elections (Gentiloni) | Other months |
+|---|---|---|---|---|---|
+| main | 9/36 (25%) | 4/8 | 0/12 | 3/9 | 6/73 (8%) |
+| support: half of the members | 10/36 (28%) | 3/8 | 0/12 | 2/9 | 9/73 (12%) |
+| support: a third of the members | 9/36 (25%) | 3/8 | 0/12 | 3/9 | 6/73 (8%) |
+| support: a tenth of the members | 9/36 (25%) | 4/8 | 1/12 | 3/9 | 6/73 (8%) |
+| defeats on government bills only | 5/36 (14%) | 4/8 | 1/12 | 3/9 | 5/73 (7%) |
+| scale from the past only | 10/36 (28%) | 8/8 | 1/12 | 3/9 | 11/73 (15%) |
+
+### Limits
+
+- **It describes, it does not predict.** Three governments fell because a partner withdrew. The scale
+  of the scores uses all the months, so a score was not available at the time: with a scale from the past
+  only, the other months have alarms twice as often.
+- **The rules were settled on these same data.** These were changed after seeing the first results:
+  counting the signals in alarm instead of averaging their scores, not counting an abstaining majority as
+  defeated, the definition of support, leaving out scattered absences from the defections, the margin only
+  on opposed votes. Some of these changes were prompted by crises that did not show up (Conte II, Draghi),
+  so the table above cannot confirm them.
+- **Some alarms rest on few votes**: a single vote lost in a month is enough for several of them.
+- **Majority absences on ordinary votes** are not used: they were high and variable in all the periods
+  looked at.
+- **Families** are those of section 1. In 2017 `left` holds both SI-SEL (opposition) and Articolo 1-MDP
+  (majority until September), which affects the drift and the defections under Gentiloni.
+- **Events and endings** (`reference/government_events.csv`, `reference/government_ends.csv`) are
+  hand-made; the sources are in the tables.
+- Gaps in the sources: Senate roll calls from November 2016 to October 2017, individual votes of 580
+  Chamber roll calls of 2021.

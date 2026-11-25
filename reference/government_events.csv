@@ -1,0 +1,11 @@
+government_id,date,house,label,source
+g82,2013-11-26,both,Forza Italia leaves the majority (it votes against confidence in the Senate),roll call 17-141-A1; https://it.wikipedia.org/wiki/Governo_Letta
+g82,2014-02-13,both,the PD leadership votes to replace the government,https://it.wikipedia.org/wiki/Governo_Renzi
+g102,2016-12-04,both,the constitutional referendum is rejected,https://it.wikipedia.org/wiki/Referendum_costituzionale_in_Italia_del_2016
+g142,2019-08-07,senate,TAV motions: Lega and M5S vote on opposite sides,roll calls 18-144-1 to 18-144-5
+g142,2019-08-08,both,the Lega declares that the majority no longer exists,https://it.wikipedia.org/wiki/Governo_Conte_I
+g162,2021-01-13,both,Italia Viva leaves the majority,https://it.wikipedia.org/wiki/Governo_Conte_II
+g162,2021-01-18,chamber,Italia Viva abstains on confidence,roll call vs18_453_001
+g162,2021-01-19,senate,Italia Viva abstains on confidence,roll call 18-293-A1
+g182,2022-07-14,senate,no M5S senator votes on confidence,roll call 18-453-1
+g182,2022-07-20,senate,M5S and Lega do not vote on confidence and 2 of 51 Forza Italia senators vote yes,roll call 18-454-1

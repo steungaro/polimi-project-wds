@@ -583,7 +583,7 @@ government, a minister or the President of the Council (1,434 of 2,370).
 | Partners split | share of roll calls on which at least two majority families took different positions | government bills |
 | Rebels | share of the votes of majority members against their own family's position | government bills |
 | Defeats | share of roll calls lost: line yes and rejected, or line no and approved | all |
-| Thin margin | 1 - median of (votes with the line - votes against) / votes cast | government bills on which a family outside the majority took another position |
+| Thin margin | 1 - median of (votes with the line - votes against) / votes cast (the app shows the margin itself) | government bills on which a family outside the majority took another position |
 | Confidence defections | members of the families that supported the government at the vote before who voted no or abstained, plus all who did not vote yes in a family that withdrew | confidence votes |
 
 - An abstaining majority is not defeated: it lets the text pass.

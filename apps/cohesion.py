@@ -29,18 +29,22 @@ SIGNAL_NAMES = {
     "split": "Partners split",
     "dissent": "Rebels",
     "defeats": "Government defeated",
-    "thin_margin": "Thin margin",
+    "thin_margin": "Margin of victory",
     "conf_defections": "Confidence defections",
 }
 SIGNAL_HELP = {
     "split": "Share of votes on the government's bills on which the majority parties voted differently.",
     "dissent": "Share of majority MPs' votes, on the government's bills, cast against their own party.",
     "defeats": "Share of all votes (not only those on government bills) lost by the majority.",
-    "thin_margin": "How narrowly the majority wins on the government's bills when the opposition votes against "
-                   "(1 minus the median margin).",
+    "thin_margin": "How far ahead the majority finishes on the government's bills when a party outside it votes "
+                   "differently: (votes with the majority - votes against) / votes cast. 404 to 44 with 6 abstentions is 79%. It "
+                   "depends mostly on the size of the coalition.",
     "conf_defections": "On confidence votes, members of the parties that supported the government at the vote "
                        "before who voted no or abstained, plus all who did not vote yes in a party that withdrew.",
 }
+# the analysis stores 1 - margin, so that every signal is higher when the majority is weaker; the
+# charts and tables show the margin itself
+SIGNAL_DIRECTION = {x: "Higher = weaker majority" for x in c.SIGNALS} | {"thin_margin": "Lower = weaker majority"}
 FAMILY_NAMES = {
     "pd": "PD", "m5s": "M5S", "fi": "Forza Italia", "lega": "Lega", "fdi": "Fratelli d'Italia",
     "left": "Left (SEL, MDP, LeU, AVS)", "liberal_centre": "Liberal centre (SC, IV, Azione)",
@@ -278,28 +282,54 @@ def page_thermometer():
                                 "strongest alarm": st.column_config.TextColumn(width="large")})
 
 
+def shown(signal: str, values):
+    """A signal as the page shows it: the margin of victory instead of 1 - margin."""
+    return 1 - values if signal == "thin_margin" else values
+
+
+def signal_chart(signal: str, m: pd.DataFrame) -> alt.TopLevelMixin:
+    """One signal over time: a dot per month (red when in alarm), the usual level of each
+    government as a dashed line, the governments' names and ends."""
+    d = m[["month", "government_id", f"score_{signal}"]].rename(columns={f"score_{signal}": "score"})
+    d["value"] = shown(signal, m[signal])
+    d["alarm"] = (d["score"] >= c.ALARM_SCORE).map({True: "in alarm", False: "not in alarm"})
+    g = GOVERNMENTS.merge(d.groupby("government_id")["value"].median().rename("usual"), on="government_id")
+    g["mid"] = g["span_start"] + (g["span_end"] - g["span_start"]) / 2
+    x = alt.X("month:T", axis=YEAR_AXIS, scale=alt.Scale(domain=[g["span_start"].min(), g["span_end"].max()]))
+    y = alt.Y("value:Q", axis=alt.Axis(format="%", title=None, minExtent=45, tickCount=4),
+              scale=alt.Scale(domain=[0, 1.2 * float(d["value"].max())]))  # room above for the names
+    names = d.merge(g[["government_id", "name"]], on="government_id").dropna(subset=["value"])
+    line = alt.Chart(names).mark_line(color="#78909c", strokeWidth=1).encode(x=x, y=y, detail="government_id:N")
+    points = alt.Chart(names).mark_circle(opacity=1).encode(
+        x=x, y=y, size=alt.Size("alarm:N", legend=None, scale=alt.Scale(domain=["not in alarm", "in alarm"], range=[25, 110])),
+        color=alt.Color("alarm:N", legend=None, scale=alt.Scale(domain=["not in alarm", "in alarm"],
+                                                              range=["#90a4ae", "#e53935"])),
+        tooltip=[alt.Tooltip("name:N", title="Government"), alt.Tooltip("month:T", format="%B %Y", title="Month"),
+                 alt.Tooltip("value:Q", format=".1%", title=SIGNAL_NAMES[signal]),
+                 alt.Tooltip("score:Q", format=".1f", title="Score (alarm from 2)")])
+    usual = alt.Chart(g).mark_rule(color="#fb8c00", strokeDash=[5, 4], strokeWidth=1.5).encode(
+        x="span_start:T", x2="span_end:T", y="usual:Q",
+        tooltip=[alt.Tooltip("name:N", title="Government"), alt.Tooltip("usual:Q", format=".1%", title="Usual level")])
+    ends = alt.Chart(g.dropna(subset=["end_date"])).mark_rule(color=END_COLOR, strokeWidth=2).encode(x="end_date:T")
+    labels = alt.Chart(g).mark_text(fontSize=11, fontWeight="bold", color="#78909c", baseline="top").encode(
+        x="mid:T", y=alt.value(2), text="name:N")
+    return alt.layer(ends, line, usual, points, labels).properties(height=230)
+
+
 def page_signals():
     st.header("The five signals")
     house = st.radio("House", list(HOUSES), format_func=HOUSES.get, horizontal=True)
-    m = MONTHLY[MONTHLY["house"] == house]
-    st.caption("Points in red: months in which the signal is far above that government's normal level "
-               "(score of 2 or more). Gaps: too few votes that month.")
-    st.altair_chart(timeline(GOVERNMENTS, height=24), width="stretch")
-    for s in c.SIGNALS:
-        st.markdown(f"**{SIGNAL_NAMES[s]}**: {SIGNAL_HELP[s]}")
-        d = m[["month", "government_id", s, f"score_{s}"]].rename(columns={s: "value", f"score_{s}": "score"})
-        d["alarm"] = d["score"] >= c.ALARM_SCORE
-        line = alt.Chart(d).mark_line(color="#546e7a").encode(
-            x=alt.X("month:T", axis=YEAR_AXIS), y=alt.Y("value:Q", title=None), detail="government_id:N")
-        points = alt.Chart(d.dropna(subset=["value"])).mark_circle(size=40).encode(
-            x="month:T", y="value:Q",
-            color=alt.Color("alarm:N", scale=alt.Scale(domain=[False, True], range=["#90a4ae", "#e53935"]),
-                            legend=None),
-            tooltip=[alt.Tooltip("month:T", format="%B %Y"), alt.Tooltip("value:Q", format=".3f"),
-                     alt.Tooltip("score:Q", format=".1f")])
-        rules = alt.Chart(GOVERNMENTS.dropna(subset=["end_date"])).mark_rule(color=END_COLOR, opacity=0.5).encode(
-            x="end_date:T")
-        st.altair_chart((rules + line + points).properties(height=130), width="stretch")
+    ends = MONTHLY["government_id"].map(GOVERNMENTS.set_index("government_id")["span_end"])
+    m = MONTHLY[(MONTHLY["house"] == house) & (MONTHLY["month"] <= ends)]  # not after a resignation
+    st.markdown("One dot per month. **Red dots**: months in alarm, far from that government's previous months. "
+                "**Dashed orange line**: the usual level of that government (its median). **Purple lines**: the end "
+                "of a government. Months with too few votes have no dot; the first "
+                f"{c.SETTLING_MONTHS} months of a government are never in alarm, as there is nothing to compare them with.")
+    for signal in c.SIGNALS:
+        n = int((m[f"score_{signal}"] >= c.ALARM_SCORE).sum())
+        st.subheader(SIGNAL_NAMES[signal])
+        st.markdown(f"{SIGNAL_HELP[signal]} **{SIGNAL_DIRECTION[signal]}.** Months in alarm: {n}.")
+        st.altair_chart(signal_chart(signal, m), width="stretch")
 
 
 def score_colour(score) -> str:
@@ -414,7 +444,7 @@ def page_government():
         house = st.radio("House", list(HOUSES), format_func=HOUSES.get, horizontal=True, key=f"table_{gov_id}")
         m = MONTHLY[(MONTHLY["house"] == house) & (MONTHLY["government_id"] == gov_id)].sort_values("month", ascending=False)
         votes_col = "Votes on government bills"
-        values = m[c.SIGNALS].astype(float).rename(columns=SIGNAL_NAMES)
+        values = m[c.SIGNALS].astype(float).apply(lambda v: shown(v.name, v)).rename(columns=SIGNAL_NAMES)
         values.insert(0, votes_col, m["n_agenda"].to_numpy())
         values.index = m["month"].dt.strftime("%b %Y")
         colours = m[[f"score_{x}" for x in c.SIGNALS]].map(score_colour)
@@ -455,7 +485,7 @@ def page_government():
         if pd.notna(g["end_date"]):
             layers.append(alt.Chart(pd.DataFrame({"end": [g["end_date"]]})).mark_rule(
                 color=END_COLOR, strokeWidth=3).encode(x="end:T"))
-        st.altair_chart(alt.vconcat(alt.layer(*layers).properties(height=220)), width="stretch")
+        st.altair_chart(alt.layer(*layers).properties(height=300), width="stretch")
 
     st.subheader("4. The vote that shows it best")
     positions, titles, issues, issue_names = load_details()

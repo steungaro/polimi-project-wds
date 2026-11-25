@@ -19,12 +19,15 @@ How a report is read (HTML from documenti.camera.it):
 
 group_id and family are those of the speaker's group on the day, from the memberships (as for
 the votes), so a deputy who changed group is attributed correctly. Members of the government who
-are not deputies have no member_id. `is_vote_statement` marks speeches under a "Dichiarazioni di
+are not deputies have a member_id that matches no deputy; those who are senators (Urso, Sisto,
+Ciriani...) get the group and family of their Senate group that day, found through the list of
+government members (same surname and birth date); the others (Conte in 2018, Padoan...) none. `is_vote_statement` marks speeches under a "Dichiarazioni di
 voto" phase: they announce how a group votes, so block B must not use them as sources.
 """
 
 import logging
 import re
+import unicodedata
 from pathlib import Path
 
 import pandas as pd
@@ -96,6 +99,51 @@ def attach_groups(df: pd.DataFrame) -> pd.DataFrame:
                     on=["house", "member_id", "date"], how="left")
 
 
+def _key(s) -> str:
+    s = unicodedata.normalize("NFKD", str(s))
+    return re.sub(r"[^A-Z]", "", "".join(c for c in s if not unicodedata.combining(c)).upper())
+
+
+def attach_senate_groups(df: pd.DataFrame) -> pd.DataFrame:
+    """Members of the government who are senators also speak in the Chamber: give those speeches
+    the group and family of the senator's Senate group on the day. The person is found in the list
+    of government members (data/raw/chamber/government_members.parquet) and matched to the senator
+    with the same surname and birth date (same first name when the birth date is missing)."""
+    members = pd.read_parquet(CLEAN / "members.parquet").astype({"house": str})
+    deputies = set(members.loc[members["house"] == "chamber", "member_id"])
+    need = df["family"].isna() & df["person_id"].notna() & ~df["member_id"].isin(deputies) & ~df["is_president"]
+    gov_file = DATA_DIR / "chamber" / "government_members.parquet"
+    if not need.any() or not gov_file.exists():
+        return df
+    gov = pd.read_parquet(gov_file).drop_duplicates("person_id")
+    gov = pd.DataFrame({"person_id": gov["person_id"].str[1:], "key": gov["last_name"].map(_key),
+                        "first": gov["first_name"].map(_key),
+                        "birth": pd.to_datetime(gov["birth_date"], format="%Y%m%d", errors="coerce")})
+    sen = members[members["house"] == "senate"].assign(key=lambda d: d["last_name"].map(_key),
+                                                       first=lambda d: d["first_name"].map(_key))
+    found = {}
+    for person, leg in df.loc[need, ["person_id", "leg"]].drop_duplicates().itertuples(index=False):
+        g = gov[gov["person_id"] == person]
+        if g.empty:
+            continue
+        g = g.iloc[0]
+        c = sen[(sen["leg"] == leg) & ((sen["key"] == g["key"]) | sen["key"].str.startswith(g["key"]))]
+        c = c[c["birth_date"] == g["birth"]] if pd.notna(g["birth"]) else c[c["first"] == g["first"]]
+        if c["member_id"].nunique() == 1:
+            found[(person, leg)] = c["member_id"].iloc[0]
+    rows = df[need].copy()
+    rows["member_id"] = [found.get((p, lg)) for p, lg in zip(rows["person_id"], rows["leg"])]
+    rows = rows.dropna(subset=["member_id"])
+    if rows.empty:
+        return df
+    groups = attach_groups(rows[["date", "member_id"]].assign(house="senate"))
+    df.loc[rows.index, "group_id"] = groups["group_id"].to_numpy()
+    df.loc[rows.index, "family"] = groups["family"].to_numpy()
+    log.info("%d speeches by %d senators in the government: group and family from the Senate",
+             len(rows), rows["member_id"].nunique())
+    return df
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     frames = []
@@ -123,6 +171,7 @@ def main() -> None:
     df["is_vote_statement"] = phase | df["subitem"].str.contains(r"dichiarazion[ei] di voto", case=False, na=False)
     df["n_chars"] = df["text"].str.len()
     df = attach_groups(df)
+    df = attach_senate_groups(df)
     cols = ["house", "leg", "sitting", "date", "speech_id", "item", "subitem", "speaker", "person_id",
             "member_id", "role", "group_label", "group_id", "family", "is_president", "is_vote_statement",
             "text", "n_chars"]

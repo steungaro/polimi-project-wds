@@ -91,6 +91,11 @@ missing ones 2026-11-20, one request per second), split into 228,974 speeches be
 99.9% have a member id; the group and family come from the memberships on the day, as for the
 votes, and agreed with the group printed next to the name in all but 3 of the 93,508 speeches where
 it was printed (checked on the first download). Speeches under a "Dichiarazioni di voto" phase are flagged.
+Members of the government who are not deputies speak too (10,676 speeches without a family): those
+who are senators get the group and family of their Senate group that day, found through the list of
+government members by surname and birth date (3,690 speeches by 66 senators: Urso, Sisto, Ciriani,
+Calderoli, Crimi...); the 7,038 left are by members from outside Parliament (Conte in 2018, Padoan,
+Piantedosi...). With the Senate fix below, 96.6% of the retrieval chunks have a family.
 
 **Senate.** `osr:Intervento` records say who spoke, in which sitting and on which subject, but carry
 no text. The text is only in the stenographic report on `senato.it`, behind the WAF, so it has to be

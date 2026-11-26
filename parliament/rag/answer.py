@@ -31,6 +31,7 @@ import hashlib
 import json
 import pickle
 import logging
+import os
 import re
 import time
 import unicodedata
@@ -76,8 +77,10 @@ articolo articoli esame""".split())
 RARE_WORD_CHUNKS = 200  # a word in fewer chunks is rare enough to be searched as it is (spigola 4)
 # the larger model first for both steps: the smaller one (4B active parameters) made worse plans
 # (a house the question did not name, a party not turned into its family); it is the fallback
-PLAN_MODELS = ["gemma-4-31b-it", "gemma-4-26b-a4b-it"]
-ANSWER_MODELS = ["gemma-4-31b-it", "gemma-4-26b-a4b-it"]
+# Gemma 4 31B is the model of the system; the 26B is a fallback when the free tier is full.
+# GEMMA_MODELS="gemma-4-31b-it" keeps to the 31B only (waiting and asking again instead).
+PLAN_MODELS = ANSWER_MODELS = (os.environ.get("GEMMA_MODELS", "").split(",") if os.environ.get("GEMMA_MODELS")
+                               else ["gemma-4-31b-it", "gemma-4-26b-a4b-it"])
 
 PLAN_SYSTEM = """You prepare the search for a question about the Italian Parliament. You do not answer it.
 Reply with one JSON object only, with these keys:

@@ -615,16 +615,21 @@ class Assistant:
         if args["text"] or args["confidence"]:
             # all of them, then ranked: taking the 30 latest first lost the vote asked for when the
             # period had many (the Draghi government had over 30 confidence votes in the Senate)
+            # all the words, as a final vote if asked; then all the words in any vote (the Senate
+            # passed the civil unions law with a confidence vote, not a final one); only then one
+            # word at a time, longest first ("riforma costituzionale": the title has
+            # "costituzionale" only). A single word is loose: "civili" alone found the divorce law
             rc = self.votes.rollcalls(**args, limit=5000)
+            if rc.empty and args["final"]:
+                rc = self.votes.rollcalls(**{**args, "final": False}, limit=5000)
             if rc.empty and args["text"] and len(args["text"].split()) > 1:
-                # "riforma costituzionale": the title has "costituzionale" but not "riforma"
                 for w in sorted(set(args["text"].split()), key=len, reverse=True):
                     if len(w) >= 5:
                         rc = self.votes.rollcalls(**{**args, "text": w}, limit=5000)
+                        if rc.empty and args["final"]:
+                            rc = self.votes.rollcalls(**{**args, "text": w, "final": False}, limit=5000)
                         if not rc.empty:
                             break
-            if rc.empty and args["final"]:
-                rc = self.votes.rollcalls(**{**args, "final": False}, limit=5000)
             # the most important first: final votes, confidence votes, then the most voters. Asked
             # about confidence with no bill named, the confidence motion a government starts with
             # (title "mozione ... fiducia", no bill) comes before the confidence votes on bills

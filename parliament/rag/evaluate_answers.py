@@ -1,14 +1,17 @@
-"""Run the whole question-answering system (Gemma) on the test questions and keep every answer.
+"""Run the whole question-answering system (Gemma) on the evaluation questions and keep every answer.
 
 Usage (needs GEMINI_API_KEY in .env; about two LLM calls per question, so with Gemma's free tier
-the 61 questions take one or two hours):
+the 93 questions take three or four hours):
     python -m parliament.rag.evaluate_answers            # all questions, skipping those already done
+    python -m parliament.rag.evaluate_answers --set holdout
     python -m parliament.rag.evaluate_answers --ids b01 v04
     python -m parliament.rag.evaluate_answers --redo     # ask again even the questions already done
     python -m parliament.rag.evaluate_answers --report   # only rebuild the summary and the report
-    python -m parliament.rag.evaluate_answers --questions reference/rag_holdout_questions.csv --out data/rag/eval/holdout
+    python -m parliament.rag.evaluate_answers --ids t05 v03 --out /tmp/trial --no-page   # a trial
 
-For every question of reference/rag_questions.csv it writes data/rag/eval/answers/<id>.json: the
+reference/rag_questions.csv holds every question, with its set: "test" (61, written while the
+system was built), "holdout" (15, written after it, not seen before their run), "analysis" (17,
+for the analyses of votes over time). For each it writes data/rag/eval/answers/<id>.json: the
 plan, the answer, the passages and roll calls used, the citation check and these measures:
 - passages: how many of the passages given to the model meet the question's criteria (house,
   dates, families, speaker, source, pattern: see parliament.rag.evaluate), and whether any does;
@@ -21,8 +24,9 @@ Next to each JSON it keeps the whole answer (<id>.pkl), from which --report reco
 measures. The answers also go to the page's saved answers (data/rag/answer_cache/): the page lists
 them among the questions already asked, and answers them at once.
 
-Then it writes data/rag/eval/answers_summary.csv (one row per question) and
-data/rag/eval/answers_report.md (every question with its answer, sources and measures).
+Then it writes data/rag/eval/answers_summary.csv (one row per question, with the grade given by
+hand in reference/rag_manual_grades.csv) and data/rag/eval/answers_report.md (the measures per set,
+then every question with its answer, sources, grade and measures).
 """
 
 import argparse
@@ -95,6 +99,10 @@ def measure(q: pd.Series, a: rag_answer.Answer) -> dict:
         exp = numbers(q["expected"])[:2]  # "262 yes, 40 no, ..."
         got = set(numbers(a.text))
         m["numbers_found"] = bool(exp) and all(n in got for n in exp)
+    if q.get("tool"):  # analysis questions: the plan asked for the expected analysis, and it was computed
+        keys = q["tool"].split()
+        m["tool_ok"] = any(isinstance(a.plan.get(k), dict) for k in keys)
+        m["analysis_found"] = any(x.get("kind") in keys for x in getattr(a, "analysis", []))
     c = a.check or {}
     m["cited"] = len(c.get("cited", []))
     m["invalid_citations"] = len(c.get("invalid", []))
@@ -111,15 +119,24 @@ def record(q: pd.Series, a: rag_answer.Answer) -> dict:
         "id": q["id"], "kind": q["kind"], "lang": q["lang"], "question": q["question"], "expected": q["expected"],
         "time": pd.Timestamp.now().isoformat(timespec="seconds"), "models": a.models, "error": a.error,
         "plan": a.plan, "answer": a.text, "check": a.check, "seconds": a.seconds, "measures": measure(q, a),
-        "passages": [{"n": i, "label": r.label, "chunk_id": r.chunk_id, "family": r.family if isinstance(r.family, str) else None}
+        "passages": [{"n": i, "label": r.label, "chunk_id": r.chunk_id,
+                      "family": r.family if isinstance(r.family, str) else None}
                      for i, r in enumerate(p.itertuples(), 1)] if len(p) else [],
+        "analysis": [{"key": x["key"], "kind": x["kind"], "title": x["title"], "source": x["source"]}
+                     for x in getattr(a, "analysis", [])],
         "rollcalls": [{"n": f"V{i}", "rollcall_id": r.rollcall_id, "house": r.house, "date": f"{r.date:%Y-%m-%d}",
                        "title": r.title, "yes": int(r.yes), "no": int(r.no)}
                       for i, r in enumerate(a.rollcalls.itertuples(), 1)] if len(a.rollcalls) else [],
     }
 
 
+GRADES = QUESTIONS.parent / "rag_manual_grades.csv"
+SETS = {"test": "Test set", "holdout": "Holdout", "analysis": "Analysis"}
+
+
 def report(qs: pd.DataFrame) -> None:
+    """One summary and one report for all the questions, with a column per set and the grades given
+    by hand (reference/rag_manual_grades.csv)."""
     recs = []
     for _, q in qs.iterrows():
         path = ANSWERS / f"{q['id']}.json"
@@ -130,35 +147,69 @@ def report(qs: pd.DataFrame) -> None:
                 a.check = rag_answer.Assistant.check(a)
                 r["check"], r["measures"] = a.check, measure(q, a)
                 path.write_text(json.dumps(r, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+            r["set"] = q.get("set", "test")
             recs.append(r)
     if not recs:
         return
-    summary = pd.DataFrame([{"id": r["id"], "kind": r["kind"], "lang": r["lang"], **r["measures"]} for r in recs])
+    grades = (pd.read_csv(GRADES, dtype=str, keep_default_na=False).set_index("id") if GRADES.exists()
+              else pd.DataFrame())
+    summary = pd.DataFrame([{"id": r["id"], "set": r["set"], "kind": r["kind"], "lang": r["lang"], **r["measures"]}
+                            for r in recs])
+    if len(grades):
+        summary["grade"] = summary["id"].map(grades["grade"])
     summary.to_csv(OUT / "answers_summary.csv", index=False)
-    ok = summary[~summary["error"]]
-    it, en = ok[ok["lang"] == "it"], ok[ok["lang"] == "en"]
-    lines = ["# Answers to the test questions", "",
-             f"{len(recs)} questions, {int(summary['error'].sum())} without an answer (the model did not respond).", ""]
-    lines += ["| Measure | Value |", "|---|---|"]
+    sets = [k for k in SETS if k in set(summary["set"])]
+    counts = ", ".join(f"{SETS[k].lower()} {int((summary['set'] == k).sum())}" for k in sets)
+    lines = ["# Answers to the evaluation questions", "",
+             f"{len(recs)} questions ({counts}), "
+             f"{int(summary['error'].sum())} without an answer. Written by parliament.rag.evaluate_answers; "
+             f"the reading of these figures is in docs/answers.md.", ""]
+    lines += ["| Measure | " + " | ".join(SETS[k] for k in sets) + " |", "|---|" + "---|" * len(sets)]
 
-    def share(col, sub=ok):
-        s = sub[col].dropna() if col in sub else pd.Series(dtype=float)
-        return f"{int(s.sum())} / {len(s)}" if len(s) else "-"
+    def row(label, fn):
+        cells = []
+        for k in sets:
+            sub = summary[(summary["set"] == k) & ~summary["error"]]
+            cells.append(fn(sub))
+        return f"| {label} | " + " | ".join(cells) + " |"
 
-    lines += [f"| Right scope (out-of-data recognised, others answered) | {share('scope_ok')} |",
-              f"| At least one relevant passage among those given | {share('any_relevant')} |",
-              f"| Expected roll call found | {share('rollcall_found')} |",
-              f"| Expected yes/no counts in the answer | {share('numbers_found')} |",
-              f"| Answers with a citation to a source that does not exist | {int((ok['invalid_citations'] > 0).sum())} / {len(ok)} |",
-              f"| Quotes not found in the passages, Italian answers | {int(it['unverified_quotes'].sum())} of {int(it['quotes'].sum())} |",
-              f"| Quotes not found in the passages, English answers (mostly translations) | {int(en['unverified_quotes'].sum())} of {int(en['quotes'].sum())} |",
-              f"| Answers without any citation | {int((ok['cited'] == 0).sum())} / {len(ok)} |",
-              f"| Median seconds per answer | {ok['seconds'].median():.0f} |", ""]
+    def share(col):
+        def f(sub):
+            v = sub[col].dropna() if col in sub else pd.Series(dtype=float)
+            return f"{int(v.sum())} / {len(v)}" if len(v) else "-"
+        return f
+
+    def quotes(lang):
+        def f(sub):
+            sub = sub[sub["lang"] == lang]
+            return f"{int(sub['unverified_quotes'].sum())} of {int(sub['quotes'].sum())}" if len(sub) else "-"
+        return f
+
+    lines += [row("Right scope (out-of-data recognised, others answered)", share("scope_ok")),
+              row("At least one relevant passage among those given", share("any_relevant")),
+              row("Expected roll call found", share("rollcall_found")),
+              row("Expected yes/no counts in the answer", share("numbers_found")),
+              row("Analysis asked for in the plan", share("tool_ok")),
+              row("Analysis computed", share("analysis_found")),
+              row("Answers citing a source that does not exist",
+                  lambda d: f"{int((d['invalid_citations'] > 0).sum())} / {len(d)}"),
+              row("Quotes not found in the sources, Italian answers", quotes("it")),
+              row("Quotes not found in the sources, English answers", quotes("en")),
+              row("Sentences without a citation", lambda d: str(int(d["uncited_sentences"].sum()))),
+              row("Median seconds per answer", lambda d: f"{d['seconds'].median():.0f}" if len(d) else "-")]
+    if "grade" in summary:
+        for g in ("correct", "partial", "wrong"):
+            lines.append(row(f"Graded {g} by hand", lambda d, g=g: str(int((d["grade"] == g).sum()))))
+    lines.append("")
     for r in recs:
         m = r["measures"]
         flags = ", ".join(f"{k}: {v}" for k, v in m.items() if k not in ("seconds",))
-        lines += [f"## {r['id']} · {r['question']}", "", f"*Expected:* {r['expected']}", "",
-                  f"*Measures:* {flags} · {m.get('seconds')} s · {', '.join(r['models'])}", ""]
+        g = grades.loc[r["id"]] if len(grades) and r["id"] in grades.index else None
+        lines += [f"## {r['id']} ({SETS.get(r['set'], r['set']).lower()}) · {r['question']}", "",
+                  f"*Expected:* {r['expected']}", ""]
+        if g is not None:
+            lines += [f"*Graded by hand:* {g['grade']}" + (f" ({g['note']})" if g["note"] else ""), ""]
+        lines += [f"*Measures:* {flags} · {m.get('seconds')} s · {', '.join(r['models'])}", ""]
         if r["error"]:
             lines += [f"**No answer:** {r['error'][:300]}", ""]
             continue
@@ -166,7 +217,15 @@ def report(qs: pd.DataFrame) -> None:
         for p in r["passages"]:
             lines.append(f"- [{p['n']}] {p['label']}")
         for v in r["rollcalls"]:
-            lines.append(f"- [{v['n']}] {v['house']} {v['date']} {v['title']} ({v['rollcall_id']}): {v['yes']} yes, {v['no']} no")
+            lines.append(f"- [{v['n']}] {v['house']} {v['date']} {v['title']} ({v['rollcall_id']}): "
+                         f"{v['yes']} yes, {v['no']} no")
+        for x in r.get("analysis", []):
+            lines.append(f"- [{x['key']}] {x['title']}")
+        c = r.get("check") or {}
+        for qt in c.get("unverified_quotes", []):
+            lines.append(f"- quote not found in the sources: «{qt}»")
+        for st_ in c.get("uncited_sentences", []):
+            lines.append(f"- sentence without a citation: {st_}")
         lines.append("")
     (OUT / "answers_report.md").write_text("\n".join(lines), encoding="utf-8")
     log.info("report: %s, %s", OUT / "answers_report.md", OUT / "answers_summary.csv")
@@ -178,15 +237,19 @@ def main() -> None:
     p.add_argument("--ids", nargs="+")
     p.add_argument("--redo", action="store_true")
     p.add_argument("--report", action="store_true", help="only rebuild the summary and the report")
-    p.add_argument("--questions", default=str(QUESTIONS), help="question file (default: the test questions)")
+    p.add_argument("--questions", default=str(QUESTIONS), help="question file (default: reference/rag_questions.csv)")
+    p.add_argument("--set", choices=list(SETS), help="only the questions of this set")
     p.add_argument("--out", default=str(OUT), help="output folder (default: data/rag/eval)")
+    p.add_argument("--no-page", action="store_true", help="do not save the answers for the page (a trial run)")
     a = p.parse_args()
     OUT = Path(a.out)
     ANSWERS = OUT / "answers"
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
     for noisy in ("sentence_transformers", "transformers", "httpx", "huggingface_hub", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
-    qs = pd.read_csv(a.questions, dtype=str, keep_default_na=False)
+    qs = all_qs = pd.read_csv(a.questions, dtype=str, keep_default_na=False)
+    if a.set:
+        qs = qs[qs["set"] == a.set]
     if a.ids:
         qs = qs[qs["id"].isin(a.ids)]
     ANSWERS.mkdir(parents=True, exist_ok=True)
@@ -212,12 +275,13 @@ def main() -> None:
                     tries += 1
                 ans = assistant.ask(q["question"])
             rag_answer.save(ans, ANSWERS / f"{q['id']}.pkl")
-            rag_answer.save(ans)
+            if not a.no_page:
+                rag_answer.save(ans)
             rec = record(q, ans)
             path.write_text(json.dumps(rec, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
             log.info("%d/%d %s: %s in %.0f s (%.0f min so far)", n, len(qs), q["id"],
                      "ERROR" if ans.error else "ok", rec["measures"]["seconds"], (time.time() - t0) / 60)
-    report(qs)
+    report(all_qs)  # always the whole report, whatever was asked again
 
 
 if __name__ == "__main__":

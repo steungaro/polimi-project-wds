@@ -1,4 +1,4 @@
-"""Measure retrieval on the test questions of reference/rag_questions.csv, without an LLM.
+"""Measure retrieval on the test questions of reference/rag_questions.csv (set "test"), without an LLM.
 
 Usage (after parliament.rag.index; the reranker variants take tens of minutes on a laptop CPU):
     python -m parliament.rag.evaluate                       # every variant
@@ -121,7 +121,8 @@ def main() -> None:
     for noisy in ("sentence_transformers", "transformers", "httpx", "huggingface_hub"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     qs = pd.read_csv(QUESTIONS, dtype=str, keep_default_na=False)
-    qs = qs[qs["kind"].isin(["texts", "motions", "both"])]
+    # the test set only: the holdout and the analysis questions are for the whole system (evaluate_answers)
+    qs = qs[(qs["set"] == "test") & qs["kind"].isin(["texts", "motions", "both"])]
     if a.ids:
         qs = qs[qs["id"].isin(a.ids)]
     OUT.mkdir(parents=True, exist_ok=True)

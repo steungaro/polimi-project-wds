@@ -7,26 +7,35 @@
 4. The code checks the citations.
 
 It uses the Gemma 4 models of the free Gemini API: 31B first, 26B-A4B when the 31B is overloaded.
+This page is the report of the evaluation; the generated detail (every answer with its sources,
+measures and grade) is `data/rag/eval/answers_report.md`, rebuilt with `--report`.
 
 ```bash
-.venv/bin/python -m parliament.rag.evaluate_answers            # the 61 test questions
-.venv/bin/python -m parliament.rag.evaluate_answers --questions reference/rag_holdout_questions.csv --out data/rag/eval/holdout
-.venv/bin/python -m parliament.rag.evaluate_answers --report   # rebuild the report only
+.venv/bin/python -m parliament.rag.evaluate_answers              # every question not answered yet
+.venv/bin/python -m parliament.rag.evaluate_answers --set holdout
+.venv/bin/python -m parliament.rag.evaluate_answers --report     # rebuild the summary and the report only
 ```
 
-Each answer is saved to `data/rag/eval/answers/<id>.json` (`data/rag/eval/holdout/answers/` for the
-holdout), with the whole answer next to it (`<id>.pkl`) for `--report` to recompute the measures.
-The report goes to `answers_report.md` and `answers_summary.csv` in the same folder. The answers
-also go to the page's saved answers (`data/rag/answer_cache/`), where the page lists them among the
-questions already asked.
+Everything is in one place:
+- `reference/rag_questions.csv`: all the questions, with their set;
+- `reference/rag_manual_grades.csv`: the grade given by hand to each answer, with a note;
+- `data/rag/eval/answers/<id>.json`: each answer, with the whole answer next to it (`<id>.pkl`)
+  for `--report` to recompute the measures with the current code;
+- `data/rag/eval/answers_summary.csv`, `answers_report.md`: one row per question, and the report.
+
+The answers also go to the page's saved answers (`data/rag/answer_cache/`), where the page lists
+them among the questions already asked.
 
 ## Questions
 
-Two sets of questions:
+93 questions in three sets (column `set`):
 
-- **Test set:** `reference/rag_questions.csv`, 61 questions written while the system was built.
-- **Holdout:** `reference/rag_holdout_questions.csv`, 15 questions written after it and not seen
-  before the run.
+- **Test set** (61): written while the system was built. The code was fixed after reading these
+  answers, so their grades are optimistic.
+- **Holdout** (15): written after the system and not seen before their run. This is the unbiased
+  measure.
+- **Analysis** (17): questions on votes over time, majority and opposition, cohesion and single
+  members, added with the analyses (see "Analysis questions").
 
 The letter of each id gives the question's kind:
 
@@ -38,29 +47,50 @@ The letter of each id gives the question's kind:
 | `b` | both a vote and the reasons for it |
 | `e` | in English |
 | `u` / `h14`, `h15` | outside the data: the answer must say so |
+| `h` | holdout |
+| `a` | analysis |
 
 ## Automatic measures
 
-The automatic measures are those of `evaluate_answers.py`. Run of 25 November 2026:
+The measures of `evaluate_answers.py`, recomputed with the current code on the saved answers
+(26 November 2026):
 
-| Measure | Test set (61) | Holdout (15) |
-|---|---|---|
-| Right scope (out-of-data recognised, others answered) | 61 / 61 | 15 / 15 |
-| At least one relevant passage among those given | 40 / 43 | 8 / 8 |
-| Expected roll call found | 18 / 19 | 6 / 6 |
-| Expected yes/no counts in the answer | 7 / 13 | 3 / 5 |
-| Answers citing a source that does not exist | 0 / 61 | 0 / 15 |
-| Quotes not found in the passages, Italian answers | 9 of 130 | 4 of 46 |
-| Quotes not found in the passages, English answers | 20 of 24 | 0 of 7 |
-| Median seconds per answer | 153 | 148 |
+| Measure | Test set | Holdout | Analysis |
+|---|---|---|---|
+| Right scope (out-of-data recognised, others answered) | 61 / 61 | 15 / 15 | 17 / 17 |
+| At least one relevant passage among those given | 40 / 43 | 8 / 8 | - |
+| Expected roll call found | 18 / 19 | 6 / 6 | - |
+| Expected yes/no counts in the answer | 7 / 13 | 3 / 5 | - |
+| Analysis asked for and computed | - | - | 17 / 17 |
+| Answers citing a source that does not exist | 0 / 61 | 0 / 15 | 0 / 17 |
+| Quotes not found in the sources, Italian answers | 9 of 130 | 3 of 46 | 1 of 41 |
+| Quotes not found in the sources, English answers | 20 of 24 | 0 of 7 | - |
+| Sentences without a citation | 11 | 0 | 8 |
+| Median seconds per answer | 153 | 148 | 181 |
 
 Notes on these measures:
 
 - **Relevant passage:** the same lenient criteria as in `docs/retrieval.md`.
 - **Yes/no counts:** missing them is not always a fault. Some questions ask how one party voted and
   not the totals.
-- **Quotes not found in English answers:** almost all are the model's English translations of
-  Italian quotes. The prompt now asks for the Italian words with a translation after them.
+- **Quotes not found, Italian answers (13 in all).** The check looks for the quoted words, as
+  written, in the passages, in the headings of the debates, in the titles of the votes and in the
+  analyses. Of the 13 not found:
+  - 10 are small changes to words that are in the source. Examples: "si mette a correre" written
+    as "si metta a correre", "ghigliottinare il dibattito" as "ghigliottinato", "è un obbligo,
+    dicevo, mascherato da libera scelta" without "dicevo".
+  - 1 is a nickname put in quotation marks ("decreto Lamorgese", a01).
+  - 2 are real misquotes. In t13 the source says "pacifisti de' noantri" and the answer writes
+    "pacifisti integralisti". In t20 "calpestare la dignità del lavoro" is not in the source.
+- **Quotes not found, English answers.** Almost all are the model's English translations of Italian
+  quotes. The prompt was changed afterwards to ask for the Italian words with a translation after
+  them. The 24 test answers in English predate that change; the holdout ones follow it (0 of 7).
+- **Sentences without a citation (19 of about 600).** None states something wrong:
+  - 14 are opening sentences that sum up the answer, whose details are cited in the sentences
+    after. The prompt now asks to cite them too; the saved answers predate that.
+  - 3 give figures of an analysis cited in the sentence before (a01, a05, a12).
+  - 1 is a line of a list that takes the citation of the line above (v11).
+  - 1 sums up a vote cited just after (t19).
 - **Time:** most of it is waiting for the API. The free tier is often overloaded (error 503).
   The script waits two minutes and asks again, three times at most.
 
@@ -72,18 +102,23 @@ Each answer was read against its sources and the facts it should give, and grade
 - **partial:** right core, with a wrong or missing part;
 - **wrong:** wrong facts, or no answer when the data has one.
 
-The grades and a note for each answer are in `reference/rag_manual_grades.csv`. The grading was done
-by Claude, the coding assistant used in the project. A spot check of some answers by the team is
-still to do.
+The grades and a note for each answer are in `reference/rag_manual_grades.csv`.
 
 | Set | Correct | Partial | Wrong |
 |---|---|---|---|
 | Test set (61) | 58 | 2 | 1 |
 | Holdout (15) | 14 | 1 | 0 |
+| Analysis (17) | 16 | 1 | 0 |
 
 Before the fixes listed below, the test set scored 49 correct, 8 partial and 4 wrong. The fixes came
 from reading those answers, so the test set figure is optimistic. The unbiased measure is the
 holdout.
+
+**Who graded.** All the grades were given by Claude, the coding assistant that also wrote the code.
+That is one grader, and not an independent one. Two checks are still to do:
+- an independent grader: another model on a sample of answers, as planned on 20 November with
+  Gemini 4 Hydrogen and the other Gemini models of the free tier (about 20 requests a day each);
+- the team: about ten answers graded again by hand, without looking at these grades first.
 
 ### Holdout
 
@@ -204,6 +239,68 @@ after a first run. They were too narrow: they did not count the Chamber speeches
 the answer's Chamber passages from the same debate are right. Its automatic measure, 0 of 8
 relevant, understates it.
 
+## Analysis questions
+
+Some questions ask for a pattern over many votes rather than one vote or one speech. Examples:
+"has the Lega changed its position on immigration?" or "does the PD vote differently in the
+majority?". Four ready-made look-ups in `parliament/rag/votes.py` answer them. Gemma chooses the
+look-up and its parameters in the plan, and the code computes the figures, so the numbers are never
+written by the model. Gemma does not write free SQL, which it could get wrong without anyone noticing.
+
+| Source | Look-up | What it gives |
+|---|---|---|
+| [T1] | `trend(family, issue)` | per government, the share of the family's documents on the pro side of an issue (`issue_positions`, docs/analysis.md section 5), with the family's role and the latest documents |
+| [R1] | `role(family, issue)` | the same share in the majority and in the opposition; without an issue, how often the family took the majority's line on government bills, per government and house |
+| [C1] | `cohesion(government)` | the majority's cohesion signals by month (docs/analysis.md section 6): split partners, rebels, votes lost, months with an alarm, parties siding with the opposition |
+| [M1] | `record(name)` | a member's groups over time and, for each group, the votes cast and how many went against the group's position, with the latest such votes |
+
+The issue codebook (`reference/issues.csv`) now has the issue names and the two sides in Italian
+too (`name_it`, `pro_it`, `contra_it`). The sources and the page show "più apertura" rather than
+"more open".
+
+The analysis set of `reference/rag_questions.csv` has 17 questions: 4 on trends, 4 on majority and
+opposition, 4 on cohesion, 4 on members, and one that also asks what was said. Each names the
+look-up it needs (`tool`) and the figures expected, taken from the look-ups themselves.
+
+Results (25-26 November 2026, graded by hand in `reference/rag_manual_grades.csv`):
+- **Analysis chosen and computed:** 17 of 17. No citation to a source that does not exist.
+- **Graded by hand:** 16 correct, 1 partial (a07: right figures, 47% against 53%, but it opens by
+  saying Forza Italia's positions differ).
+- **One defect fixed during the run.** a07 was answered in English. Its question had no word from
+  the code's list of Italian words, while "in" counted as English. "in" no longer counts, the list
+  of Italian words is longer, and the language is now right for all 93 questions.
+- **A limit of the member record, fixed.** It first counted votes against the group per
+  legislature, so a16, on how Elena Fattori voted after leaving the M5S, could not be answered. It
+  now counts per group. Votes in the mixed group, which has no common position, are compared with
+  the group the member left and with the government's majority. Fattori voted like the M5S in 80% of
+  her votes in the mixed group, Paragone in 22%.
+
+Points for the report:
+- The figures are only as good as the issue labels behind them. Some governments have few
+  documents on an issue (PD on taxes under Draghi: 2), and the answers report the number.
+- In the majority, voting with the majority's line is close to 100% almost by definition. The
+  telling figure is how often a party votes with it from the opposition: the Lega 37% on average,
+  the M5S 18%.
+
+## Which saved answers do later changes affect
+
+Every saved answer was written by the code of its day. The code kept changing afterwards. The
+checks (citations, quotes) and the measures are always recomputed with the current code, with no
+Gemma call. The answers themselves are not. Change by change:
+
+| Change | Answers written before it | Effect if they were asked again |
+|---|---|---|
+| Rare words and nicknames in the search | the test set and the holdout | changes the sources only where it fires. Measured on every saved plan: m04, h10, t23, v08 and b05, all asked again after it |
+| Party votes, government and parties with no vote shown for confidence votes | most vote questions | more context for the model. v03, the one answer it fixed, was asked again |
+| Italian quotes not repeated or translated, in Italian answers | t*, m*, v*, b*, e*, h01-h13 | style only (h13 repeats each quote in parentheses) |
+| Analyses added to the plan prompt | the test set and the holdout | the plan might change. A spot check on 6 of them is reported below |
+| Opening sentences must cite too | all but a07 and a16 | fewer sentences without a citation |
+| Language decided with a longer word list | all | none: the language is the same for all 93 questions |
+| Member record split by group | a13, a14, a15 | a13 would also say that Paragone, once in the mixed group, voted like the M5S in 22% of his votes |
+
+None of these changes makes a saved answer wrong. None has to be asked again for the figures of
+this page to hold.
+
 ## Questions outside the data, and odd ones
 
 Out-of-scope requests are refused with a fixed sentence:
@@ -249,5 +346,13 @@ missing year remains (t21).
 - **The vote-day passages trust the first final vote found.** When that vote is the wrong one, they
   make the answer worse.
 - **Scelta Civica shown as "IV/Az/SC":** the family's label is anachronistic for Scelta Civica.
-- **Small samples:** 61 and 15 questions, graded by one grader. The figures show the kind of errors,
-  not precise rates.
+- **Small samples:** 61, 15 and 17 questions, graded by one grader who is not independent. The
+  figures show the kind of errors, not precise rates.
+- **Questions without a year** (t21) still lead to the wrong period. The page could ask for the year
+  and the house.
+
+Still to do:
+- grade a sample again with an independent model (Gemini 4 Hydrogen), and report how often it agrees
+  with the grades given here;
+- have the team grade about ten answers by hand;
+- the hint on the page asking for the year and the house.

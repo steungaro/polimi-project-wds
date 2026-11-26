@@ -75,3 +75,20 @@ h12,correct,one passage from 2019 looks back on the 2018 decree
 h13,correct,every quote repeated in parentheses (the prompt change against it came after this run)
 h14,correct,
 h15,correct,
+a01,correct,shares per government right; speeches consistent; the opening sentence has no citation
+a02,correct,"contrasts the M5S claim that its position never changed with the shares, 91% under Draghi and 18% under Meloni"
+a03,correct,"shares per government right, with the number of documents"
+a04,correct,29% in government against 0-19% before; does not use the majority/opposition comparison
+a05,correct,66% in the majority and 90% in opposition; the wording (the PD 'kept' an open position) plays the difference down
+a06,correct,"99% with the majority line in government, 37% in opposition, by government"
+a07,partial,"after the language fix (first run in English): figures right, 47% in the majority and 53% in opposition, but it opens by saying the positions differ"
+a08,correct,
+a09,correct,"both houses, worst months, alarms and Italia Viva's 72 votes with the opposition"
+a10,correct,alarm months right; relevant speeches on the crisis
+a11,correct,
+a12,correct,
+a13,correct,"votes against the group listed, among them the December 2019 budget law; does not say he then moved to the mixed group"
+a14,correct,groups and dates right; votes against the group per legislature
+a15,correct,
+a16,correct,"after the record was split by group: 1,094 votes in the mixed group, 80% like the M5S and 80% like the majority"
+a17,correct,"shares under Conte II, Draghi and Meloni right, but leaves out the governments before 2019"

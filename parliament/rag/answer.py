@@ -9,14 +9,17 @@ between:
 1. plan: the model reads the question and returns, as JSON, what to look up and with which
    filters: passages of speeches or motions (search query, house, dates, party families,
    speaker), roll calls (words of the bill or motion, dates, final or confidence votes), how often
-   two families voted alike, who supported a government in confidence votes. It also translates
+   two families voted alike, who supported a government in confidence votes, and four analyses:
+   a party's votes on an issue over time, majority against opposition, how united a government's
+   majority was, one member's record. It also translates
    an English question into an Italian search query, and says when a question is outside the
    data. The evaluation (docs/retrieval.md) showed that these filters matter more than anything
    else in finding the right sources.
 2. tools, no LLM: parliament.rag.search (by meaning with the filters; families taken in turn
    when the question is about several parties) and parliament.rag.votes (SQL on the votes).
 3. answer: the model writes the answer from the numbered sources only, citing each claim:
-   [1], [2] for passages, [V1] for roll calls, [A1] for agreement, [F1] for confidence votes.
+   [1], [2] for passages, [V1] for roll calls, [A1] for agreement, [F1] for confidence votes,
+   [T1] trend on an issue, [R1] majority and opposition, [C1] cohesion, [M1] a member's record.
 4. check, no LLM: every citation must be one of the sources given, and words put in quotation
    marks must appear in one of the passages; sentences without a citation, citations to nothing
    and quotes not found are reported.
@@ -34,6 +37,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import duckdb
 import pandas as pd
 
 from parliament.rag import llm, search
@@ -57,7 +61,7 @@ FAMILIES = {  # family id: name shown to the model and to the reader
     "fdi": "Fratelli d'Italia",
     "mixed": "Gruppo misto",
 }
-SHORT = {"left": "Sinistra", "pd": "PD", "democratic_centre": "Centro dem.", "liberal_centre": "IV/Az/SC",
+SHORT = {"left": "Sinistra", "pd": "PD", "democratic_centre": "Centro democratico", "liberal_centre": "IV/Az/SC",
          "centre_left_centrists": "NCD/AP", "m5s": "M5S", "m5s_splinters": "Ex M5S", "autonomies": "Autonomie",
          "moderate_centre_right": "Centristi cdx", "fi": "FI", "lega": "Lega", "fdi": "FdI", "mixed": "Misto"}
 VOTE_IT = {"yes": "sì", "no": "no", "abstain": "astenuti", "not_voting": "non partecipa", "split": "diviso"}
@@ -102,6 +106,17 @@ Reply with one JSON object only, with these keys:
   parties voted alike.
 - "confidence_support": null, or {"house": ..., "government": name as listed below} for who supported
   a government in confidence votes.
+Four analyses, each null unless the question asks for it (figures computed on all the votes):
+- "trend": {"family": id, "issue": issue id as listed below, "house": null unless named} for how a
+  party voted on an issue over time, government by government (has its position changed?).
+- "role": {"family": id, "issue": issue id or null, "house": ...} for whether a party votes
+  differently in the majority and in the opposition (on an issue, or in general).
+- "cohesion": {"government": name as listed below, "house": ...} for how united the majority of a
+  government was: split partners, rebels, votes lost, parties siding with the opposition.
+- "record": {"name": first name and surname as in the question, "text": 1-3 Italian words of the
+  subject or null, "house": ...} for one member of Parliament: groups over time, votes against
+  their own group.
+For these, "texts" may also be asked to show what was said; "votes" is usually not needed.
 Use dates whenever the question names a period, a government or an event; keep them a little wider than
 the event. Ask for both texts and votes when the question asks how a party voted and why."""
 
@@ -109,7 +124,13 @@ ANSWER_SYSTEM = """You answer questions about the Italian Parliament for student
 Rules:
 - Use only the sources given. Do not add facts, numbers, names or dates that are not in them.
 - After every claim cite its sources in square brackets: [1], [2] for passages, [V1] for roll calls,
-  [A1] for agreement figures, [F1] for confidence votes. Never cite a source that is not listed.
+  [A1] for agreement figures, [F1] for confidence votes, [T1] [R1] [C1] [M1] for the analyses.
+  Never cite a source that is not listed. An opening sentence that sums up the answer cites the
+  sources of what it sums up, like any other.
+- Analyses give shares computed on many votes: report them as they are (e.g. "nel 66% dei
+  documenti"), say on how many documents or votes, and do not turn a small sample into a trend.
+  Say how large a difference is: a few points apart (47% and 53%) is little difference, not a
+  change of position. When an analysis lists several periods, cover all of them.
 - If the sources do not answer the question, or answer only part of it, say so plainly.
 - Attribute positions to the speakers and parties that state them; report each side fairly; do not
   give your own opinion.
@@ -169,6 +190,31 @@ def restarted_at(text: str) -> int | None:
     return i if i > 0 else None
 
 
+# a full stop that does not end a sentence: "n. 113", "A.C. 1346", "S. 591", "art. 52", "on. Rossi"
+# a full stop that does not end a sentence: after an abbreviation ("n. 113", "A.C. 1346",
+# "Centro dem."), or before a lower-case word, a bracket or a number that is not a list marker
+ABBREVIATION = re.compile(r"(?:\b(?:n|nn|art|artt|comma|on|sen|dott|prof|sig|pag|cfr|ecc|ca|vs|dem)"
+                          r"|\b[A-Z](?:\.[A-Z])*)\.$", re.I)
+CONTINUES = re.compile(r"^(?:[a-zàèéìòù(]|\d+(?![\d.]))")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Sentences: split at a full stop, question or exclamation mark followed by a space, except
+    where the full stop belongs to an abbreviation or the text goes on (ABBREVIATION, CONTINUES)."""
+    out = []
+    for piece in re.split(r"(?<=[.!?])\s+", text):
+        if out and (ABBREVIATION.search(out[-1]) or CONTINUES.match(piece)):
+            out[-1] += " " + piece
+        else:
+            out.append(piece)
+    return out
+
+
+def num(x) -> float:
+    """A count that may be missing (None or NaN): 0 then."""
+    return 0 if x is None or pd.isna(x) else x
+
+
 def squash(text: str) -> str:
     """Lower case, no accents, letters and digits only: for comparing quotes with sources."""
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
@@ -183,6 +229,7 @@ class Answer:
     rollcalls: pd.DataFrame = field(default_factory=pd.DataFrame)
     agreement: pd.DataFrame = field(default_factory=pd.DataFrame)
     confidence: pd.DataFrame = field(default_factory=pd.DataFrame)
+    analysis: list = field(default_factory=list)  # {"key": "T1", "title", "source": text for the model, "table"}
     text: str = ""
     check: dict = field(default_factory=dict)
     models: list = field(default_factory=list)
@@ -256,7 +303,8 @@ def side_families(s: pd.DataFrame, side: str, date_from: str | None, date_to: st
     if not date_from or not date_to:
         return []
     d0, d1 = pd.Timestamp(date_from), pd.Timestamp(date_to)
-    g = s.assign(overlap=(s["end"].map(pd.Timestamp).clip(upper=d1) - s["start"].map(pd.Timestamp).clip(lower=d0)).dt.days)
+    end, start = s["end"].map(pd.Timestamp).clip(upper=d1), s["start"].map(pd.Timestamp).clip(lower=d0)
+    g = s.assign(overlap=(end - start).dt.days)
     g = g[g["overlap"] > 0]
     if g.empty:
         return []
@@ -265,8 +313,16 @@ def side_families(s: pd.DataFrame, side: str, date_from: str | None, date_to: st
     return sorted(g.loc[keep, "family"])
 
 
-IT_WORDS = re.compile(r"\b(il|lo|la|gli|le|di|del|della|che|come|cosa|quali?|perch[eé]|ha|hanno|sul|sulla|nel|nella|chi|è|sono|dei|delle)\b", re.I)
-EN_WORDS = re.compile(r"\b(the|of|what|how|why|which|who|did|does|do|was|were|is|are|on|in|about|vote|voted|say|said)\b", re.I)
+# common words of each language; words of both ("in", "all") are left out
+IT_WORDS = re.compile(r"\b(il|lo|la|gli|le|di|del|della|che|come|cosa|quali?|perch[eé]|ha|hanno|sul|sulla|nel|nella|"
+                      r"chi|è|sono|dei|delle|e|ed|al|alla|sull|dell|nell|per|con|tra|quando|più|vota|votato|"
+                      r"governo|maggioranza|opposizione)\b", re.I)
+EN_WORDS = re.compile(r"\b(the|of|what|how|why|which|who|did|does|do|was|were|is|are|on|about|vote|voted|say|said|"
+                      r"and|government|majority|opposition)\b", re.I)
+
+
+# a question about the speech with which a government asked for confidence
+CONFIDENCE_SPEECH = re.compile(r"fiducia|confidence")
 
 
 def language(question: str) -> str:
@@ -287,7 +343,9 @@ def fix_plan(plan: dict, question: str, government_sides: pd.DataFrame | None = 
     - "the majority" or "the opposition", with no party named: the families that supported (or not)
       in confidence votes the government of the plan's period (the one it overlaps most), from
       `government_sides` (see `sides()`). The model left families empty, and the search then returned mostly
-      the other side."""
+      the other side;
+    - the confidence speech of a person who led a government, no year given: the days around that
+      government's start (the model's window covered a year, and later speeches got in)."""
     q = question.lower()
     plan["language"] = language(question)
     explicit_year = bool(YEAR.search(q))
@@ -314,7 +372,8 @@ def fix_plan(plan: dict, question: str, government_sides: pd.DataFrame | None = 
             except (ValueError, TypeError):
                 d0 = d1 = pd.NaT
             if pd.notna(d0) and pd.notna(d1) and d1 - d0 < SHORT_SPAN:
-                part["date_from"], part["date_to"] = (d0 - WIDEN).strftime("%Y-%m-%d"), (d1 + WIDEN).strftime("%Y-%m-%d")
+                part["date_from"] = (d0 - WIDEN).strftime("%Y-%m-%d")
+                part["date_to"] = (d1 + WIDEN).strftime("%Y-%m-%d")
     t = plan.get("texts")
     side = "majority" if MAJORITY_WORDS.search(q) else "opposition" if OPPOSITION_WORDS.search(q) else None
     if side and government_sides is not None and isinstance(t, dict) and not parties and not t.get("families"):
@@ -333,6 +392,15 @@ def fix_plan(plan: dict, question: str, government_sides: pd.DataFrame | None = 
         if not hit.empty:
             v["date_from"] = f"{hit['start'].min():%Y-%m-%d}"
             v["date_to"] = f"{hit['end'].max():%Y-%m-%d}"
+    if (isinstance(t, dict) and t.get("speaker") and not explicit_year and government_sides is not None
+            and CONFIDENCE_SPEECH.search(q)):
+        surname = str(t["speaker"]).strip().split()[-1].lower()
+        g = government_sides.drop_duplicates("government")
+        hit = g[[re.search(rf"\b{re.escape(surname)}\b", n.lower()) is not None for n in g["government"]]]
+        if len(hit) == 1:
+            start = pd.Timestamp(hit.iloc[0]["start"])
+            t["date_from"] = f"{start - pd.Timedelta(days=2):%Y-%m-%d}"
+            t["date_to"] = f"{start + pd.Timedelta(days=15):%Y-%m-%d}"
     if isinstance(plan.get("confidence_support"), dict) and len(named) != 1:
         plan["confidence_support"]["house"] = None
     return plan
@@ -359,13 +427,16 @@ def scope_text(plan: dict) -> str:
 
 
 def context(v: Votes) -> str:
-    g = v.q("SELECT name, start::DATE AS s, \"end\"::DATE AS e FROM governments WHERE start >= '2013-01-01' ORDER BY start")
+    g = v.q("SELECT name, start::DATE AS s, \"end\"::DATE AS e FROM governments "
+            "WHERE start >= '2013-01-01' ORDER BY start")
     govs = "; ".join(f"{r.name} {r.s}..{r.e if pd.notna(r.e) else 'oggi'}" for r in g.itertuples())
     fams = "; ".join(f"{k} = {n}" for k, n in FAMILIES.items())
+    i = v.q("SELECT issue_id, name, name_it FROM issues WHERE pro IS NOT NULL ORDER BY issue_id")
+    issues = "; ".join(f"{r.issue_id} = {r.name_it} ({r.name})" for r in i.itertuples())
     return (f"Today is {pd.Timestamp.now():%Y-%m-%d}. Data: speeches and roll calls of the Chamber and the Senate "
             f"from March 2013 (17th, 18th, 19th legislatures) to today, with how each member voted; motions and "
             f"resolutions. Nothing before 2013 for the Chamber; nothing about regions, cities or the EU Parliament.\n"
-            f"Governments: {govs}.\nParty family ids: {fams}.")
+            f"Governments: {govs}.\nParty family ids: {fams}.\nIssue ids (for trend and role): {issues}.")
 
 
 class Assistant:
@@ -385,7 +456,8 @@ class Assistant:
         plan = llm.parse_json(r["text"])
         if not isinstance(plan, dict):
             raise llm.LLMError(f"the plan is not a JSON object: {r['text'][:200]}")
-        for key in ("texts", "votes", "agreement", "confidence_support"):  # malformed parts are dropped
+        for key in ("texts", "votes", "agreement", "confidence_support", "trend", "role", "cohesion", "record"):
+            # malformed parts are dropped
             if plan.get(key) is not None and not isinstance(plan[key], dict):
                 plan[key] = None
         if isinstance(plan.get("texts"), dict) and not isinstance(plan["texts"].get("families"), list):
@@ -419,7 +491,9 @@ class Assistant:
             words = self.searcher.search(" ".join(unknown), f, **{**kw, "mode": "lexical"})
             if len(words):
                 log.info("words the search by meaning missed: %s", ", ".join(unknown))
-                df = merge_passages(words, df)
+                # motions on a named subject ("le mozioni sulla Xylella"): only those that name it; the
+                # others were generic farming motions listed as if they were on Xylella
+                df = words if f.source == "motion" and len(words) >= 3 else merge_passages(words, df)
         return df
 
     def unknown_words(self, query: str, question: str, found: pd.DataFrame) -> list[str]:
@@ -563,7 +637,8 @@ class Assistant:
             rc = pd.DataFrame()
         # a law asked by its nickname ("biotestamento", "decreto Cutro"): the official titles never
         # have it, and the words of the plan found other laws or nothing. Its debate tells which law
-        nick = self.nickname_votes(question, args["text"] or "", args["house"], args["date_from"], args["date_to"]) if question else pd.DataFrame()
+        nick = (self.nickname_votes(question, args["text"] or "", args["house"], args["date_from"], args["date_to"])
+                if question else pd.DataFrame())
         if len(nick):
             rc = pd.concat([nick, rc], ignore_index=True).drop_duplicates("rollcall_id")
         if rc.empty:  # no words, or not in the official titles: the votes of the debate days
@@ -586,18 +661,20 @@ class Assistant:
             out = out.merge(fam[["house", "rollcall_id", *cols]], on=["house", "rollcall_id"], how="left")
         return out.reset_index(drop=True)
 
-    def vote_day_passages(self, t: dict, question: str, rollcalls: pd.DataFrame, passages: pd.DataFrame) -> pd.DataFrame:
+    def vote_day_passages(self, t: dict, question: str, rollcalls: pd.DataFrame,
+                          passages: pd.DataFrame) -> pd.DataFrame:
         """With the main vote found (a final or confidence vote), the speeches of its debate: the
         three days up to the vote, in its house. They take up to half the passages, the rest stay as
         found. Without this, "why did X vote so" was often answered with speeches from other
         months (on 61 test questions: the reasons for FdI's no to Draghi came from speeches a year
         later)."""
-        main = rollcalls[rollcalls["is_final"].fillna(False).astype(bool) | rollcalls["is_confidence"].fillna(False).astype(bool)]
+        main = rollcalls[rollcalls[["is_final", "is_confidence"]].fillna(False).astype(bool).any(axis=1)]
         if main.empty:
             return passages
         v = main.iloc[0]
         day = pd.Timestamp(v["date"])
-        t2 = {**t, "house": v["house"], "date_from": f"{day - pd.Timedelta(days=3):%Y-%m-%d}", "date_to": f"{day:%Y-%m-%d}"}
+        t2 = {**t, "house": v["house"], "date_from": f"{day - pd.Timedelta(days=3):%Y-%m-%d}",
+              "date_to": f"{day:%Y-%m-%d}"}
         found = self.find_passages(t2, question)
         if len(found) < 2:
             return passages
@@ -616,6 +693,183 @@ class Assistant:
         if plan.get("confidence_support"):
             c = plan["confidence_support"]
             a.confidence = self.votes.confidence(c.get("house") or None, None, c.get("government") or None)
+        a.analysis = self.analyses(plan)
+
+    # ------------------------------------------------------------ analyses
+
+    def analyses(self, plan: dict) -> list[dict]:
+        """The analyses the plan asks for, each a source for the model ([T1], [R1], [C1], [M1]) and a
+        table for the page. One that finds nothing (an unknown issue, government or member) is left
+        out, with a warning."""
+        out = []
+        steps = (("trend", "T1", self._trend), ("role", "R1", self._role), ("cohesion", "C1", self._cohesion),
+                 ("record", "M1", self._record))
+        for key, label, fn in steps:
+            x = plan.get(key)
+            if not isinstance(x, dict):
+                continue
+            try:
+                got = fn(x)
+            except (ValueError, KeyError, IndexError, TypeError, duckdb.Error) as e:
+                log.warning("%s: %s", key, e)
+                continue
+            if got:
+                title, source, table = got
+                out.append({"key": label, "kind": key, "title": title["it"], "titles": title,
+                            "source": f"[{label}] {source}", "table": table})
+        return out
+
+    @staticmethod
+    def _titled(it: str, en: str, issue: pd.Series | None = None) -> dict:
+        """Title (and, for an issue, the pro side) in both languages, for the page."""
+        out = {"it": it, "en": en}
+        if issue is not None:
+            out["pro"] = {"it": issue["pro_it"], "en": issue["pro"]}
+        return out
+
+    @staticmethod
+    def _house(h: str | None) -> str:
+        return {"chamber": "Camera", "senate": "Senato"}.get(h or "", "Camera e Senato")
+
+    def _family(self, x: dict) -> str | None:
+        f = (x.get("family") or "").strip().lower()
+        return f if f in FAMILIES and f != "mixed" else None
+
+    def _trend(self, x: dict):
+        fam = self._family(x)
+        if not fam or not x.get("issue"):
+            return None
+        i, t = self.votes.trend(fam, x["issue"], x.get("house") or None)
+        if t.empty:
+            return None
+        ex = self.votes.trend_examples(fam, x["issue"], x.get("house") or None)
+        rows = [f"{r.government} ({r.first:%m/%Y}-{r.last:%m/%Y}; {ROLE_IT[r.majority >= 0.5]}): "
+                f"{100 * r.pro_share:.0f}% dei documenti dal lato \"{i['pro_it']}\", su {r.documents:g} documenti"
+                for r in t.itertuples()]
+        exs = [f"{r.date:%d/%m/%Y} {self._house(r.house)}, {'mozione' if r.source == 'motion' else 'legge'} "
+               f"({'va verso' if r.direction == 'pro' else 'va contro'} \"{i['pro_it']}\"): {r.summary} "
+               f"Voto: {VOTE_IT.get(r.position, r.position)}." for r in ex.itertuples()]
+        source = (f"Come {SHORT[fam]} ha votato sul tema \"{i['name_it']}\" ({self._house(x.get('house'))}), "
+                  f"governo per governo. Lato a favore = {i['pro_it']}; "
+                  f"lato contrario = {i['contra_it'] or 'il contrario'}. "
+                  f"Quota dei documenti (leggi e mozioni con questo tema come principale) "
+                  f"su cui ha votato dal lato a favore:\n"
+                  + "\n".join(rows) + "\nEsempi (gli ultimi documenti di ogni governo):\n" + "\n".join(exs))
+        table = t[["government", "first", "last", "majority", "pro_share", "documents"]]
+        return self._titled(f"{SHORT[fam]}: {i['name_it']}", f"{SHORT[fam]}: {i['name']}", i), source, table
+
+    def _role(self, x: dict):
+        fam = self._family(x)
+        if not fam:
+            return None
+        if x.get("issue"):
+            i, t = self.votes.role(fam, x["issue"], x.get("house") or None)
+            if t.empty:
+                return None
+            rows = [f"{ROLE_IT[r.role == 'majority'].capitalize()}: {100 * r.pro_share:.0f}% dei "
+                    f"documenti dal lato \"{i['pro_it']}\", su {r.documents:g} documenti (governi: {r.governments})"
+                    for r in t.itertuples()]
+            source = (f"{SHORT[fam]} sul tema \"{i['name_it']}\", in maggioranza e all'opposizione "
+                      f"({self._house(x.get('house'))}). Lato a favore = {i['pro_it']}; "
+                      f"lato contrario = {i['contra_it'] or 'il contrario'}.\n" + "\n".join(rows))
+            title = self._titled(f"{SHORT[fam]}: {i['name_it']}, maggioranza e opposizione",
+                                 f"{SHORT[fam]}: {i['name']}, majority and opposition", i)
+            return title, source, t[["role", "pro_share", "documents", "governments"]]
+        _, t = self.votes.role(fam, None, x.get("house") or None)
+        if t.empty:
+            return None
+        rows = [f"{r.government}, {self._house(r.house)} ({ROLE_IT[bool(r.majority)]}): "
+                f"stessa posizione della maggioranza nel {100 * r.with_line:.0f}% di {r.rollcalls} votazioni"
+                for r in t.itertuples()]
+        g = (t["with_line"] * t["rollcalls"]).groupby(t["majority"]).sum() / t["rollcalls"].groupby(t["majority"]).sum()
+        summary = "; ".join(f"{ROLE_IT[bool(k)]} {100 * v:.0f}% in media"
+                            for k, v in g.items())
+        source = (f"Quanto spesso {SHORT[fam]} ha votato come la maggioranza di governo, sulle votazioni dei "
+                  f"disegni di legge del governo, governo per governo ({summary}). In maggioranza la quota è "
+                  f"vicina al 100% quasi per definizione, perché la linea è quella dei partiti di maggioranza: "
+                  f"conta soprattutto quanto spesso vota con la maggioranza quando è all'opposizione.\n"
+                  + "\n".join(rows))
+        title = self._titled(f"{SHORT[fam]}: con la maggioranza di governo",
+                             f"{SHORT[fam]}: with the government's majority")
+        return title, source, t[["house", "government", "majority", "rollcalls", "with_line"]]
+
+    def _cohesion(self, x: dict):
+        if not x.get("government"):
+            return None
+        c = self.votes.cohesion(x["government"], x.get("house") or None)
+        m = c["monthly"]
+        if m.empty:
+            return None
+        lines = []
+        for h, d in m.groupby("house"):
+            d = d.dropna(subset=["split"])
+            if d.empty:
+                continue
+            al = d[d["n_alarms"].fillna(0) > 0]
+            worst = d.sort_values("split", ascending=False).head(2)
+            lines.append(f"{self._house(h)}: {len(d)} mesi. In media partner divisi sul {100 * d['split'].mean():.0f}% "
+                         f"delle votazioni sulle leggi del governo, "
+                         f"voti contro il proprio gruppo {100 * d['dissent'].mean():.1f}%, "
+                         f"votazioni perse {int(d['n_defeats'].sum())} su {int(d['n_all'].sum())}. "
+                         f"Mesi più divisi: "
+                         + ", ".join(f"{r.month:%m/%Y} ({100 * r.split:.0f}%)" for r in worst.itertuples())
+                         + (". Mesi con almeno un segnale d'allarme: "
+                            + ", ".join(f"{r.month:%m/%Y}" for r in al.itertuples())
+                            if len(al) else ". Nessun mese con segnali d'allarme."))
+        dr = c["drift"]
+        drift = [f"{SHORT.get(r.family, r.family)} ({self._house(r.house)}): "
+                 f"con l'opposizione in {int(r.with_opposition)} "
+                 f"di {int(r.divided)} votazioni divise ({0 if pd.isna(r.share) else 100 * r.share:.0f}%)"
+                 for r in dr.itertuples()]
+        end = f"{c['end']:%m/%Y}" if pd.notna(c["end"]) else "oggi"
+        source = (f"Coesione della maggioranza del {c['government']} ({c['start']:%m/%Y}-{end}), sulle votazioni "
+                  f"dei disegni di legge del governo (allarme = un segnale molto sopra i mesi precedenti dello "
+                  f"stesso governo):\n" + "\n".join(lines)
+                  + "\nPartiti di maggioranza dalla parte dell'opposizione, "
+                    "quando maggioranza e opposizione erano divise:\n"
+                  + "\n".join(drift))
+        cols = ["house", "month", "split", "dissent", "n_defeats", "n_all", "n_alarms"]
+        table = m.assign(month=m["month"].dt.strftime("%Y-%m"))[cols]
+        return self._titled(f"Coesione: {c['government']}", f"Cohesion: {c['government']}"), source, table
+
+    def _record(self, x: dict):
+        if not x.get("name"):
+            return None
+        r = self.votes.record(x["name"], x.get("house") or None, None, x.get("text") or None)
+        g = r["groups"]
+        groups = [f"{self._house(q.house)} {q.leg}a legislatura: {q.group_name} ({q.acronym}) dal {q.start:%d/%m/%Y}"
+                  + (f" al {q.end:%d/%m/%Y}" if pd.notna(q.end) else "") for q in g.itertuples()]
+        st = []
+        for q in r["stats"].itertuples():
+            where = f"{self._house(q.house)}, {q.leg}a legislatura"
+            if not q.votes:
+                st.append(f"{where}: nessun voto registrato")
+            elif not q.compared:  # the mixed group has no position of its own: compared with the group left
+                line = (f"{where}, nel gruppo {q.group} ({q.first:%d/%m/%Y}-{q.last:%d/%m/%Y}): {q.votes} voti "
+                        f"espressi; il gruppo misto non ha una posizione comune")
+                n_prev = num(getattr(q, "n_prev", 0))
+                if n_prev:
+                    line += (f"; ha votato come il suo gruppo precedente ({q.previous_group}) in {int(q.with_prev)} "
+                             f"di {int(n_prev)} votazioni ({100 * q.with_prev / n_prev:.0f}%)")
+                n_line = num(getattr(q, "n_line", 0))
+                if n_line:
+                    line += (f"; come la maggioranza di governo in {int(q.with_line)} di {int(n_line)} votazioni "
+                             f"({100 * q.with_line / n_line:.0f}%)")
+                st.append(line)
+            else:
+                st.append(f"{where}, nel gruppo {q.group} ({q.first:%d/%m/%Y}-{q.last:%d/%m/%Y}): "
+                          f"{q.votes} voti espressi, "
+                          f"{q.against} contro la posizione del gruppo ({100 * q.against / q.compared:.1f}%)")
+        one = {"yes": "sì", "no": "no", "abstain": "astensione"}
+        ag = [f"{q.date:%d/%m/%Y} {self._house(q.house)}: {str(q.title)[:150]}: {one.get(q.choice, q.choice)}, "
+              f"gruppo {q.group} {one.get(q.family_position, q.family_position)}" for q in r["against"].itertuples()]
+        what = f" (solo votazioni con \"{x['text']}\" nel titolo)" if x.get("text") else ""
+        source = (f"Scheda di {r['name']}: gruppi parlamentari nel tempo:\n" + "\n".join(groups)
+                  + f"\nVoti{what}:\n" + "\n".join(st)
+                  + ("\nUltimi voti diversi dalla posizione del proprio gruppo:\n" + "\n".join(ag) if ag else ""))
+        cols = ["date", "house", "title", "choice", "group", "family_position"]
+        table = r["against"][cols] if len(r["against"]) else g
+        return self._titled(f"Scheda: {r['name']}", f"Record: {r['name']}"), source, table
 
     # ------------------------------------------------------------ 3. answer
 
@@ -625,7 +879,8 @@ class Assistant:
             head = " - ".join(x for x in (r.item, r.subitem) if isinstance(x, str) and x) or (r.title or "")
             out.append(f"[{i}] {r.label}\nDibattito: {head[:200]}\n{r.text}")
         for i, r in enumerate(a.rollcalls.itertuples(), 1):
-            subject = r.bill if isinstance(r.bill, str) and r.bill else (r.description if isinstance(r.description, str) else "")
+            subject = (r.bill if isinstance(r.bill, str) and r.bill
+                       else r.description if isinstance(r.description, str) else "")
             outcome = "approvata" if r.approved else "respinta"
             line = (f"[V{i}] {'Camera' if r.house == 'chamber' else 'Senato'}, {r.date:%d/%m/%Y}: {r.title}"
                     + (f" - {subject[:200]}" if subject else "")
@@ -649,7 +904,8 @@ class Assistant:
                 line += " Fiducia posta sulla reiezione: votare no significa sostenere il governo."
             voted = [c for c in FAMILY_ORDER if c in a.rollcalls.columns and isinstance(getattr(r, c), str)]
             if voted:
-                line += " Voto dei partiti: " + "; ".join(f"{SHORT[c]}: {self._vote(getattr(r, c))}" for c in voted) + "."
+                line += " Voto dei partiti: " + "; ".join(f"{SHORT[c]}: {self._vote(getattr(r, c))}"
+                                                          for c in voted) + "."
             if gov and voted and not r.is_secret:
                 # a party that stayed out of the vote is simply missing from the line above, and the
                 # model then said the sources did not tell how it voted (Lega and FI, Draghi, July 2022)
@@ -660,18 +916,23 @@ class Assistant:
                              + " (non hanno partecipato al voto, oppure non hanno un gruppo in questa Camera).")
             out.append(line)
         if not a.agreement.empty:
-            rows = [f"{r.period} ({'Camera' if r.house == 'chamber' else 'Senato'}): con {SHORT.get(r.other_family, r.other_family)} "
-                    f"{100 * r.agree:.0f}% su {r.rollcalls} votazioni contese" for r in a.agreement.head(40).itertuples()]
+            rows = [f"{r.period} ({'Camera' if r.house == 'chamber' else 'Senato'}): "
+                    f"con {SHORT.get(r.other_family, r.other_family)} "
+                    f"{100 * r.agree:.0f}% su {r.rollcalls} votazioni contese"
+                    for r in a.agreement.head(40).itertuples()]
             # name the party the figures are about: without it the model read "M5S 99%" as M5S's
             # own figure and said the sources did not give PD with M5S
             g = (a.plan.get("agreement") or {}).get("family")
             who = SHORT.get(g, g) if g else "il partito"
-            out.append(f"[A1] Quanto spesso {who} ha votato come ciascun altro partito, per governo:\n" + "\n".join(rows))
+            out.append(f"[A1] Quanto spesso {who} ha votato come ciascun altro partito, per governo:\n"
+                       + "\n".join(rows))
         if not a.confidence.empty:
-            rows = [f"{r.government} ({'Camera' if r.house == 'chamber' else 'Senato'}): {SHORT.get(r.family, r.family)} "
+            rows = [f"{r.government} ({'Camera' if r.house == 'chamber' else 'Senato'}): "
+                    f"{SHORT.get(r.family, r.family)} "
                     f"sostiene {int(r.supported)} fiducie su {int(r.confidence_votes)}"
                     for r in a.confidence.head(60).itertuples()]
             out.append("[F1] Voti di fiducia per partito:\n" + "\n".join(rows))
+        out += [x["source"] for x in a.analysis]
         return "\n\n".join(out)
 
     @staticmethod
@@ -723,12 +984,25 @@ class Assistant:
         valid |= {f"V{i}" for i in range(1, len(a.rollcalls) + 1)}
         valid |= {"A1"} if not a.agreement.empty else set()
         valid |= {"F1"} if not a.confidence.empty else set()
-        cited = re.findall(r"\[((?:[VAF]?\d+)(?:\s*,\s*[VAF]?\d+)*)\]", a.text)
+        valid |= {x["key"] for x in getattr(a, "analysis", [])}
+        cited = re.findall(r"\[((?:[VAFTRCM]?\d+)(?:\s*,\s*[VAFTRCM]?\d+)*)\]", a.text)
         used = {c.strip() for group in cited for c in group.split(",")}
-        sentences = [s for s in re.split(r"(?<=[.!?])\s+", a.text) if len(s) > 40]
-        uncited = [s for s in sentences if not re.search(r"\[[VAF]?\d+", s)]
+        # no source at all (a question outside the data): nothing to cite, so nothing is uncited
+        has_sources = bool(valid)
+        sentences = [s for s in split_sentences(a.text) if len(s) > 40] if has_sources else []
+        uncited = [s for s in sentences if not re.search(r"\[[VAFTRCM]?\d+", s)]
         # words put in quotation marks must be in one of the passages (case, accents, spacing aside)
-        corpus = squash(" ".join(a.passages["text"])) if len(a.passages) else ""
+        # and in the analyses, whose labels the model may quote ("più apertura")
+        texts = list(a.passages["text"]) if len(a.passages) else []
+        # the headings of the debates and the titles of the votes may be quoted too ("Delitti contro l'ambiente")
+        for col in ("item", "subitem", "title"):
+            if len(a.passages) and col in a.passages:
+                texts += [t for t in a.passages[col] if isinstance(t, str)]
+        for col in ("title", "bill", "description"):
+            if len(a.rollcalls) and col in a.rollcalls:
+                texts += [t for t in a.rollcalls[col] if isinstance(t, str)]
+        texts += [x["source"] for x in getattr(a, "analysis", [])]
+        corpus = squash(" ".join(texts))
         # pairs of quotation marks, each kind with its own closing mark; short ones ("famiglia") are
         # matched too, so that their closing mark is not taken as the opening of the next quote
         pairs = re.findall(r"“([^”]{1,300})”|«([^»]{1,300})»|\"([^\"]{1,300})\"", a.text)
@@ -757,8 +1031,7 @@ class Assistant:
             self.tools(a.plan, question, a)
             a.seconds["tools"] = round(time.perf_counter() - t, 1)
             t = time.perf_counter()
-            a.text = self.write(a) or ("Non ho trovato fonti per rispondere a questa domanda."
-                                       if a.plan.get("language") != "en" else "I found no sources to answer this question.")
+            a.text = self.write(a) or NO_SOURCES["en" if a.plan.get("language") == "en" else "it"]
             a.seconds["answer"] = round(time.perf_counter() - t, 1)
             a.check = self.check(a)
         except (llm.LLMError, json.JSONDecodeError) as e:
@@ -792,6 +1065,10 @@ def cached_file(path: Path) -> "Answer | None":
     except (OSError, pickle.UnpicklingError, EOFError, AttributeError):
         return None
 
+
+ROLE_IT = {True: "in maggioranza", False: "all'opposizione"}
+NO_SOURCES = {"it": "Non ho trovato fonti per rispondere a questa domanda.",
+              "en": "I found no sources to answer this question."}
 
 # the example questions of apps/ask.py
 EXAMPLES = {

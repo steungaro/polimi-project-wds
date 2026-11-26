@@ -9,6 +9,10 @@ Usage:
     python -m parliament.rag.votes confidence --house chamber --leg 19
     python -m parliament.rag.votes agreement pd --house senate
     python -m parliament.rag.votes issue migration --house chamber
+    python -m parliament.rag.votes trend lega migration
+    python -m parliament.rag.votes role pd --issue migration
+    python -m parliament.rag.votes cohesion "Conte II"
+    python -m parliament.rag.votes record "matteo renzi"
     python -m parliament.rag.votes sql "SELECT family, count(*) FROM family_positions GROUP BY 1"
     python -m parliament.rag.votes schema
 
@@ -23,7 +27,8 @@ votes are read only when a query needs them) and every table is a view with the 
 
 There are two ways in:
 - ready-made queries (members, bills, rollcalls, families, member, rebels, confidence, agreement,
-  issue): parameters only, so they cannot go wrong. The LLM will call them as tools;
+  issue, and for analysis questions trend, role, cohesion, record): parameters only, so they
+  cannot go wrong. The LLM calls them as tools;
 - `sql()`: any read-only query (one SELECT or WITH statement, at most MAX_ROWS rows), for
   questions the ready-made ones do not cover. `schema()` describes the tables for whoever writes
   it, person or LLM.
@@ -54,7 +59,8 @@ TABLES = {
                          "confidence; confidence_on_rejection = confidence asked on rejecting a text (yes and no "
                          "swap meaning); approved; yes/no/abstain counts."),
     "votes": (CLEAN, "One row per member and roll call: choice (yes, no, abstain, not_voting, absent, on_leave...), "
-                     "group_id at the time. 40 million rows: always filter on house, leg and rollcall_id or member_id."),
+                     "group_id at the time. 40 million rows: always filter on house, leg and rollcall_id or "
+                     "member_id."),
     "members": (CLEAN, "One row per member and legislature (member_id differs by legislature, person_id does not). "
                        "name = first_name + last_name."),
     "groups": (CLEAN, "Parliamentary groups by house and legislature, with acronym, name and party family."),
@@ -78,7 +84,17 @@ TABLES = {
                                   "a pro document or no on a contra one). weight makes each document count once: "
                                   "shares are sum(pro_side * weight) / sum(weight). headline = the main issue."),
     "rollcall_topics": (ANALYSIS, "Topic of each roll call, from the bill it was on."),
-    "issues": (REFERENCE, "The issue codebook: issue_id, name, definition, and what pro and contra mean."),
+    "majority_rollcalls": (ANALYSIS, "Per roll call with a majority: government_id, line (position of most majority "
+                                     "voters), split (majority families took different positions), dissent_votes "
+                                     "(majority votes against the own family), defeated, agenda (government bill)."),
+    "majority_monthly": (ANALYSIS, "Per house, government and month, the five signals of a weak majority (split, "
+                                   "dissent, defeats, thin_margin, conf_defections), their scores and n_alarms."),
+    "majority_drift": (ANALYSIS, "Per majority family and month: votes on government bills where the majority and "
+                                 "the opposition were divided, and how many the family sided with the opposition."),
+    "majority_support": (ANALYSIS, "Per confidence vote and family: yes, no, abstain, members, supports (yes from "
+                                   "at least 25% of the members and more than no and abstain)."),
+    "issues": (REFERENCE, "The issue codebook: issue_id, name, definition, and what pro and contra mean (also in "
+                          "Italian: name_it, pro_it, contra_it)."),
     "party_families": (REFERENCE, "The party family of each parliamentary group, with the reasons."),
 }
 FAMILY_ORDER = ["left", "pd", "democratic_centre", "liberal_centre", "centre_left_centrists", "m5s", "m5s_splinters",
@@ -131,7 +147,8 @@ class Votes:
             out.append(f"{name}: {about}\n  " + ", ".join(f"{c} {t}" for c, t in zip(cols["column_name"],
                                                                                      cols["column_type"])))
         families = ", ".join(FAMILY_ORDER)
-        return "\n\n".join(out) + (f"\n\nhouse is 'chamber' or 'senate'; leg is 17, 18 or 19. Party families: {families}."
+        return "\n\n".join(out) + (f"\n\nhouse is 'chamber' or 'senate'; leg is 17, 18 or 19. "
+                                   f"Party families: {families}."
                                    " Text matches: use norm(column) LIKE '%word%' (no accents, lower case).")
 
     # ------------------------------------------------------------ finding things
@@ -139,12 +156,17 @@ class Votes:
     @staticmethod
     def _words(column: str, text: str | None, start: bool = False) -> tuple[str, list]:
         """A condition: every word of text appears in the column (accents and case ignored); with
-        start, at the start of a word ("zan" finds "Zan" but not "Zanella" nor "Bonzani")."""
+        start, at the start of a word ("zan" finds "Zan" but not "Zanella" nor "Bonzani"), and an
+        acronym of up to five capital letters as a whole word."""
         words = [w for w in re.findall(r"\w+", text or "")]
         if not words:
             return "TRUE", []
         if start:
-            cond = " AND ".join(f"regexp_matches(norm({column}), '(^|[^a-z0-9])' || norm(?))" for _ in words)
+            # a short acronym ("TAV", "MES") must be a whole word: at the start of a word it also
+            # found "tavolo" and "mese"
+            whole = [len(w) <= 5 and w.isupper() for w in words]
+            cond = " AND ".join(f"regexp_matches(norm({column}), '(^|[^a-z0-9])' || norm(?)"
+                                + (" || '([^a-z0-9]|$)'" if w else "") + ")" for w in whole)
         else:
             cond = " AND ".join(f"norm({column}) LIKE '%' || norm(?) || '%'" for _ in words)
         return cond, words
@@ -172,7 +194,7 @@ class Votes:
         cond, params = self._words("t.name", name)
         where, p2 = self._where(house=house, leg=leg)
         return self.q(f"""
-            SELECT t.member_id, t.name, t.house, t.leg, t.term_start, t.term_end,
+            SELECT t.member_id, t.person_id, t.name, t.house, t.leg, t.term_start, t.term_end,
                    string_agg(DISTINCT g.acronym, ', ') AS groups, string_agg(DISTINCT g.family, ', ') AS families
             FROM members t
             LEFT JOIN group_memberships gm ON gm.house = t.house AND gm.leg = t.leg AND gm.member_id = t.member_id
@@ -180,7 +202,8 @@ class Votes:
             WHERE {cond} AND {where}
             GROUP BY ALL ORDER BY t.leg, t.house, t.name""", params + p2)
 
-    def bills(self, text: str, house: str | None = None, leg: int | None = None, became_law: bool = False) -> pd.DataFrame:
+    def bills(self, text: str, house: str | None = None, leg: int | None = None,
+              became_law: bool = False) -> pd.DataFrame:
         """Bills whose title or short title contains all the words."""
         cond, params = self._words("coalesce(t.short_title, '') || ' ' || t.title", text)
         where, p2 = self._where(house=house, leg=leg)
@@ -269,7 +292,8 @@ class Votes:
             FROM votes v
             JOIN rollcalls r ON r.house = v.house AND r.rollcall_id = v.rollcall_id
             LEFT JOIN groups g ON g.house = v.house AND g.leg = v.leg AND g.group_id = v.group_id
-            LEFT JOIN family_positions fp ON fp.house = v.house AND fp.rollcall_id = v.rollcall_id AND fp.family = g.family
+            LEFT JOIN family_positions fp
+                   ON fp.house = v.house AND fp.rollcall_id = v.rollcall_id AND fp.family = g.family
             WHERE v.house = ? AND v.leg = ? AND v.member_id = ? AND {cond} {ids}
             QUALIFY row_number() OVER (PARTITION BY v.rollcall_id ORDER BY g.start DESC NULLS LAST) = 1
             ORDER BY r.date DESC, v.rollcall_id LIMIT {int(limit)}""", [house, int(leg), member_id] + params)
@@ -288,7 +312,8 @@ class Votes:
             QUALIFY row_number() OVER (PARTITION BY v.member_id ORDER BY g.start DESC NULLS LAST) = 1
             ORDER BY g.family, m.name""", [rollcall_id, rollcall_id])
 
-    def confidence(self, house: str | None = None, leg: int | None = None, government: str | None = None) -> pd.DataFrame:
+    def confidence(self, house: str | None = None, leg: int | None = None,
+                   government: str | None = None) -> pd.DataFrame:
         """For each government and family: confidence votes, how many the family supported, and
         its yes / no / abstain."""
         where, params = self._where(house=house, leg=leg)
@@ -321,7 +346,8 @@ class Votes:
             SELECT house, period, CASE WHEN family_a = ? THEN family_b ELSE family_a END AS other_family,
                    round({col}, 3) AS agree, {n} AS rollcalls
             FROM family_agreement
-            WHERE ? IN (family_a, family_b) AND period_type = '{'government' if period_type == 'government' else 'year'}'
+            WHERE ? IN (family_a, family_b)
+                  AND period_type = '{'government' if period_type == 'government' else 'year'}'
                   {cond}
             ORDER BY house, period, agree DESC""", params)
 
@@ -335,13 +361,181 @@ class Votes:
             raise ValueError(f"no issue matches {issue!r}: see reference/issues.csv")
         where, params = self._where(house=house, leg=leg)
         out = self.q(f"""
-            SELECT t.issue, t.house, t.leg, t.family, round(sum(t.pro_side::INT * t.weight) / sum(t.weight), 3) AS pro_share,
+            SELECT t.issue, t.house, t.leg, t.family,
+                   round(sum(t.pro_side::INT * t.weight) / sum(t.weight), 3) AS pro_share,
                    round(sum(t.weight), 1) AS documents
             FROM issue_positions t
             WHERE t.issue IN ({', '.join('?' * len(found))}) AND {where}
                   {'AND t.headline' if headline else ''} {'AND t.contested' if contested else ''}
             GROUP BY ALL ORDER BY t.issue, t.house, t.leg, pro_share DESC""", found["issue_id"].tolist() + params)
         return found.merge(out, left_on="issue_id", right_on="issue").drop(columns="issue")
+
+
+    # ------------------------------------------------------------ analysis questions
+
+    def find_issue(self, issue: str) -> pd.Series:
+        """One issue of the codebook, by id or by words of its name in English or Italian: the
+        exact id first, then an exact name, then the first name containing the words."""
+        found = self.q("""
+            SELECT issue_id, name, pro, contra, name_it, pro_it, contra_it FROM issues
+            WHERE issue_id = ? OR norm(name) LIKE '%' || norm(?) || '%' OR norm(name_it) LIKE '%' || norm(?) || '%'
+            ORDER BY issue_id = ? DESC, (norm(name) = norm(?) OR norm(name_it) = norm(?)) DESC, issue_id
+            LIMIT 1""", [issue] * 6)
+        if found.empty:
+            raise ValueError(f"no issue matches {issue!r}: see reference/issues.csv")
+        return found.iloc[0]
+
+    def trend(self, family: str, issue: str, house: str | None = None) -> tuple[pd.Series, pd.DataFrame]:
+        """How a family voted on an issue over time: the issue, and per government (both houses
+        unless one is given) the share of its documents on the pro side of the issue, the number of
+        documents and whether it was in the majority. Only documents whose main issue it is."""
+        i = self.find_issue(issue)
+        where, params = self._where(house=house)
+        return i, self.q(f"""
+            SELECT t.government, min(t.date) AS first, max(t.date) AS last,
+                   round(sum(t.pro_side::INT * t.weight) / sum(t.weight), 3) AS pro_share,
+                   round(sum(t.weight), 1) AS documents, round(avg(t.family_majority::INT), 2) AS majority
+            FROM issue_positions t
+            WHERE t.family = ? AND t.issue = ? AND t.headline AND {where}
+            GROUP BY ALL ORDER BY min(t.date)""", [family, i["issue_id"]] + params)
+
+    def trend_examples(self, family: str, issue: str, house: str | None = None,
+                       per_government: int = 2) -> pd.DataFrame:
+        """The documents behind trend(): per government, the latest ones with the family's position."""
+        i = self.find_issue(issue)
+        where, params = self._where(house=house)
+        return self.q(f"""
+            SELECT t.government, t.house, t.date, t.rollcall_id, t.source, t.direction, t.position, t.pro_side,
+                   t.summary
+            FROM issue_positions t
+            WHERE t.family = ? AND t.issue = ? AND t.headline AND {where}
+            QUALIFY row_number() OVER (PARTITION BY t.government ORDER BY t.date DESC) <= {int(per_government)}
+            ORDER BY t.date""", [family, i["issue_id"]] + params)
+
+    def role(self, family: str, issue: str | None = None,
+             house: str | None = None) -> tuple[pd.Series | None, pd.DataFrame]:
+        """Whether a family votes differently in the majority and in the opposition.
+        With an issue: the issue, and per role the share of the family's documents on the pro side
+        of the issue (as trend()). Without: per government and house, how often the family took
+        the majority's line on the roll calls of government bills, and whether it was in the
+        majority (it supported most of the government's confidence votes there)."""
+        where, params = self._where(house=house)
+        if issue:
+            i = self.find_issue(issue)
+            return i, self.q(f"""
+                SELECT CASE WHEN t.family_majority THEN 'majority' ELSE 'opposition' END AS role,
+                       round(sum(t.pro_side::INT * t.weight) / sum(t.weight), 3) AS pro_share,
+                       round(sum(t.weight), 1) AS documents, string_agg(DISTINCT t.government, ', ') AS governments
+                FROM issue_positions t
+                WHERE t.family = ? AND t.issue = ? AND t.headline AND t.family_majority IS NOT NULL AND {where}
+                GROUP BY ALL ORDER BY role""", [family, i["issue_id"]] + params)
+        return None, self.q(f"""
+            WITH role AS (
+                SELECT house, government_id, family, avg(supports::INT) >= 0.5 AS majority
+                FROM majority_support GROUP BY ALL)
+            SELECT t.house, gv.name AS government, min(t.date) AS first, r.majority,
+                   count(*) AS rollcalls, round(avg((fp.position = t.line)::INT), 3) AS with_line
+            FROM majority_rollcalls t
+            JOIN family_positions fp ON fp.house = t.house AND fp.rollcall_id = t.rollcall_id AND fp.family = ?
+            JOIN role r ON r.house = t.house AND r.government_id = t.government_id AND r.family = fp.family
+            JOIN governments gv ON gv.government_id = t.government_id
+            WHERE t.agenda AND fp.position IN ('yes', 'no', 'abstain') AND {where}
+            GROUP BY t.house, gv.name, r.majority ORDER BY min(t.date), t.house""", [family] + params)
+
+    def cohesion(self, government: str, house: str | None = None) -> dict:
+        """How united the majority of a government was (docs/analysis.md, section 6): the five
+        signals month by month, and how often each majority family sided with the opposition."""
+        cond, params = self._words("name", government)
+        g = self.q(f'SELECT government_id, name, start, "end" FROM governments WHERE {cond} ORDER BY start DESC',
+                   params)
+        if g.empty:
+            raise ValueError(f"no government matches {government!r}")
+        gid = g.iloc[0]["government_id"]
+        where, p2 = self._where(house=house)
+        monthly = self.q(f"""
+            SELECT t.house, t.month, t.split, t.dissent, t.defeats, t.n_defeats, t.n_all, t.thin_margin,
+                   t.conf_defections, t.n_alarms
+            FROM majority_monthly t WHERE t.government_id = ? AND {where} ORDER BY t.month, t.house""", [gid] + p2)
+        drift = self.q(f"""
+            SELECT t.house, t.family, sum(t.divided) AS divided, sum(t.with_opposition) AS with_opposition,
+                   round(sum(t.with_opposition) / nullif(sum(t.divided), 0), 3) AS share
+            FROM majority_drift t WHERE t.government_id = ? AND {where}
+            GROUP BY ALL ORDER BY t.house, share DESC""", [gid] + p2)
+        return {"government": g.iloc[0]["name"], "start": g.iloc[0]["start"], "end": g.iloc[0]["end"],
+                "monthly": monthly, "drift": drift}
+
+    def record(self, name: str, house: str | None = None, leg: int | None = None, text: str | None = None,
+               limit: int = 8) -> dict:
+        """One member's record (on roll calls whose title has the words of text, if given):
+        - groups: their groups over time, one row per name of each group;
+        - stats: per legislature and group, the votes cast and how many went against the position
+          of the group's family; in the mixed group, which has no position of its own, how often
+          they voted like the group they left and like the government's majority;
+        - against: the latest votes against the group's position."""
+        m = self.members(name, house, leg)
+        if m.empty:
+            raise ValueError(f"no member matches {name!r}")
+        m = m[m["person_id"] == m.iloc[0]["person_id"]]
+        ids = m["member_id"].tolist()
+        groups = self.q(f"""
+            SELECT gm.house, gm.leg, g.acronym, g.name AS group_name, g.family,
+                   greatest(gm.start, coalesce(g.start, gm.start)) AS start,
+                   CASE WHEN gm."end" IS NULL AND g."end" IS NULL THEN NULL
+                        ELSE least(coalesce(gm."end", g."end"), coalesce(g."end", gm."end")) END AS "end"
+            FROM group_memberships gm
+            JOIN groups g ON g.house = gm.house AND g.leg = gm.leg AND g.group_id = gm.group_id
+            WHERE gm.member_id IN ({', '.join('?' * len(ids))})
+                  AND coalesce(g.start, gm.start) <= coalesce(gm."end", DATE '2100-01-01')
+                  AND coalesce(g."end", DATE '2100-01-01') >= gm.start
+            ORDER BY 6""", ids)
+        cond, wp = self._words("r.title", text)
+        # the member's votes, each with the group at the time under its latest name
+        joins = f"""
+            FROM votes v
+            JOIN rollcalls r ON r.house = v.house AND r.rollcall_id = v.rollcall_id
+            JOIN (SELECT house, leg, group_id, any_value(family) AS family, arg_max(acronym, start) AS acronym
+                  FROM groups GROUP BY ALL) g ON g.house = v.house AND g.leg = v.leg AND g.group_id = v.group_id"""
+        where = (f"WHERE v.house = ? AND v.leg = ? AND v.member_id = ? "
+                 f"AND v.choice IN ('yes', 'no', 'abstain') AND {cond}")
+        family = "fp.house = v.house AND fp.rollcall_id = v.rollcall_id AND fp.position IN ('yes', 'no', 'abstain')"
+        stats, against = [], []
+        for r in m.itertuples():
+            p = [r.house, int(r.leg), r.member_id] + wp
+            st = self.q(f"""
+                SELECT g.acronym AS "group", g.family, min(r.date) AS first, max(r.date) AS last, count(*) AS votes,
+                       count(fp.position) AS compared,
+                       sum((fp.position IS NOT NULL AND v.choice <> fp.position)::INT) AS against
+                {joins} LEFT JOIN family_positions fp ON {family} AND fp.family = g.family
+                {where} GROUP BY g.acronym, g.family ORDER BY min(r.date)""", p)
+            if st.empty:
+                stats.append({"house": r.house, "leg": int(r.leg), "group": None, "family": None, "first": None,
+                              "last": None, "votes": 0, "compared": 0, "against": 0})
+            previous = None
+            for q in st.itertuples():
+                row = {"house": r.house, "leg": int(r.leg), "group": q.group, "family": q.family, "first": q.first,
+                       "last": q.last, "votes": int(q.votes), "compared": int(q.compared), "against": int(q.against)}
+                if q.compared:
+                    previous = row
+                else:
+                    c = self.q(f"""
+                        SELECT count(fp.position) AS n_prev,
+                               coalesce(sum((v.choice = fp.position)::INT), 0) AS with_prev,
+                               count(mr.line) AS n_line, coalesce(sum((v.choice = mr.line)::INT), 0) AS with_line
+                        {joins}
+                        LEFT JOIN family_positions fp ON {family} AND fp.family = ?
+                        LEFT JOIN majority_rollcalls mr ON mr.house = v.house AND mr.rollcall_id = v.rollcall_id
+                        {where} AND r.date BETWEEN ? AND ?""",
+                               [previous["family"] if previous else None] + p + [q.first, q.last]).iloc[0]
+                    row.update(previous_group=previous["group"] if previous else None, n_prev=int(c["n_prev"]),
+                               with_prev=int(c["with_prev"]), n_line=int(c["n_line"]), with_line=int(c["with_line"]))
+                stats.append(row)
+            against.append(self.q(f"""
+                SELECT r.house, r.date, r.rollcall_id, r.title, v.choice, g.acronym AS "group",
+                       fp.position AS family_position
+                {joins} JOIN family_positions fp ON {family} AND fp.family = g.family
+                {where} AND v.choice <> fp.position ORDER BY r.date DESC LIMIT {int(limit)}""", p))
+        return {"name": m.iloc[0]["name"], "members": m, "groups": groups, "stats": pd.DataFrame(stats),
+                "against": pd.concat(against, ignore_index=True).sort_values("date", ascending=False).head(limit)}
 
 
 def main() -> None:
@@ -382,6 +576,18 @@ def main() -> None:
     s.add_argument("--house", choices=["chamber", "senate"])
     s.add_argument("--leg", type=int)
     s.add_argument("--contested", action="store_true")
+    for name in ("trend", "role"):
+        s = sub.add_parser(name)
+        s.add_argument("family")
+        s.add_argument("issue", nargs="?" if name == "role" else None)
+        s.add_argument("--house", choices=["chamber", "senate"])
+    s = sub.add_parser("cohesion")
+    s.add_argument("government")
+    s.add_argument("--house", choices=["chamber", "senate"])
+    s = sub.add_parser("record")
+    s.add_argument("name")
+    s.add_argument("--house", choices=["chamber", "senate"])
+    s.add_argument("--text")
     s = sub.add_parser("sql")
     s.add_argument("query")
     sub.add_parser("schema")
@@ -409,6 +615,21 @@ def main() -> None:
         df = v.agreement(a.family, a.other, a.house, "year" if a.by_year else "government", not a.all)
     elif a.cmd == "issue":
         df = v.issue(a.issue, a.house, a.leg, a.contested)
+    elif a.cmd in ("trend", "role"):
+        i, df = (v.trend if a.cmd == "trend" else v.role)(a.family, a.issue, a.house)
+        if i is not None:
+            print(f"{i['name']}: pro = {i['pro']}, contra = {i['contra']}")
+    elif a.cmd == "cohesion":
+        c = v.cohesion(a.government, a.house)
+        print(c["government"], c["start"], c["end"])
+        print(c["drift"].to_string(index=False))
+        df = c["monthly"]
+    elif a.cmd == "record":
+        r = v.record(a.name, a.house, None, a.text)
+        print(r["name"])
+        print(r["groups"].to_string(index=False))
+        print(r["stats"].to_string(index=False))
+        df = r["against"]
     else:
         df = v.sql(a.query)
     with pd.option_context("display.max_rows", 200, "display.max_columns", 30, "display.width", 250,

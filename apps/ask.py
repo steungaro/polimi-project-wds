@@ -50,18 +50,21 @@ T = {
         "examples_list": rag_answer.EXAMPLES["it"],
         "stage": {"queued": "In coda…", "plan": "Leggo la domanda e preparo la ricerca…",
                   "tools": "Cerco nei discorsi e nelle votazioni…", "write": "Scrivo la risposta…"},
-        "elapsed": "{s} s", "wait_note": "Di solito servono da 30 secondi a 2 minuti. Puoi continuare a usare la pagina.",
+        "elapsed": "{s} s",
+        "wait_note": "Di solito servono da 30 secondi a 2 minuti. Puoi continuare a usare la pagina.",
         "err": "Gemma non ha risposto: il servizio gratuito di Google è spesso sovraccarico.",
         "retry": "Riprova", "remove": "Rimuovi",
         "no_sources": "Non ho trovato fonti per rispondere a questa domanda.",
         "meta": "{m} · {s} secondi", "saved": "risposta salvata",
-        "ok": "Ogni citazione rimanda a una fonte trovata", "quotes_ok": "le frasi tra virgolette ({n}) compaiono nei testi",
+        "ok": "Ogni citazione rimanda a una fonte trovata",
+        "quotes_ok": "le frasi tra virgolette ({n}) compaiono nei testi",
         "bad_cites": "La risposta cita fonti che non esistono ({c}): quelle affermazioni non sono verificate.",
-        "bad_quotes": "Queste frasi tra virgolette non compaiono parola per parola nei testi trovati (possono essere parafrasi o traduzioni): {q}",
+        "bad_quotes": "Queste frasi tra virgolette non compaiono parola per parola nei testi trovati "
+                      "(possono essere parafrasi o traduzioni): {q}",
         "no_cites": "La risposta non cita nessuna fonte: va presa con cautela.",
         "truncated": "Il modello ha prodotto un testo ripetitivo: la risposta è stata interrotta dove ha cominciato.",
         "uncited": "{n} frasi senza citazione",
-        "tab_sources": "Fonti · {n}", "tab_votes": "Votazioni · {n}", "tab_data": "Altri dati", "tab_how": "Come ho cercato",
+        "tab_sources": "Fonti · {n}", "tab_votes": "Votazioni · {n}", "tab_how": "Come ho cercato",
         "no_passages": "Questa domanda riguarda solo i voti: nessun brano cercato.",
         "no_votes": "Nessuna votazione cercata o trovata.",
         "cited": "citata", "full_text": "Testo completo", "vote_statement": "dichiarazione di voto",
@@ -69,12 +72,27 @@ T = {
         "approved": "approvata", "rejected": "respinta", "yes": "sì", "no": "no", "abstain": "astenuti",
         "secret": "Voto segreto: si conoscono i totali, non come hanno votato i singoli partiti.",
         "rejection": "Fiducia posta sulla reiezione di un testo: votare no significava sostenere il governo.",
-        "chart_x": "Parlamentari", "show_hemi": "Emiciclo", "hemi_err": "Emiciclo non disponibile per questa votazione.",
+        "chart_x": "Parlamentari", "show_hemi": "Emiciclo",
+        "hemi_err": "Emiciclo non disponibile per questa votazione.",
         "cats": ["Sì", "No", "Astenuti", "Non votanti o assenti"], "no_group": "Senza gruppo",
         "agreement": "Quanto spesso hanno votato allo stesso modo (votazioni contese)",
         "confidence": "Voti di fiducia per partito", "no_data": "Non servono altri dati per questa domanda.",
+        "analysis_text": "Il testo dato al modello",
+        "tab_data_n": "Dati · {n}",
+        "col": {"house": "Camera", "period": "Periodo", "party": "Partito", "agree": "Votato allo stesso modo",
+                "rollcalls": "Votazioni", "government": "Governo", "supported": "Fiducie sostenute",
+                "role": "Ruolo", "pro": "Dal lato «{pro}»", "documents": "Documenti",
+                "with_line": "Come la maggioranza",
+                "month": "Mese", "split": "Partner divisi", "dissent": "Voti contro il gruppo",
+                "lost": "Votazioni perse",
+                "alarms": "Segnali d'allarme", "date": "Data", "title": "Votazione", "choice": "Voto",
+                "group": "Gruppo", "group_vote": "Voto del gruppo", "from": "Dal", "to": "Al", "leg": "Legislatura"},
+        "majority": "maggioranza", "opposition": "opposizione", "of": "su",
+        "how_trend": "Posizione su un tema nel tempo", "how_role": "Maggioranza e opposizione",
+        "how_cohesion": "Coesione della maggioranza", "how_record": "Scheda del parlamentare",
         "how_intro": "Prima di cercare, Gemma ha trasformato la domanda in questa ricerca:",
-        "how_texts": "Brani", "how_votes": "Votazioni", "how_agree": "Accordo tra partiti", "how_conf": "Voti di fiducia",
+        "how_texts": "Brani", "how_votes": "Votazioni", "how_agree": "Accordo tra partiti",
+        "how_conf": "Voti di fiducia",
         "both_houses": "Camera e Senato", "all_parties": "tutti i partiti", "from": "dal", "to": "al",
         "only_vs": "solo dichiarazioni di voto", "only_motions": "solo mozioni",
         "final": "voti finali", "conf_votes": "voti di fiducia", "words": "parole del titolo",
@@ -97,7 +115,8 @@ T = {
         "title": "Ask the Italian Parliament",
         "intro": "Questions on the Chamber and the Senate since 2013. Answers rest on floor speeches, motions and "
                  "votes, and show where each piece of information comes from.",
-        "field": "Your question", "placeholder": "For example: how did the League vote on the confidence vote for Draghi?",
+        "field": "Your question",
+        "placeholder": "For example: how did the League vote on the confidence vote for Draghi?",
         "ask": "Ask", "examples": "Examples",
         "examples_list": rag_answer.EXAMPLES["en"],
         "stage": {"queued": "Queued…", "plan": "Reading the question and planning the search…",
@@ -107,13 +126,15 @@ T = {
         "retry": "Try again", "remove": "Remove",
         "no_sources": "I found no sources to answer this question.",
         "meta": "{m} · {s} seconds", "saved": "saved answer",
-        "ok": "Every citation points to a source that was found", "quotes_ok": "the quoted phrases ({n}) appear in the texts",
+        "ok": "Every citation points to a source that was found",
+        "quotes_ok": "the quoted phrases ({n}) appear in the texts",
         "bad_cites": "The answer cites sources that do not exist ({c}): those statements are not verified.",
-        "bad_quotes": "These quoted phrases are not word for word in the (Italian) texts found; they may be paraphrases or translations: {q}",
+        "bad_quotes": "These quoted phrases are not word for word in the (Italian) texts found; "
+                      "they may be paraphrases or translations: {q}",
         "no_cites": "The answer cites no source: treat it with caution.",
         "truncated": "The model produced repetitive text: the answer was cut where that began.",
         "uncited": "{n} sentences without a citation",
-        "tab_sources": "Sources · {n}", "tab_votes": "Roll calls · {n}", "tab_data": "Other data", "tab_how": "How I searched",
+        "tab_sources": "Sources · {n}", "tab_votes": "Roll calls · {n}", "tab_how": "How I searched",
         "no_passages": "This question is about votes only: no passages were searched.",
         "no_votes": "No roll call searched for or found.",
         "cited": "cited", "full_text": "Full text", "vote_statement": "explanation of vote",
@@ -125,6 +146,18 @@ T = {
         "cats": ["Yes", "No", "Abstained", "Did not vote or absent"], "no_group": "No group",
         "agreement": "How often they voted alike (contested roll calls)",
         "confidence": "Confidence votes by party", "no_data": "No other data needed for this question.",
+        "analysis_text": "The text given to the model",
+        "tab_data_n": "Data · {n}",
+        "col": {"house": "House", "period": "Period", "party": "Party", "agree": "Voted alike",
+                "rollcalls": "Roll calls", "government": "Government", "supported": "Confidence votes supported",
+                "role": "Role", "pro": "On the «{pro}» side", "documents": "Documents",
+                "with_line": "With the majority",
+                "month": "Month", "split": "Partners split", "dissent": "Votes against own group", "lost": "Votes lost",
+                "alarms": "Alarm signals", "date": "Date", "title": "Roll call", "choice": "Vote",
+                "group": "Group", "group_vote": "Group's vote", "from": "From", "to": "To", "leg": "Legislature"},
+        "majority": "majority", "opposition": "opposition", "of": "of",
+        "how_trend": "Position on an issue over time", "how_role": "Majority and opposition",
+        "how_cohesion": "Majority cohesion", "how_record": "Member's record",
         "how_intro": "Before searching, Gemma turned the question into this search:",
         "how_texts": "Passages", "how_votes": "Roll calls", "how_agree": "Agreement between parties",
         "how_conf": "Confidence votes", "both_houses": "Chamber and Senate", "all_parties": "all parties",
@@ -135,7 +168,8 @@ T = {
         "md_sources": "Sources", "md_votes": "Roll calls",
         "archive": "Questions already asked ({n})", "archive_pick": "Search the questions already asked",
         "about": "What the data cover and how it works", "side_data": "What the data cover",
-        "side_text": "- Floor speeches of the Chamber and the Senate since March 2013 (17th, 18th and 19th legislatures)\n"
+        "side_text": "- Floor speeches of the Chamber and the Senate since March 2013 "
+                     "(17th, 18th and 19th legislatures)\n"
                      "- Motions and resolutions\n- Every recorded vote, member by member\n\n"
                      "Not covered: the Chamber before 2013, regions, cities and the European Parliament.",
         "side_how": "How it works",
@@ -148,7 +182,8 @@ T = {
 }
 FAMILY_NAMES = {
     "it": {"left": "Sinistra", "pd": "PD", "democratic_centre": "Centro democratico",
-           "liberal_centre": "Italia Viva, Azione, Scelta Civica", "centre_left_centrists": "Centristi del centrosinistra",
+           "liberal_centre": "Italia Viva, Azione, Scelta Civica",
+           "centre_left_centrists": "Centristi del centrosinistra",
            "m5s": "Movimento 5 Stelle", "m5s_splinters": "Ex M5S", "autonomies": "Autonomie",
            "moderate_centre_right": "Centristi del centrodestra", "fi": "Forza Italia", "lega": "Lega",
            "fdi": "Fratelli d'Italia", "mixed": "Gruppo misto"},
@@ -163,7 +198,7 @@ CSS = """
 .block-container {max-width: 880px; padding-top: 1.6rem;}
 .answer {font-size: 1.05rem; line-height: 1.65;}
 .cite {display: inline-block; min-width: 1.25em; text-align: center; font-size: .7rem; font-weight: 600;
-       color: #2f5d8a; background: rgba(47,93,138,.10); border-radius: 4px; padding: 0 4px; margin: 0 1px;
+       color: #2f5d8a; background: rgba(47,93,138,.10); border-radius: 4px; padding: 0 4px; margin: 0 1px 0 3px;
        vertical-align: 2px; line-height: 1.5;}
 .meta {color: #6b6b68; font-size: .84rem; margin: .2rem 0 .6rem;}
 .meta.warn {color: #9a5b00;}
@@ -175,7 +210,8 @@ CSS = """
 </style>
 """
 
-st.set_page_config(page_title="Chiedi al Parlamento", page_icon=":material/account_balance:", layout="centered", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Chiedi al Parlamento", page_icon=":material/account_balance:", layout="centered",
+                   initial_sidebar_state="collapsed")
 st.markdown(CSS, unsafe_allow_html=True)
 
 
@@ -272,6 +308,8 @@ def submit(question: str, lang: str) -> None:
     if saved is not None and rag_answer.degenerate_at(saved.text) is not None:
         saved = None  # a broken answer saved by older code: ask again
     if saved is not None:  # answered before: ready at once, not queued behind a running question
+        if not saved.error:  # the citation check of the current code, not the one saved with the answer
+            saved.check = rag_answer.Assistant.check(saved)
         job["future"], job["saved"] = Future(), True
         job["future"].set_result(saved)
     else:
@@ -291,11 +329,28 @@ def house_name(h: str, t: dict) -> str:
     return t["chamber"] if h == "chamber" else t["senate"]
 
 
+@st.cache_data(show_spinner=False)
+def issue_names() -> dict:
+    i = pd.read_csv(Path(__file__).resolve().parent.parent / "reference" / "issues.csv", dtype=str,
+                    keep_default_na=False)
+    return {"it": dict(zip(i["issue_id"], i["name_it"])), "en": dict(zip(i["issue_id"], i["name"]))}
+
+
+def issue_name(issue: str, lang: str) -> str:
+    """The name of an issue of the codebook in the page's language (the plan has its id)."""
+    return issue_names()[lang].get(issue, issue)
+
+
 def answer_html(text: str) -> str:
-    """The answer as Markdown, with citations as small labels (the model's text is escaped first)."""
+    """The answer as Markdown, with citations as small labels (the model's text is escaped first).
+    A run of citations ("[1], [3], [V2]" or "[1, 3]") becomes labels side by side, attached to the
+    word before it; the punctuation right after it goes before the labels, as with footnote marks."""
     text = html.escape(text, quote=False)
-    return re.sub(r"\[((?:[VAF]?\d+)(?:\s*,\s*[VAF]?\d+)*)\]",
-                  lambda m: "".join(f'<span class="cite">{c.strip()}</span>' for c in m.group(1).split(",")), text)
+    cite = r"\[[VAFTRCM]?\d+(?:\s*,\s*[VAFTRCM]?\d+)*\]"
+    return re.sub(rf"[ \t]*({cite}(?:\s*,?\s*{cite})*)([.,;:]?)",
+                  lambda m: m.group(2) + "".join(f'<span class="cite">{c}</span>'
+                                                 for c in re.findall(r"[VAFTRCM]?\d+", m.group(1))),
+                  text)
 
 
 def as_markdown(a: Answer, t: dict, lang: str) -> str:
@@ -311,6 +366,8 @@ def as_markdown(a: Answer, t: dict, lang: str) -> str:
             out += [f"**[V{i}]** {house_name(r.house, t)}, {day(r.date, lang)}: {r.title} — "
                     f"{t['approved'] if r.approved else t['rejected']}, {r.yes} {t['yes']}, {r.no} {t['no']}, "
                     f"{abst} {t['abstain']} ({r.rollcall_id})", ""]
+    for x in getattr(a, "analysis", []):
+        out += [f"## {x['key']} · {x.get('titles', {}).get(lang, x['title'])}", "", x["source"], ""]
     return "\n".join(out)
 
 
@@ -323,7 +380,8 @@ def show_check(a: Answer, t: dict) -> None:
     if c["invalid"]:
         st.warning(t["bad_cites"].format(c=", ".join(c["invalid"])), icon=":material/error:")
     if c.get("unverified_quotes"):
-        st.warning(t["bad_quotes"].format(q="; ".join(f"«{q}»" for q in c["unverified_quotes"])), icon=":material/error:")
+        quotes = "; ".join(f"«{q}»" for q in c["unverified_quotes"])
+        st.warning(t["bad_quotes"].format(q=quotes), icon=":material/error:")
     if not c["cited"]:
         st.warning(t["no_cites"], icon=":material/error:")
     if c.get("degenerate"):
@@ -381,7 +439,8 @@ def party_chart(m: pd.DataFrame, t: dict, lang: str) -> alt.Chart:
 def show_rollcalls(a: Answer, t: dict, lang: str, jid: str) -> None:
     for i, r in enumerate(a.rollcalls.itertuples(), 1):
         with st.container(border=True):
-            subject = r.bill if isinstance(r.bill, str) and r.bill else (r.description if isinstance(r.description, str) else "")
+            subject = (r.bill if isinstance(r.bill, str) and r.bill
+                       else r.description if isinstance(r.description, str) else "")
             outcome = t["approved"] if r.approved else t["rejected"]
             abst = 0 if pd.isna(r.abstain) else int(r.abstain)
             st.markdown(f'<div class="src-head"><span class="cite">V{i}</span> {house_name(r.house, t)}, '
@@ -438,16 +497,136 @@ def show_plan(a: Answer, t: dict, lang: str) -> None:
         lines.append(f"**{t['how_votes']}**: " + " · ".join(bits))
     if isinstance(p.get("agreement"), dict):
         x = p["agreement"]
-        lines.append(f"**{t['how_agree']}**: " + " · ".join(names.get(f, f) for f in (x.get("family"), x.get("other")) if f))
+        parties = [names.get(f, f) for f in (x.get("family"), x.get("other")) if f]
+        lines.append(f"**{t['how_agree']}**: " + " · ".join(parties))
     if isinstance(p.get("confidence_support"), dict):
         x = p["confidence_support"]
         lines.append(f"**{t['how_conf']}**: " + " · ".join(
             s for s in (x.get("government"), house_name(x["house"], t) if x.get("house") else "") if s))
+    for key in ("trend", "role", "cohesion", "record"):
+        x = p.get(key)
+        if isinstance(x, dict):
+            what = [names.get(x["family"], x["family"]) if x.get("family") else "",
+                    issue_name(x["issue"], lang) if x.get("issue") else "",
+                    *(str(x[k]) for k in ("government", "name", "text") if x.get(k))]
+            lines.append(f"**{t['how_' + key]}**: " + " · ".join(w for w in what if w))
     if lines:
         st.markdown("\n".join(f"- {line}" for line in lines))
     with st.expander(t["raw"]):
         st.json(a.plan)
     st.caption(t["models"].format(m=", ".join(MODEL_NAMES.get(m, m) for m in dict.fromkeys(a.models)), s=a.seconds))
+
+
+def pct(x, digits: int = 0) -> str:
+    """A share (0-1) as a percentage; empty when missing."""
+    return "" if pd.isna(x) else f"{100 * float(x):.{digits}f}%"
+
+
+def count(x) -> str:
+    return "" if pd.isna(x) else str(int(x))
+
+
+def data_head(key: str, title: str, cited: set, t: dict) -> None:
+    """The heading of a data card, as for passages and roll calls: label, title, cited or not."""
+    tag = f'<span class="tag">{t["cited"]}</span>' if key in cited else ""
+    st.markdown(f'<div class="src-head"><span class="cite">{key}</span> {html.escape(title)}{tag}</div>',
+                unsafe_allow_html=True)
+
+
+def share_chart(d: pd.DataFrame, x: str, y: str, color: str, t: dict, sort: list | None = None) -> alt.Chart:
+    """Bars of a share (0-1) per row, coloured by the party's role: the same look as the vote charts."""
+    roles = [t["majority"], t["opposition"]]
+    return alt.Chart(d).mark_bar(cornerRadiusEnd=3).encode(
+        y=alt.Y(f"{y}:N", sort=sort or None, title=None, axis=alt.Axis(labelLimit=260)),
+        x=alt.X(f"{x}:Q", title=None, scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
+        color=alt.Color(f"{color}:N", scale=alt.Scale(domain=roles, range=COLORS[:1] + COLORS[2:3]), title=None,
+                        legend=alt.Legend(orient="top")),
+        tooltip=[alt.Tooltip(f"{y}:N", title=" "), alt.Tooltip(f"{x}:Q", format=".0%", title=" ")],
+    ).properties(height=alt.Step(24))
+
+
+def table(d: pd.DataFrame) -> None:
+    st.dataframe(d, hide_index=True, use_container_width=True)
+
+
+def analysis_card(x: dict, t: dict, lang: str) -> None:
+    """One analysis ([T1] trend, [R1] majority and opposition, [C1] cohesion, [M1] a member's record):
+    a chart where it helps, a table with the labels of the page's language, and the text given to
+    the model."""
+    c, d = t["col"], x["table"]
+    titles = x.get("titles", {})
+    pro_col = c["pro"].format(pro=titles.get("pro", {}).get(lang, "+"))
+    house = d["house"].map(lambda h: house_name(h, t)) if "house" in d else None
+
+    def role(in_majority) -> str:
+        return t["majority"] if in_majority else t["opposition"]
+
+    if x["kind"] == "trend":
+        show = pd.DataFrame({c["government"]: d["government"],
+                             c["period"]: [f"{f:%m/%Y}–{last:%m/%Y}" for f, last in zip(d["first"], d["last"])],
+                             c["role"]: d["majority"].map(lambda m: role(m >= 0.5)), pro_col: d["pro_share"],
+                             c["documents"]: d["documents"]})
+        st.altair_chart(share_chart(show, pro_col, c["government"], c["role"], t, list(show[c["government"]])),
+                        use_container_width=True)
+        table(show.assign(**{pro_col: show[pro_col].map(pct)}))
+    elif x["kind"] == "role" and "role" in d:
+        show = pd.DataFrame({c["role"]: d["role"].map(lambda r: role(r == "majority")), pro_col: d["pro_share"],
+                             c["documents"]: d["documents"], c["government"]: d["governments"]})
+        st.altair_chart(share_chart(show, pro_col, c["role"], c["role"], t), use_container_width=True)
+        table(show.assign(**{pro_col: show[pro_col].map(pct)}))
+    elif x["kind"] == "role":
+        show = pd.DataFrame({c["government"]: d["government"] + " · " + house, c["role"]: d["majority"].map(role),
+                             c["with_line"]: d["with_line"], c["rollcalls"]: d["rollcalls"]})
+        st.altair_chart(share_chart(show, c["with_line"], c["government"], c["role"], t, list(show[c["government"]])),
+                        use_container_width=True)
+        table(show.assign(**{c["with_line"]: show[c["with_line"]].map(pct)}))
+    elif x["kind"] == "cohesion":
+        table(pd.DataFrame({c["house"]: house, c["month"]: d["month"], c["split"]: d["split"].map(pct),
+                            c["dissent"]: d["dissent"].map(lambda v: pct(v, 1)),
+                            c["lost"]: [f"{count(n)} {t['of']} {count(of)}"
+                                        for n, of in zip(d["n_defeats"], d["n_all"])],
+                            c["alarms"]: d["n_alarms"].map(lambda v: "" if pd.isna(v) or v == 0 else count(v))}))
+    elif x["kind"] == "record" and "choice" in d:
+        vote = {"yes": t["cats"][0], "no": t["cats"][1], "abstain": t["cats"][2]}
+        table(pd.DataFrame({c["date"]: d["date"].map(lambda v: day(v, lang)), c["house"]: house,
+                            c["title"]: d["title"], c["choice"]: d["choice"].map(vote).fillna(d["choice"]),
+                            c["group"]: d["group"],
+                            c["group_vote"]: d["family_position"].map(vote).fillna(d["family_position"])}))
+    elif x["kind"] == "record":  # no vote against the group: the groups over time
+        table(pd.DataFrame({c["house"]: house, c["leg"]: d["leg"], c["group"]: d["group_name"],
+                            c["from"]: d["start"].map(lambda v: day(v, lang)),
+                            c["to"]: d["end"].map(lambda v: "" if pd.isna(v) else day(v, lang))}))
+    with st.expander(t["analysis_text"]):
+        st.text(x["source"])
+
+
+def show_data(a: Answer, t: dict, lang: str) -> None:
+    """The figures behind the answer, one card each, like the passages and the roll calls."""
+    names, c = FAMILY_NAMES[lang], t["col"]
+    cited = set(a.check.get("cited", [])) if a.check else set()
+    analysis = getattr(a, "analysis", [])  # answers saved before the analyses have none
+    if not a.agreement.empty:
+        with st.container(border=True):
+            data_head("A1", t["agreement"], cited, t)
+            d = a.agreement
+            table(pd.DataFrame({c["house"]: d["house"].map(lambda h: house_name(h, t)), c["period"]: d["period"],
+                                c["party"]: d["other_family"].map(names).fillna(d["other_family"]),
+                                c["agree"]: d["agree"].map(pct), c["rollcalls"]: d["rollcalls"]}))
+    if not a.confidence.empty:
+        with st.container(border=True):
+            data_head("F1", t["confidence"], cited, t)
+            d = a.confidence
+            table(pd.DataFrame({c["government"]: d["government"],
+                                c["house"]: d["house"].map(lambda h: house_name(h, t)),
+                                c["party"]: d["family"].map(names).fillna(d["family"]),
+                                c["supported"]: [f"{count(s)} {t['of']} {count(n)}"
+                                                 for s, n in zip(d["supported"], d["confidence_votes"])]}))
+    for x in analysis:
+        with st.container(border=True):
+            data_head(x["key"], x.get("titles", {}).get(lang, x["title"]), cited, t)
+            analysis_card(x, t, lang)
+    if a.agreement.empty and a.confidence.empty and not analysis:
+        st.write(t["no_data"])
 
 
 def show_answer(a: Answer, job: dict, jid: str, t: dict, lang: str) -> None:
@@ -463,10 +642,12 @@ def show_answer(a: Answer, job: dict, jid: str, t: dict, lang: str) -> None:
     if bits:
         st.markdown(f'<div class="meta">{html.escape(" · ".join(bits))}</div>', unsafe_allow_html=True)
     show_check(a, t)
-    if not (len(a.passages) or len(a.rollcalls) or not a.agreement.empty or not a.confidence.empty):
+    analysis = getattr(a, "analysis", [])  # answers saved before the analyses have none
+    if not (len(a.passages) or len(a.rollcalls) or not a.agreement.empty or not a.confidence.empty or analysis):
         return
+    n_data = int(not a.agreement.empty) + int(not a.confidence.empty) + len(analysis)
     tabs = st.tabs([t["tab_sources"].format(n=len(a.passages)), t["tab_votes"].format(n=len(a.rollcalls)),
-                    t["tab_data"], t["tab_how"]])
+                    t["tab_data_n"].format(n=n_data), t["tab_how"]])
     with tabs[0]:
         if len(a.passages):
             show_passages(a, t, lang)
@@ -478,18 +659,7 @@ def show_answer(a: Answer, job: dict, jid: str, t: dict, lang: str) -> None:
         else:
             st.write(t["no_votes"])
     with tabs[2]:
-        names = FAMILY_NAMES[lang]
-        if not a.agreement.empty:
-            st.markdown(f"**A1 · {t['agreement']}**")
-            d = a.agreement.assign(other_family=a.agreement["other_family"].map(names).fillna(a.agreement["other_family"]),
-                                   agree=(100 * a.agreement["agree"]).round().astype(int).astype(str) + "%")
-            st.dataframe(d, hide_index=True, use_container_width=True)
-        if not a.confidence.empty:
-            st.markdown(f"**F1 · {t['confidence']}**")
-            d = a.confidence.assign(family=a.confidence["family"].map(names).fillna(a.confidence["family"]))
-            st.dataframe(d, hide_index=True, use_container_width=True)
-        if a.agreement.empty and a.confidence.empty:
-            st.write(t["no_data"])
+        show_data(a, t, lang)
     with tabs[3]:
         show_plan(a, t, lang)
     st.download_button(t["download"], as_markdown(a, t, lang), file_name=f"risposta-{jid}.md", mime="text/markdown",
@@ -502,7 +672,8 @@ def show_job(jid: str, t: dict, lang: str) -> None:
         return
     st.markdown(f"#### {html.escape(job['question'])}")
     if not job["future"].done():
-        st.markdown(f'<div class="pending">{t["stage"][job["stage"]]} · {t["elapsed"].format(s=int(time.time() - job["start"]))}'
+        elapsed = t["elapsed"].format(s=int(time.time() - job["start"]))
+        st.markdown(f'<div class="pending">{t["stage"][job["stage"]]} · {elapsed}'
                     f'<br><small>{t["wait_note"]}</small></div>', unsafe_allow_html=True)
         return
     a = job["future"].result()

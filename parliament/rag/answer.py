@@ -315,10 +315,12 @@ def sides(v: Votes) -> pd.DataFrame:
 
 def side_families(s: pd.DataFrame, side: str, date_from: str | None, date_to: str | None) -> list[str]:
     """The majority (supported at least half of the confidence votes) or the opposition of the
-    government that overlaps the period most; nothing if the period is not given."""
-    if not date_from or not date_to:
+    government that overlaps the period most; nothing if no date is given. With one date only,
+    the period runs from it to today, or from the start of the data to it."""
+    if not date_from and not date_to:
         return []
-    d0, d1 = pd.Timestamp(date_from), pd.Timestamp(date_to)
+    d0 = pd.Timestamp(date_from or "2013-03-15")
+    d1 = pd.Timestamp(date_to) if date_to else pd.Timestamp.now().normalize()
     end, start = s["end"].map(pd.Timestamp).clip(upper=d1), s["start"].map(pd.Timestamp).clip(lower=d0)
     g = s.assign(overlap=(end - start).dt.days)
     g = g[g["overlap"] > 0]

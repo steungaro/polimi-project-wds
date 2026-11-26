@@ -170,6 +170,19 @@ def degenerate_at(text: str) -> int | None:
     return min(starts) if starts else None
 
 
+# acronyms that official titles spell out, with the words of the title to look for
+ACRONYMS = {"MES": "Meccanismo europeo stabilità", "TAV": "Torino Lione", "PNRR": "ripresa resilienza",
+            "NADEF": "Nota aggiornamento Documento economia finanza", "DEF": "Documento economia finanza",
+            "IMU": "imposta municipale", "RDC": "reddito cittadinanza", "DAT": "disposizioni anticipate trattamento"}
+
+
+def expand_acronyms(text: str | None) -> str | None:
+    """The words with each known acronym replaced by the words of its official name."""
+    if not text:
+        return text
+    return " ".join(ACRONYMS.get(w.upper(), w) if w.isupper() else w for w in text.split())
+
+
 def merge_passages(first: pd.DataFrame, rest: pd.DataFrame) -> pd.DataFrame:
     """first, then rest, without repeats, at most K passages and MAX_CHARS characters."""
     both = pd.concat([first, rest], ignore_index=True).drop_duplicates("chunk_id")
@@ -530,11 +543,14 @@ class Assistant:
         return {w for n in names for w in search.WORD.findall(str(n).lower())}
 
     def nickname_words(self, question: str, query: str = "") -> list[str]:
-        """Words of the question's subject that may be a law's nickname: names (capitalised, not a
-        speaker's name: "Cutro") or very rare words ("biotestamento"), in less than 1% of the chunks.
-        For an English question, the words of the model's Italian query: English words are rare in
-        Italian debates ("defence", "vote") without being nicknames."""
+        """Words of the question's subject that may be a law's nickname, in less than 1% of the
+        chunks: names (capitalised, not a speaker's name: "Cutro"), or very rare words that the
+        model also put in the votes query ("biotestamento"; a rare word of the question alone,
+        such as "schierata", is not a law). For an English question, the words of the model's
+        Italian query: English words are rare in Italian debates ("defence", "vote") without being
+        nicknames."""
         subject = topic(question) if language(question) == "it" else query
+        searched = set(search.WORD.findall(query.lower()))
         out = []
         for w in dict.fromkeys(search.WORD.findall(subject)):
             lw = w.lower()
@@ -542,7 +558,7 @@ class Assistant:
                 continue
             n = self.searcher.doc_count(lw)
             name = w[0].isupper() and not question.startswith(w) and lw not in self.speaker_words
-            if 0 < n < RARE_CHUNKS and (name or n < RARE_WORD_CHUNKS):
+            if 0 < n < RARE_CHUNKS and (name or (n < RARE_WORD_CHUNKS and lw in searched)):
                 out.append(lw)
         return out
 
@@ -551,8 +567,9 @@ class Assistant:
         """The final vote of the law a nickname stands for. The speeches that use the word are filed
         under an agenda item with the law's official title ("Disposizioni anticipate di
         trattamento", "disegno di legge di conversione n. 1112"): the item with most of them, then
-        the final vote in its house up to 15 days after that debate whose title, or the title of
-        its bills, shares at least two of the item's words. Nothing when no item is about a law
+        the vote in its house up to 15 days after that debate whose title, or the title of its
+        bills, shares most of the item's words (at least two): a final vote first, else the one
+        with most voters (the MES ratification fell at article 1). Nothing when no item is about a law
         ("spazzacorrotti" is mostly used years later, in other debates)."""
         for w in self.nickname_words(question, query):
             rows = self.searcher.db.execute(
@@ -575,7 +592,7 @@ class Assistant:
                     if (len(k) >= 5 and search.norm(k) not in search.STOPWORDS and k not in ITEM_GENERIC)
                     or (k.isdigit() and len(k) >= 3 and not 1990 <= int(k) <= 2040)}
             rc = self.votes.rollcalls(house=h, date_from=f"{top['min']:%Y-%m-%d}",
-                                      date_to=f"{top['max'] + pd.Timedelta(days=15):%Y-%m-%d}", final=True, limit=500)
+                                      date_to=f"{top['max'] + pd.Timedelta(days=15):%Y-%m-%d}", limit=5000)
             if rc.empty or not keys:
                 continue
             ids = rc["rollcall_id"].tolist()
@@ -586,10 +603,12 @@ class Assistant:
             rc = rc.merge(titles, on="rollcall_id", how="left")
             text = (rc["title"].fillna("") + " " + rc["bills"].fillna("")).str.lower()
             rc["_score"] = [len(keys & set(search.WORD.findall(t))) for t in text]
-            best = rc[rc["_score"] >= 2].sort_values(["_score", "date"], ascending=[False, True])
+            rc["_voters"] = rc[["yes", "no", "abstain"]].fillna(0).sum(axis=1)
+            best = rc[rc["_score"] >= 2].sort_values(["_score", "is_final", "_voters", "date"],
+                                                     ascending=[False, False, False, True])
             if len(best):
                 log.info("%r is the nickname of: %s (%s)", w, best.iloc[0]["title"], item[:80])
-                return best.head(1).drop(columns=["bills", "_score"])
+                return best.head(1).drop(columns=["bills", "_score", "_voters"])
         return pd.DataFrame()
 
     def debate_votes(self, passages: pd.DataFrame, house: str | None) -> pd.DataFrame:
@@ -625,6 +644,11 @@ class Assistant:
             rc = self.votes.rollcalls(**args, limit=5000)
             if rc.empty and args["final"]:
                 rc = self.votes.rollcalls(**{**args, "final": False}, limit=5000)
+            official = expand_acronyms(args["text"])
+            if rc.empty and official != args["text"]:  # "MES": the title says "Meccanismo europeo di stabilità"
+                rc = self.votes.rollcalls(**{**args, "text": official}, limit=5000)
+                if rc.empty and args["final"]:
+                    rc = self.votes.rollcalls(**{**args, "text": official, "final": False}, limit=5000)
             if rc.empty and args["text"] and len(args["text"].split()) > 1:
                 for w in sorted(set(args["text"].split()), key=len, reverse=True):
                     if len(w) >= 5:

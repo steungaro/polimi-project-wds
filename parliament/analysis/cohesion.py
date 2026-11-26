@@ -7,8 +7,13 @@ Run it after parliament.analysis.agreement. Reads data/clean/, data/analysis/fam
 reference/government_ends.csv. Writes to data/analysis/:
     majority_support.parquet     each party family on each confidence vote, on all its members
     majority_rollcalls.parquet   one row per roll call: majority line, split, dissent, defeat, margin
-    majority_monthly.parquet     per house, government and month: the five signals, their scores
+    majority_monthly.parquet     per house, government and month: the six signals, their scores
                                  and how many are in alarm
+    majority_departures.parquet  one row per member who left a majority family, and how they voted
+                                 at the next confidence vote
+    majority_rebels.parquet      per member who left: votes against the own group in the months before,
+                                 compared with the members who stayed
+    majority_seats.parquet       seats of the majority and yes votes at each confidence vote
     majority_pressure.parquet    per government and month: signals in alarm in the two houses together
     majority_drift.parquet       per majority family and month: votes on which its partners and the
                                  opposition disagreed, and how often it sided with the opposition
@@ -18,8 +23,8 @@ Method (see docs/analysis.md, section 6):
 - Majority on a date: the families that supported the government at its latest confidence vote.
   A family withdraws its support when its no and abstentions are at least as many as its yes, or
   when less than SUPPORT_SHARE of its members vote yes (it deserts the vote).
-- Five signals per month, higher = weaker majority: partners split, rebels, defeats, thin margin,
-  confidence defections.
+- Six signals per month, higher = weaker majority: partners split, rebels, defeats, thin margin,
+  confidence defections (all from the votes), members leaving the majority families.
 - Each signal is compared with the same government's previous months. The scale of the comparison
   uses all months of the house, so the scores describe the past: they are not a forecast.
 """
@@ -38,7 +43,12 @@ MIN_ROLLCALLS = 10  # fewer roll calls than this in a month: no value for that s
 SETTLING_MONTHS = 3  # first months of a government: nothing to compare with, no score
 ALARM_SCORE = 2.0  # a signal is in alarm when its score reaches this
 LAST_YEAR = 12  # months before the end of a government
-SIGNALS = ["split", "dissent", "defeats", "thin_margin", "conf_defections"]
+TOGETHER = 5  # this many members leaving a group on the same day leave together
+REBEL_DAYS = 180  # window before a departure in which the leaver's votes are compared with the group's
+REBEL_MIN_VOTES = 30  # fewer votes than this in the window: the member is not compared
+REBEL_MIN_STAYERS = 10  # fewer members who stayed than this: no comparison for that departure
+VOTE_SIGNALS = ["split", "dissent", "defeats", "thin_margin", "conf_defections"]
+SIGNALS = VOTE_SIGNALS + ["departures"]
 CHOICES = ["yes", "no", "abstain"]
 # how a bill's `initiative` names the government, a minister or the President of the Council
 GOVERNMENT_INITIATIVE = r"^Governo|Gov\.|Ministro|Pres\. Consiglio|Vicepres"
@@ -195,7 +205,7 @@ def with_previous_vote(support: pd.DataFrame) -> pd.DataFrame:
 
 
 def monthly_signals(measures: pd.DataFrame, support: pd.DataFrame, defeats_on_agenda: bool = False) -> pd.DataFrame:
-    """The five signals for each house, government and month (higher = weaker majority). A signal
+    """The signals from the votes, for each house, government and month (higher = weaker majority). A signal
     computed on fewer than MIN_ROLLCALLS roll calls is left empty.
 
     split, dissent and thin_margin use the votes on government bills. defeats uses all the roll
@@ -229,10 +239,137 @@ def monthly_signals(measures: pd.DataFrame, support: pd.DataFrame, defeats_on_ag
     d = conf.groupby(keys)[["defectors", "members"]].sum()
     out = out.merge((d["defectors"] / d["members"]).rename("conf_defections").reset_index(), on=keys, how="left")
     out[["n_agenda", "n_defeats"]] = out[["n_agenda", "n_defeats"]].astype(int)
-    return out[keys + ["n_agenda", "n_all", "n_defeats"] + SIGNALS]
+    return out[keys + ["n_agenda", "n_all", "n_defeats"] + VOTE_SIGNALS]
 
 
-def add_scores(monthly: pd.DataFrame, past_scale: bool = False) -> pd.DataFrame:
+def departures(memberships: pd.DataFrame, groups: pd.DataFrame, governments: pd.DataFrame,
+               support: pd.DataFrame) -> pd.DataFrame:
+    """Members who left a family of the majority for another family or the Mixed group, during a
+    legislature. A group whose members all leave on the same day was dissolved, and is left out;
+    members who leave Parliament are not counted. `together`: at least TOGETHER members left the
+    group on that day. `to_majority`: the new family was in the majority the day before."""
+    keys = ["house", "leg", "member_id"]
+    m = memberships.sort_values(keys + ["start"]).reset_index(drop=True)
+    by_member = m.groupby(keys)
+    m["to_group"], m["date"] = by_member["group_id"].shift(-1), pd.to_datetime(by_member["start"].shift(-1))
+    moves = m.dropna(subset=["to_group"]).reset_index(drop=True)
+    family = groups.drop_duplicates(["house", "group_id"]).set_index(["house", "group_id"])["family"]
+    moves["family"] = pd.MultiIndex.from_frame(moves[["house", "group_id"]]).map(family)
+    moves["to_family"] = pd.MultiIndex.from_frame(moves[["house", "to_group"]]).map(family)
+    moves["government_id"] = government_ids(moves["date"], governments)
+
+    day_before = moves[["house", "government_id"]].assign(date=moves["date"] - pd.Timedelta(days=1))
+    in_majority = majority_flags(day_before.assign(family=moves["family"]), support)
+    moves["to_majority"] = majority_flags(day_before.assign(family=moves["to_family"]), support) & (
+        moves["to_family"] != "mixed")
+    same_day = ["house", "group_id", "date"]
+    moves["left"] = moves.groupby(same_day)["member_id"].transform("nunique")
+    size = {k: m.loc[(m["house"] == k[0]) & (m["group_id"] == k[1]) & (m["start"] < k[2])
+                     & (m["end"].isna() | (pd.to_datetime(m["end"]) >= k[2] - pd.Timedelta(days=1))), "member_id"].nunique()
+            for k in moves[same_day].drop_duplicates().itertuples(index=False, name=None)}
+    moves["members"] = [size[k] for k in moves[same_day].itertuples(index=False, name=None)]
+    moves["together"] = moves["left"] >= TOGETHER
+    out = moves[in_majority & (moves["family"] != "mixed") & (moves["family"] != moves["to_family"])
+                & (moves["left"] < moves["members"])]
+    return out[["house", "leg", "government_id", "date", "member_id", "group_id", "family", "to_group", "to_family",
+                "to_majority", "left", "members", "together"]].reset_index(drop=True)
+
+
+def majority_seats(support: pd.DataFrame, confidence: pd.DataFrame, memberships: pd.DataFrame) -> pd.DataFrame:
+    """At each confidence vote: the members of the families that support the government (`seats`),
+    the yes votes actually cast, Mixed group included (`yes`), and all the members in office with
+    a group (`total`)."""
+    keys = ["house", "government_id", "rollcall_id", "date"]
+    seats = support.assign(seats=support["members"].where(support["supports"], 0)).groupby(keys)["seats"].sum().reset_index()
+    yes = confidence.groupby(["house", "rollcall_id"])["yes"].sum()
+    seats["yes"] = pd.MultiIndex.from_frame(seats[["house", "rollcall_id"]]).map(yes).astype(int)
+    seats["total"] = [memberships.loc[(memberships["house"] == h) & (memberships["start"] <= d)
+                                      & (memberships["end"].isna() | (memberships["end"] >= d)), "member_id"].nunique()
+                      for h, d in zip(seats["house"], seats["date"])]
+    return seats.sort_values(["house", "date", "rollcall_id"], ignore_index=True)
+
+
+def add_departures(monthly: pd.DataFrame, left: pd.DataFrame, seats: pd.DataFrame) -> pd.DataFrame:
+    """Add the signal `departures`: members who left the majority families in the month, as a share
+    of the seats of the majority at the latest confidence vote."""
+    keys = ["house", "government_id", "month"]
+    n = left.assign(month=month_start(pd.to_datetime(left["date"]))).groupby(keys).size()
+    out = monthly.copy()
+    out["n_departures"] = pd.MultiIndex.from_frame(out[keys]).map(n).fillna(0).astype(int)
+    votes = seats[["house", "government_id", "date", "seats"]].assign(date=seats["date"].astype("datetime64[ns]"))
+    ends = out[["house", "government_id"]].assign(
+        date=(out["month"] + pd.offsets.MonthEnd(0)).astype("datetime64[ns]")).reset_index()
+    size = pd.merge_asof(ends.sort_values("date"), votes.sort_values("date"), on="date", by=["house", "government_id"])
+    size = size.set_index("index")["seats"].reindex(out.index)
+    out["departures"] = out["n_departures"] / size.where(size > 0)
+    return out
+
+
+def after_leaving(left: pd.DataFrame, votes: pd.DataFrame, confidence: pd.DataFrame) -> pd.Series:
+    """How each member who left voted at the next confidence vote of the same government: "yes",
+    "no or abstain", "did not vote", or "no later confidence vote" (also when the individual votes of
+    that roll call are missing). votes: individual yes, no and abstain (house, rollcall_id,
+    member_id, choice)."""
+    as_ns = {"date": "datetime64[ns]"}
+    calls = (confidence.drop_duplicates(["house", "rollcall_id"])[["house", "government_id", "rollcall_id", "date"]]
+             .astype(as_ns).rename(columns={"date": "vote_date"}))
+    recorded = pd.MultiIndex.from_frame(votes[["house", "rollcall_id"]].drop_duplicates())
+    calls = calls[pd.MultiIndex.from_frame(calls[["house", "rollcall_id"]]).isin(recorded)].sort_values("vote_date")
+    d = left[["house", "government_id", "date", "member_id"]].astype(as_ns).reset_index().sort_values("date")
+    d = pd.merge_asof(d, calls, left_on="date", right_on="vote_date", by=["house", "government_id"],
+                      direction="forward", allow_exact_matches=False).set_index("index").reindex(left.index)
+    choice = votes.set_index(["house", "rollcall_id", "member_id"])["choice"]
+    choice = choice[~choice.index.duplicated()]
+    found = pd.MultiIndex.from_frame(d[["house", "rollcall_id", "member_id"]].astype(str)).map(choice)
+    out = pd.Series(found, index=left.index).map({"yes": "yes", "no": "no or abstain", "abstain": "no or abstain"})
+    out = out.fillna("did not vote")
+    return out.where(d["rollcall_id"].notna(), "no later confidence vote")
+
+
+def group_lines(votes: pd.DataFrame) -> pd.Series:
+    """The line of each group on each roll call: the choice of most of its members who voted yes,
+    no or abstain. Indexed by house, rollcall_id, group_id."""
+    keys = ["house", "rollcall_id", "group_id"]
+    n = votes.groupby(keys + ["choice"], observed=True).size().rename("n").reset_index()
+    return n.sort_values("n").drop_duplicates(keys, keep="last").set_index(keys)["choice"]
+
+
+def rebels_before_leaving(left: pd.DataFrame, votes: pd.DataFrame, days: int = REBEL_DAYS,
+                          min_votes: int = REBEL_MIN_VOTES) -> pd.DataFrame:
+    """For each member who left: the share of their votes against their group's line in the `days`
+    before leaving, compared with the members of the same group who did not leave on that day.
+    `outlier`: above the 90th percentile of those who stayed. Members with fewer than `min_votes`
+    votes in the window, and groups with fewer than REBEL_MIN_STAYERS such members who stayed, are
+    not compared. votes: individual yes, no and abstain (house, rollcall_id, date, member_id, group_id,
+    choice)."""
+    groups = pd.MultiIndex.from_frame(left[["house", "group_id"]].drop_duplicates())
+    v = votes[pd.MultiIndex.from_frame(votes[["house", "group_id"]]).isin(groups)].copy()
+    line = group_lines(v)
+    lines = pd.MultiIndex.from_frame(v[["house", "rollcall_id", "group_id"]]).map(line)
+    v["against"] = v["choice"].to_numpy() != lines.to_numpy()
+    by_group = {k: d for k, d in v.groupby(["house", "group_id"], observed=True)}
+    rows = []
+    for (house, group, date), leavers in left.groupby(["house", "group_id", "date"]):
+        w = by_group[(house, group)]
+        w = w[(w["date"] < date) & (w["date"] >= date - pd.Timedelta(days=days))]
+        rate = w.groupby("member_id")["against"].agg(["mean", "size"])
+        rate = rate[rate["size"] >= min_votes]
+        stayed = rate.loc[~rate.index.isin(set(leavers["member_id"])), "mean"]
+        if len(stayed) < REBEL_MIN_STAYERS:
+            continue
+        for r in leavers[leavers["member_id"].isin(rate.index)].itertuples():
+            rows.append({"house": house, "government_id": r.government_id, "date": date, "member_id": r.member_id,
+                         "group_id": group, "family": r.family, "together": r.together,
+                         "votes": int(rate.loc[r.member_id, "size"]), "against": rate.loc[r.member_id, "mean"],
+                         "group_median": stayed.median(), "group_q90": stayed.quantile(0.9)})
+    columns = ["house", "government_id", "date", "member_id", "group_id", "family", "together", "votes", "against",
+               "group_median", "group_q90"]
+    out = pd.DataFrame(rows, columns=columns)
+    out["outlier"] = out["against"] > out["group_q90"]
+    return out
+
+
+def add_scores(monthly: pd.DataFrame, past_scale: bool = False, signals: list[str] = SIGNALS) -> pd.DataFrame:
     """Score each signal against the same government's previous months:
     (value - mean of the previous months) / scale, and count the signals in alarm.
 
@@ -244,7 +381,7 @@ def add_scores(monthly: pd.DataFrame, past_scale: bool = False) -> pd.DataFrame:
     government = [out["house"], out["government_id"]]
     settling = out.groupby(["house", "government_id"]).cumcount() < SETTLING_MONTHS
     scores = []
-    for signal in SIGNALS:
+    for signal in signals:
         x = out[signal].astype(float)
         mean = x.groupby(government).transform(lambda v: v.expanding().mean().shift(1))
         own = x.groupby(government).transform(lambda v: v.expanding(min_periods=2).std().shift(1))
@@ -260,12 +397,12 @@ def add_scores(monthly: pd.DataFrame, past_scale: bool = False) -> pd.DataFrame:
     return out
 
 
-def combined_pressure(monthly: pd.DataFrame) -> pd.DataFrame:
+def combined_pressure(monthly: pd.DataFrame, signals: list[str] = SIGNALS) -> pd.DataFrame:
     """One row per government and month for both houses together: `pressure`, the number of
     signals in alarm (score >= ALARM_SCORE) in the Chamber plus those in the Senate (0 = calm), and
     the house and signal with the highest score, to say what drives the month. Months with no
     score in either house (a government's first months) have no value."""
-    score_cols = [f"score_{s}" for s in SIGNALS]
+    score_cols = [f"score_{x}" for x in signals]
     long = monthly.melt(id_vars=["house", "government_id", "month"], value_vars=score_cols,
                         var_name="signal", value_name="score").dropna(subset=["score"])
     long["signal"] = long["signal"].str.removeprefix("score_")
@@ -322,17 +459,23 @@ def alarm_shares(pressure: pd.DataFrame, ends: pd.DataFrame) -> pd.DataFrame:
 
 
 def robustness(positions: pd.DataFrame, rollcalls: pd.DataFrame, agenda: pd.Series, support: pd.DataFrame,
-               ends: pd.DataFrame) -> pd.DataFrame:
+               ends: pd.DataFrame, confidence: pd.DataFrame, memberships: pd.DataFrame, groups: pd.DataFrame,
+               governments: pd.DataFrame) -> pd.DataFrame:
     """alarm_shares under other choices of the rules."""
-    variants = {"main": {}, "support: half of the members": {"share": 0.5}, "support: a third": {"share": 1 / 3},
+    variants = {"main": {}, "only the signals from the votes": {"signals": VOTE_SIGNALS},
+                "support: half of the members": {"share": 0.5}, "support: a third": {"share": 1 / 3},
                 "support: a tenth": {"share": 0.1}, "defeats on government bills only": {"defeats_on_agenda": True},
                 "scale from the past only": {"past_scale": True}}
     rows = []
     for name, v in variants.items():
         s = support.assign(supports=supports(support, v.get("share", SUPPORT_SHARE)))
+        signals = v.get("signals", SIGNALS)
         measures = rollcall_measures(positions.assign(in_majority=majority_flags(positions, s)), rollcalls, agenda)
-        monthly = add_scores(monthly_signals(measures, s, v.get("defeats_on_agenda", False)), v.get("past_scale", False))
-        rows.append(alarm_shares(combined_pressure(monthly), ends).assign(variant=name))
+        monthly = add_departures(monthly_signals(measures, s, v.get("defeats_on_agenda", False)),
+                                 departures(memberships, groups, governments, s),
+                                 majority_seats(s, confidence, memberships))
+        scored = add_scores(monthly, v.get("past_scale", False), signals)
+        rows.append(alarm_shares(combined_pressure(scored, signals), ends).assign(variant=name))
     return pd.concat(rows, ignore_index=True)[["variant", "period", "months", "alarms"]]
 
 
@@ -347,21 +490,34 @@ def main() -> None:
     groups = pd.read_parquet(CLEAN / "groups.parquet").astype({"house": str})
     positions = pd.read_parquet(OUT / "family_positions.parquet").astype({"house": str})
     ends = load_ends()
+    votes = pd.read_parquet(CLEAN / "votes", columns=["house", "rollcall_id", "date", "member_id", "group_id", "choice"],
+                            filters=[("choice", "in", CHOICES)])
+    votes = votes.astype({c: str for c in ["house", "rollcall_id", "member_id", "group_id", "choice"]})
 
     positions["government_id"] = government_ids(positions["date"], governments)
     support = support_table(confidence, memberships, groups)
     positions["in_majority"] = majority_flags(positions, support)
     agenda = agenda_flags(links, bills)
     measures = rollcall_measures(positions, rollcalls, agenda)
-    monthly = add_scores(monthly_signals(measures, support))
+    left = departures(memberships, groups, governments, support)
+    calls = pd.MultiIndex.from_frame(confidence[["house", "rollcall_id"]].drop_duplicates())
+    left["next_confidence"] = after_leaving(
+        left, votes[pd.MultiIndex.from_frame(votes[["house", "rollcall_id"]]).isin(calls)], confidence)
+    rebels = rebels_before_leaving(left, votes)
+    del votes
+    seats = majority_seats(support, confidence, memberships)
+    monthly = add_scores(add_departures(monthly_signals(measures, support), left, seats))
     pressure = combined_pressure(monthly)
     on_agenda = pd.MultiIndex.from_frame(measures.loc[measures["agenda"], ["house", "rollcall_id"]])
     drift = partner_drift(positions[pd.MultiIndex.from_frame(positions[["house", "rollcall_id"]]).isin(on_agenda)])
-    checks = robustness(positions, rollcalls, agenda, support, ends)
+    checks = robustness(positions, rollcalls, agenda, support, ends, confidence, memberships, groups, governments)
 
     support.to_parquet(OUT / "majority_support.parquet", index=False)
     measures.to_parquet(OUT / "majority_rollcalls.parquet", index=False)
     monthly.to_parquet(OUT / "majority_monthly.parquet", index=False)
+    left.to_parquet(OUT / "majority_departures.parquet", index=False)
+    seats.to_parquet(OUT / "majority_seats.parquet", index=False)
+    rebels.to_parquet(OUT / "majority_rebels.parquet", index=False)
     pressure.to_parquet(OUT / "majority_pressure.parquet", index=False)
     drift.to_parquet(OUT / "majority_drift.parquet", index=False)
     checks.to_parquet(OUT / "majority_robustness.parquet", index=False)
@@ -370,6 +526,10 @@ def main() -> None:
           f"{measures['opposed'].mean():.0%} opposed)")
     print(f"majority_pressure: {pressure['pressure'].notna().sum()} months read, "
           f"{(pressure['pressure'] >= 1).sum()} with an alarm, {(pressure['pressure'] >= 2).sum()} with two or more")
+    print(f"majority_departures: {len(left):,} members left a majority family, {left['together'].sum()} of them together")
+    print("next confidence vote after leaving:", left.groupby("together")["next_confidence"].value_counts().to_dict())
+    print(f"majority_rebels: {len(rebels)} leavers compared, {rebels['outlier'].mean():.0%} above the 90th percentile "
+          f"of their group ({rebels.loc[~rebels['together'], 'outlier'].mean():.0%} of those who left alone)")
     checks["share"] = checks["alarms"] / checks["months"]
     print(checks.pivot(index="variant", columns="period", values="share").round(2).to_string())
 

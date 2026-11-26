@@ -295,3 +295,88 @@ def test_past_scale_ignores_later_months():
     short = c.add_scores(thermometer_input([0, 1.0, 0, 2.0, 1.0]), past_scale=True)["score_split"].iloc[3]
     long = c.add_scores(thermometer_input([0, 1.0, 0, 2.0, 99.0]), past_scale=True)["score_split"].iloc[3]
     assert short == long
+
+
+def departure_tables(moves):
+    """Memberships of groups gx (10 members), gy, gmix (see moves: member number -> new group, date) with
+    x and y in the majority from 2020-01-10 (confidence_votes)."""
+    m = memberships_of("chamber", {"gx": 10, "gy": 8})
+    later = []
+    for i, (group, date) in moves.items():
+        m.loc[m["member_id"] == f"gx_{i}", "end"] = pd.Timestamp(date) - pd.Timedelta(days=1)
+        later.append(("chamber", 17, f"gx_{i}", group, pd.Timestamp(date), pd.NaT))
+    m = pd.concat([m, pd.DataFrame(later, columns=m.columns)], ignore_index=True)
+    groups = pd.DataFrame({"house": "chamber", "group_id": ["gx", "gx2", "gy", "gmix"], "family": ["x", "x", "y", "mixed"]})
+    governments = pd.DataFrame({"government_id": ["g162"], "start": pd.to_datetime(["2019-09-04"])})
+    return m, groups, governments
+
+
+def test_departures_tell_group_exits_from_single_ones():
+    moves = {i: ("gmix", "2020-01-20") for i in range(5)} | {5: ("gy", "2020-01-25"), 6: ("gx2", "2020-01-25")}
+    d = c.departures(*departure_tables(moves), confidence_votes())
+    assert len(d) == 6  # gx -> gx2 is the same family: not a departure
+    assert d.loc[d["together"], "to_family"].tolist() == ["mixed"] * 5
+    assert d.loc[~d["together"], "to_family"].tolist() == ["y"]
+
+
+def test_departures_leave_out_dissolved_groups_and_parties_outside_the_majority():
+    dissolved = c.departures(*departure_tables({i: ("gmix", "2020-01-20") for i in range(10)}), confidence_votes())
+    assert dissolved.empty
+    before = c.departures(*departure_tables({0: ("gmix", "2020-01-05")}), confidence_votes())
+    assert before.empty  # before the first confidence vote there is no majority
+
+
+def test_majority_seats_count_members_and_yes_votes():
+    m, groups, _ = departure_tables({0: ("gmix", "2020-01-20")})
+    confidence = confidence_votes()[["house", "rollcall_id", "date", "family", "yes"]]
+    confidence = pd.concat([confidence, pd.DataFrame({"house": ["chamber"], "rollcall_id": ["c2"],
+                            "date": pd.to_datetime(["2020-02-10"]), "family": ["mixed"], "yes": [1]})])
+    s = c.majority_seats(confidence_votes(), confidence, m).set_index("rollcall_id")
+    assert s.loc["c1", ["seats", "yes", "total"]].tolist() == [15, 15, 18]
+    assert s.loc["c2", ["seats", "yes", "total"]].tolist() == [5, 6, 18]  # x withdrew; one of the Mixed group says yes
+
+
+def test_departures_signal_is_per_hundred_majority_members():
+    rows = [("2020-01-15", "g162", True, False, False, 0.5)] * 10 + [("2020-02-15", "g162", True, False, False, 0.5)] * 10
+    d = pd.DataFrame({"house": "chamber", "government_id": "g162", "date": pd.to_datetime(["2020-01-20"] * 3)})
+    seats = pd.DataFrame({"house": "chamber", "government_id": "g162", "rollcall_id": ["c1"],
+                          "date": pd.to_datetime(["2020-01-10"]), "seats": [150], "yes": [150], "total": [300]})
+    m = c.add_departures(c.monthly_signals(measures_table(rows), EMPTY_CONFIDENCE), d, seats).set_index("month")
+    assert m["departures"].tolist() == [3 / 150, 0.0]
+
+
+def test_after_leaving_reads_the_next_confidence_vote_of_the_same_government():
+    left = pd.DataFrame({"house": "chamber", "government_id": ["g162", "g162", "g162", "g182"],
+                         "date": pd.to_datetime(["2020-01-20"] * 3 + ["2021-03-01"]), "member_id": ["a", "b", "c", "d"]})
+    confidence = pd.DataFrame({"house": "chamber", "government_id": ["g162", "g162", "g162"],
+                               "rollcall_id": ["c0", "c1", "c2"], "family": "pd",
+                               "date": pd.to_datetime(["2020-01-10", "2020-02-10", "2020-03-10"])})
+    votes = pd.DataFrame({"house": "chamber", "rollcall_id": ["c0", "c1", "c1", "c2"], "member_id": ["a", "a", "b", "c"],
+                          "choice": ["no", "yes", "abstain", "yes"]})
+    assert c.after_leaving(left, votes, confidence).tolist() == ["yes", "no or abstain", "did not vote",
+                                                                  "no later confidence vote"]
+
+
+def group_votes(against: dict, members: int = 12, n: int = 40) -> pd.DataFrame:
+    """n roll calls before 2020-06-01 on which members m0..m{members-1} of group g vote yes, except
+    `against`: member -> number of roll calls on which they vote no."""
+    rows = [("chamber", f"r{i}", pd.Timestamp("2020-05-01") + pd.Timedelta(days=i % 20), f"m{k}", "g",
+             "no" if i < against.get(f"m{k}", 0) else "yes") for i in range(n) for k in range(members)]
+    return pd.DataFrame(rows, columns=["house", "rollcall_id", "date", "member_id", "group_id", "choice"])
+
+
+def test_rebels_before_leaving_compares_with_the_members_who_stayed():
+    votes = group_votes({"m0": 10, "m1": 1, "m2": 1})
+    left = pd.DataFrame({"house": "chamber", "government_id": "g162", "date": pd.Timestamp("2020-06-01"),
+                         "member_id": ["m0", "m3"], "group_id": "g", "family": "pd", "together": False})
+    r = c.rebels_before_leaving(left, votes).set_index("member_id")
+    assert r.loc["m0", "against"] == 0.25 and r.loc["m0", "outlier"]
+    assert r.loc["m3", "against"] == 0 and not r.loc["m3", "outlier"]
+
+
+def test_rebels_before_leaving_skips_small_groups_and_few_votes():
+    left = pd.DataFrame({"house": "chamber", "government_id": "g162", "date": pd.Timestamp("2020-06-01"),
+                         "member_id": ["m0"], "group_id": "g", "family": "pd", "together": False})
+    assert c.rebels_before_leaving(left, group_votes({}, members=5)).empty
+    assert c.rebels_before_leaving(left, group_votes({}, n=10)).empty
+

@@ -8,5 +8,6 @@ altair>=5.4
 jupyterlab>=4.2
 matplotlib>=3.9
 duckdb>=1.1  # hemicycle in apps/cohesion.py
+scikit-learn>=1.5  # block B: parliament.twin.combined
 # tests
 pytest>=7.4

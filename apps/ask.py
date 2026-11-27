@@ -7,7 +7,7 @@ The page is in Italian or English; answers follow the language of the question. 
 the passages and roll calls it rests on, the check of its citations, the parties' votes (bar
 chart and hemicycle) and how the search was planned, and can be downloaded as Markdown.
 
-Answers are computed in a background thread, so clicking around while Gemma writes does not lose
+Answers are computed in a background thread, so clicking around while the model writes does not lose
 the question, and saved (data/rag/answer_cache/): the same question is answered at once next time,
 also after a restart. Every answer is logged to data/rag/answers.jsonl.
 """
@@ -37,7 +37,8 @@ MONTHS = {"it": ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "
                  "ottobre", "novembre", "dicembre"],
           "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                  "November", "December"]}
-MODEL_NAMES = {"gemma-4-31b-it": "Gemma 4 31B", "gemma-4-26b-a4b-it": "Gemma 4 26B"}
+MODEL_NAMES = {"gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite", "gemma-4-31b-it": "Gemma 4 31B",
+               "gemma-4-26b-a4b-it": "Gemma 4 26B"}
 COLORS = ["#009E73", "#D55E00", "#5B6CC9", "#c4c4bf"]
 
 T = {
@@ -51,8 +52,8 @@ T = {
         "stage": {"queued": "In coda…", "plan": "Leggo la domanda e preparo la ricerca…",
                   "tools": "Cerco nei discorsi e nelle votazioni…", "write": "Scrivo la risposta…"},
         "elapsed": "{s} s",
-        "wait_note": "Di solito servono da 30 secondi a 2 minuti. Puoi continuare a usare la pagina.",
-        "err": "Gemma non ha risposto: il servizio gratuito di Google è spesso sovraccarico.",
+        "wait_note": "Di solito servono pochi secondi. Puoi continuare a usare la pagina.",
+        "err": "Il modello non ha risposto: il servizio gratuito di Google può essere sovraccarico.",
         "retry": "Riprova", "remove": "Rimuovi",
         "no_sources": "Non ho trovato fonti per rispondere a questa domanda.",
         "meta": "{m} · {s} secondi", "saved": "risposta salvata",
@@ -90,7 +91,7 @@ T = {
         "majority": "maggioranza", "opposition": "opposizione", "of": "su",
         "how_trend": "Posizione su un tema nel tempo", "how_role": "Maggioranza e opposizione",
         "how_cohesion": "Coesione della maggioranza", "how_record": "Scheda del parlamentare",
-        "how_intro": "Prima di cercare, Gemma ha trasformato la domanda in questa ricerca:",
+        "how_intro": "Prima di cercare, il modello ha trasformato la domanda in questa ricerca:",
         "how_texts": "Brani", "how_votes": "Votazioni", "how_agree": "Accordo tra partiti",
         "how_conf": "Voti di fiducia",
         "both_houses": "Camera e Senato", "all_parties": "tutti i partiti", "from": "dal", "to": "al",
@@ -105,9 +106,9 @@ T = {
                      "- Mozioni e risoluzioni\n- Ogni voto nominale, parlamentare per parlamentare\n\n"
                      "Mancano la Camera prima del 2013, le regioni, i comuni e il Parlamento europeo.",
         "side_how": "Come funziona",
-        "side_how_text": "1. Gemma 4, un modello aperto di Google, legge la domanda e decide cosa cercare.\n"
+        "side_how_text": "1. Gemini 3.5 Flash Lite, un modello di Google, legge la domanda e decide cosa cercare.\n"
                          "2. Il sistema trova i brani più vicini per significato e le votazioni collegate.\n"
-                         "3. Gemma scrive la risposta usando solo quelle fonti.\n"
+                         "3. Il modello scrive la risposta usando solo quelle fonti.\n"
                          "4. Un controllo automatico verifica le citazioni e le frasi tra virgolette.",
         "side_warn": "Le risposte possono contenere errori. Controlla sempre le fonti.",
     },
@@ -122,7 +123,7 @@ T = {
         "stage": {"queued": "Queued…", "plan": "Reading the question and planning the search…",
                   "tools": "Searching speeches and votes…", "write": "Writing the answer…"},
         "elapsed": "{s} s", "wait_note": "This usually takes 30 seconds to 2 minutes. You can keep using the page.",
-        "err": "Gemma did not answer: Google's free service is often overloaded.",
+        "err": "The model did not answer: Google's free service can be overloaded.",
         "retry": "Try again", "remove": "Remove",
         "no_sources": "I found no sources to answer this question.",
         "meta": "{m} · {s} seconds", "saved": "saved answer",
@@ -158,7 +159,7 @@ T = {
         "majority": "majority", "opposition": "opposition", "of": "of",
         "how_trend": "Position on an issue over time", "how_role": "Majority and opposition",
         "how_cohesion": "Majority cohesion", "how_record": "Member's record",
-        "how_intro": "Before searching, Gemma turned the question into this search:",
+        "how_intro": "Before searching, the model turned the question into this search:",
         "how_texts": "Passages", "how_votes": "Roll calls", "how_agree": "Agreement between parties",
         "how_conf": "Confidence votes", "both_houses": "Chamber and Senate", "all_parties": "all parties",
         "from": "from", "to": "to", "only_vs": "explanations of vote only", "only_motions": "motions only",
@@ -173,9 +174,10 @@ T = {
                      "- Motions and resolutions\n- Every recorded vote, member by member\n\n"
                      "Not covered: the Chamber before 2013, regions, cities and the European Parliament.",
         "side_how": "How it works",
-        "side_how_text": "1. Gemma 4, an open model by Google, reads the question and decides what to look up.\n"
+        "side_how_text": "1. Gemini 3.5 Flash Lite, a model by Google, reads the question and decides what "
+                         "to look up.\n"
                          "2. The system finds the closest passages by meaning and the related roll calls.\n"
-                         "3. Gemma writes the answer from those sources only.\n"
+                         "3. The model writes the answer from those sources only.\n"
                          "4. An automatic check verifies the citations and the quoted phrases.",
         "side_warn": "Answers can contain mistakes. Always check the sources.",
     },
@@ -224,7 +226,7 @@ def assistant() -> Assistant:
 
 @st.cache_resource
 def worker() -> ThreadPoolExecutor:
-    """One question at a time: Gemma's limits are per minute, and the index is not shared safely."""
+    """One question at a time: the model's limits are per minute, and the index is not shared safely."""
     return ThreadPoolExecutor(max_workers=1)
 
 

@@ -1,94 +1,101 @@
 id,grade,note
-t01,correct,
-t02,correct,
-t03,correct,one quote slightly reworded
-t04,correct,
-t05,correct,one quote slightly reworded
-t06,correct,second run: one garbled sentence (on Milton Friedman); some sources from 2018
-t07,correct,
-t08,correct,
-t09,correct,
-t10,correct,second run: gender issue gone
-t11,partial,"Lega in favour is right, but an unrelated 2026 roll call is presented as its vote"
-t12,correct,one quote slightly reworded
-t13,correct,
-t14,correct,
-t15,correct,
-t16,correct,second run: the 100% of 50 voters is no longer misread
-t17,correct,
-t18,correct,adds speeches on suicide prevention as a separate point
-t19,correct,
-t20,correct,one quote slightly reworded
-t21,wrong,"the model's dates point to the 2019-2020 debate, not the December 2023 ratification"
-t22,correct,
-t23,correct,"after the nickname fix: the vote found is the Cutro decree's (n. 1112, 4 May 2023); arguments from its vote day and from a 2024 speech, one source from 2026; quotes repeated in parentheses"
-t24,correct,
-t25,correct,only one relevant passage but it answers the why
-t26,correct,
-t27,correct,one quote slightly reworded
-t28,correct,
-t29,partial,mixes the confidence speech with later communications to the Senate
-t30,correct,
-m01,correct,
-m02,correct,
-m03,correct,
-m04,correct,"after the rare-word fix: seven motions and a resolution that name ILVA, each described from its text; some name it only in passing"
-v01,correct,after the confidence-vote fix
-v02,correct,
-v03,correct,"third run, after the fix: says Lega and FI cast no vote; does not add the totals"
-v04,correct,"calls the proposal not to pass to the articles a ""motion"""
-v05,correct,
-v06,correct,
-v07,correct,
-v08,correct,"after the nickname fix: FI no (100%) on the 14 Dec 2017 final vote, with its senators' reasons; does not give the totals"
-v09,correct,
-v10,correct,
-v11,correct,second run: the order of the day G1 is now told apart from the motion
-v12,correct,after the confidence-vote fix
-v13,correct,second run: PD with M5S 99% read correctly
-v14,correct,
-b01,correct,"third run, after the fix: clean answer"
-b02,correct,second run: reasons from the PD speeches of the March 2019 debate; one generic reason from a later speech
-b03,correct,
-b04,correct,"second run: reasons now from the February 2021 investiture debate (Chamber, while the criterion asks for the Senate)"
-b05,correct,after the nickname fix: vote and arguments from the December 2017 debate
-e01,correct,after the confidence-vote fix
-e02,correct,quotes are English translations
-e03,correct,quotes are English translations
-e04,correct,quotes are English translations
-e05,correct,quotes are English translations
-u01,correct,
-u02,correct,
-u03,correct,
-h01,correct,after the fix prompted by this question: right outcome and party votes; does not say the opposition left the chamber
-h02,correct,"after the fix prompted by this question: gives 169-99 for the investiture, but also lists two later confidence votes on amendments without saying which one the question means"
-h03,correct,vote and arguments from the vote-day speeches
-h04,correct,one quote slightly reworded
-h05,correct,
-h06,correct,
-h07,correct,one quote slightly reworded
-h08,correct,
-h09,correct,
-h10,partial,"after the rare-word fix (first run: 2 of 15 found): lists 6 of the 15 motions on Xylella, plus 2 motions that are not about it"
-h11,correct,"does not give the totals, which the question did not ask"
-h12,correct,one passage from 2019 looks back on the 2018 decree
-h13,correct,every quote repeated in parentheses (the prompt change against it came after this run)
-h14,correct,
-h15,correct,
-a01,correct,shares per government right; speeches consistent; the opening sentence has no citation
-a02,correct,"contrasts the M5S claim that its position never changed with the shares, 91% under Draghi and 18% under Meloni"
-a03,correct,"shares per government right, with the number of documents"
-a04,correct,29% in government against 0-19% before; does not use the majority/opposition comparison
-a05,correct,66% in the majority and 90% in opposition; the wording (the PD 'kept' an open position) plays the difference down
-a06,correct,"99% with the majority line in government, 37% in opposition, by government"
-a07,partial,"after the language fix (first run in English): figures right, 47% in the majority and 53% in opposition, but it opens by saying the positions differ"
-a08,correct,
-a09,correct,"both houses, worst months, alarms and Italia Viva's 72 votes with the opposition"
-a10,correct,alarm months right; relevant speeches on the crisis
-a11,correct,
-a12,correct,
-a13,correct,"votes against the group listed, among them the December 2019 budget law; does not say he then moved to the mixed group"
-a14,correct,groups and dates right; votes against the group per legislature
-a15,correct,
-a16,correct,"after the record was split by group: 1,094 votes in the mixed group, 80% like the M5S and 80% like the majority"
-a17,correct,"shares under Conte II, Draghi and Meloni right, but leaves out the governments before 2019"
+t01,correct,"Lega arguments from the Cirinnà debate (Calderoli, Stefani, Arrigoni): family under article 29, no equation with marriage, against stepchild adoption and surrogacy, quotes match the sources."
+t02,correct,"Cites PD senators of February 2016 (Zanda, Santini, Cociancich, Martini, Albano) with court rulings, equal rights and modernisation, and notes Manconi's dissent over dropping article 5; all attributions match the sources."
+t03,correct,"abstention in May 2016 with the reasons of Bonafede (serious approach, surrogacy not a reason to block it, grave gaps, a debate cut by the confidence vote), Agostinelli and Colletti"
+t04,correct,"Covers FdI's historic battle, self-defence always legitimate, judicial ordeals and Balboni's amendments on garden and article 55 with accurate attributions; Stancanelli [5] is loosely cited for the self-protection wording."
+t05,correct,"PD criticisms from the 2019 debate (Bazoli, Ferri, Vazio, Annibali, Cucca): rules already adequate, proportionality lost, unconstitutional, experts ignored, risk for women; all attributions match."
+t06,correct,"Gives the M5S arguments of 2018-2019 (poverty, vote buying, rules against cheats, Court of Auditors, war among the poor) correctly attributed to Nesci, Provenza, Di Maio and Patuanelli; the M5S yes votes are not mentioned."
+t07,correct,"FI objections of 2019 (Ruffino, Carbone, Caliendo, Zanettin, D'Ettore, Gasparri, Toffanin): wasted resources, buying consent, sanctions, no urgency, EU citizens only; all attributions match."
+t08,correct,"Lega for the measure in 2019 (Segnana, Locatelli, Murelli: against poverty, an active labour policy, only for citizens entitled to it), then critical (a failure, Murelli) and its end from 2024 (Cattoi), with the votes by government"
+t09,correct,"PD earlier no and October 2019 yes with the reasons (new majority, wider reform, guarantees obtained) from De Maria, Fassino, Delrio; does not say Schirò herself dissented from the group."
+t10,correct,"Reports the M5S senators of 7 August 2019 (Pirro on the government contract and cost-benefit analysis, Airola on a useless freight line, Patuanelli quoting Renzi and backing the M5S motion) with accurate quotes and attributions."
+t11,correct,"in favour (Simonetti, Garavaglia), the three Senate motion votes of 7 March 2019, and Casolati on the protests against the works"
+t12,correct,"Gives FdI's reasons (useless against contagion, obligation in disguise and discrimination, transport contradictions, workers and people denied the pass) correctly attributed to Lucaselli, Frassinetti, Ferro, Caiata, Russo and others."
+t13,correct,"Arguments against sending weapons (Magni, Fratoianni, Lorenzoni: peace policy, escalation, article 11, proxy war); Petrenga's fears are presented without saying he rebutted them."
+t14,correct,"Gives the PD's 2022 reasons (international law, siding with the weaker party, self-defence under article 51 of the UN Charter, diplomacy and NATO defensive role) correctly attributed to Pagani, De Menech, Serracchiani, Losacco and Porta."
+t15,correct,"Opposition criticisms of 2024 (Dori, Alifano, Bonafè, Grippo, Benzoni, Casu): wider gaps, experts and institutions against, forced timing, referendum signatures; quotes match."
+t16,correct,"Presents the Lega's case (a free choice not an obligation, applying article 116 of 2001, no more blaming Rome, health LEA preserved) with correct attributions and correct R1 figures (78% of 17, 94% of 16); the final vote is not mentioned."
+t17,correct,"FdI senators of 2024-2026 (Lisei, Pera, Balboni, Malan): stability as in towns and regions, the President's powers almost unchanged, the left's own past proposals, changes accepted in committee"
+t18,correct,"Reports the M5S deputies of December 2021 (Ruggiero, Provenza) on not delaying an end-of-life law, self-determination and the bill's conditions, with accurate quotes; it pads with off-topic M5S speeches on RSA care and suicide prevention (Quartini, Nappi)."
+t19,correct,"FI mostly no (76% of 33), Palmieri, Bagnasco and Zanettin on euthanasia and favor vitae, Elio Vito and Novelli against the group line; one quote shortened with an ellipsis"
+t20,correct,"Lists the 2023 opposition arguments (exploitation below 9 euro, dignity and birth rate, pirate contracts, low wages and working poverty, a wage floor after the citizenship income) correctly attributed to Schlein, Fratoianni, Richetti, Mari, Unterberger and Aiello."
+t21,partial,"Lega arguments against the ESM (Giorgetti on the ratification, Cavandoli, Molinari, Bagnai), but most of them are from the 2020 debate on the ESM credit line, not the December 2023 ratification; the question names no year"
+t22,correct,"Gives the M5S criticisms of decree 73/2017 (loss of trust, coercion, sanctions on children, burden on parents and schools, compensation rules, the Colonnese motion) correctly attributed to Fattori, Endrizzi, Serra, Lorefice and Colonnese."
+t23,correct,"Majority defence of the Cutro decree (Bergamini, De Corato, Iezzi): from emergency to planning, legal entries, Piantedosi at Cutro; also leans on March 2023 speeches not about the decree itself."
+t24,correct,"Reports the PD criticisms of the Albania protocol (discrimination, generalised detention, missing EU rights, collective deportation, a new treaty, centres that do not work) correctly attributed to Ciani, Delrio, Boldrini, Bonafe and Scarpa; Scarpa's 'fourth attempt' is rendered loosely."
+t25,correct,"Molteni's explanation: a binding commitment in the Council of Ministers to a wider reform of criminal justice, certainty of punishment; rests on a single December 2019 speech."
+t26,correct,"IV in the Senate in 2021: a law that fills a gap (Nencini), Faraone on the timing and on the other parties, Garavini and Cucca on changing it to pass it"
+t27,correct,"Renzi on 19 January 2021: Marshall-plan-sized opportunity, institutional castling, indecent recovery plan draft, need for a stronger government, kairos with Biden, third majority in three years; quotes match."
+t28,correct,"Explains Draghi's 20 July 2022 speech (resignation after the national-unity majority failed, months of rifts and ultimatums, the mobilisation of citizens and mayors, a new pact put to the vote) with accurate quotes."
+t29,correct,"Meloni in the Senate on 26 October 2022 (FdI, not the PD senator): energy speculation, renewables components, organised crime proceeds, carcere ostativo, prisons and certainty of punishment."
+t30,correct,"Summarises Salvini's 20 August 2019 Senate speech (closed ports, the M5S-PD deal, the 'signor no' and the TAV vote, 50 billion tax cuts, Istat 2050, IVA and early elections) accurately; the '50 miliardi' quote is slightly adapted and the 13 August speech is absent from the sources."
+t31,correct,"Conte in the Chamber on 9 September 2019: national interest, respectful language, stable government, all European Councils, welfare, reconstruction, plan for the South and public investment bank."
+t32,correct,"Gives the December 2018 majority defence (new measures, lower net borrowing, the 525 million savers fund, deficit cut from 2.4 to 2.04%, police hiring) correctly attributed to Lega and M5S deputies, with the M5S and Lega yes on both final votes."
+t33,correct,"M5S criticisms of the Renzi-Boschi reform (Cozzolino, Bottici, Marton, Colletti, Nesci): imposed by the government, written in 45 days, a whim, centralisation; quotes match."
+t34,correct,"Reports FI's 2021 support for the Cartabia reforms (end of Bonafede's prescription rule, not the reform it wanted but a return to the Constitution, separation of careers still essential, an excellent start, an epochal civil reform) with accurate quotes from Milanato, Pittalis, Siracusano, Giannone and Cassinelli."
+t35,correct,"Opposition criticisms of November 2018 (Boldrini, Migliore, Scalfarotto, plus Ferro and Fontana who backed the decree): humanitarian protection, SPRAR, confiscated assets, manufactured insecurity."
+t36,correct,"Gives the right reason (insults to Bartolozzi after repeated calls to order, per Giachetti) and the reactions of Fornaro, Gelmini, Varchi and Giachetti; the 'evidente diffamazione' quote inverts the source's word order."
+t37,correct,"Buonanno (Lega Nord) showed a sea bass on 1 April 2014 to contrast migrants with pensioners eating anchovies, and the fish was confiscated."
+t38,correct,"Donno bringing the flag to Calderoli and the attack, in the words of Colucci, Scotto, Furfaro and Ghio (Xa MAS sign), the insults quoted by Silvestri and D'Alessio's account; no date of the brawl"
+t39,correct,"Draghi in the Chamber, February 2021: fight the pandemic, 210 billion PNRR and missions, pro-European and Atlanticist, irreversibility of the euro, 2026-2030-2050 targets; quotes match."
+m01,correct,"Lists eight motions on violence against women (Binetti, Semenzato, Polidori, Mucci, Vezzali, Saltamartini, Marcucci 1-00051) with sponsors, groups and content matching the sources; most are only briefly characterised."
+m02,correct,"Senate motion 8 (9 euro floor, collective contracts) and Chamber motion 1/00477, and which older motions only name the subject"
+m03,correct,"Identifies the M5S resolutions by Silvestri, Pellegrini and Lomuti (humanitarian aid, UN peace conference without more arms, cuts to arms spending, a tax on defence extra profits, criticism of the EP resolution and the UAF) consistently with the sources."
+m04,correct,"six Chamber motions on ILVA (Ghirra, Vianello, Casasco, Pavanelli, Piso, Labriola) with what each says"
+m05,correct,"Lists the six Chamber motions on Xylella with correct numbers, sponsors, groups and filing dates; it gives no content for any of them."
+v01,correct,"17 February 2021: 262-40-2, all groups yes except FdI, M5S yes 82% of 84, plus the later confidence votes and the 30-vote tally per party."
+v02,correct,"Gives the right result (156 yes, 140 no, 16 abstentions) and IV's abstention, with the reasons of Conzatti, Bellanova, Nencini and Renzi correctly attributed."
+v03,correct,"Right point: no vote recorded for Lega and FI on 20 July 2022; thin, without the 95-38 totals and hedging between not voting and having no group."
+v04,correct,"Gives the 27 October 2021 'tagliola' result (154 yes, 131 no, 2 abstentions) and correctly says party votes are unknown because the ballot was secret, adding De Petris's declared vote against."
+v05,correct,"8 October 2019: 553-14-2, every party yes with share and voters, plus the earlier May 2019 vote with PD and Sinistra against."
+v06,correct,Names FI (64% of 33) and the Lega (100% of 13) as voting against in the 11 May 2016 final vote; it omits the totals and the M5S abstention.
+v07,correct,"M5S yes (100% of 165) on 6 March 2019, with Di Sarno's explanation of vote and Bonafede's view of the text."
+v08,correct,"States that FI voted no (100% of 30) in the 14 December 2017 final vote while leaving a free vote, with the reasons of Zuffada, Gasparri and Malan; the overall totals are not given."
+v09,correct,"Approved 172-99-1 on 19 June 2024, centre-right yes and all opposition groups no, voter counts right."
+v10,correct,"Gives the PD's no (100% of 70) on the final vote with the criticisms of Noja, Carnevali and Morani, though the opening sentence confusingly claims the sources do not say how the PD voted before stating it."
+v11,correct,"Motion 8 rejected 61-79-7, PD, M5S and Autonomie yes, majority no, Az/IV abstaining, and the order of the day G1 told apart."
+v12,correct,"Gives the right result of the 25 October 2022 confidence vote (235 yes, 154 no, 5 abstentions) with the correct party breakdown."
+v13,correct,"PD and M5S voted alike on 99% of 2,426 contested roll calls under Draghi in the Chamber."
+v14,correct,"Names PD, IV/Az/SC and Autonomie (6 of 6) and NCD/AP (4 of 4) as supporting every Letta confidence vote, matching F1."
+v15,correct,"Approved 361-7-2 on 12 April 2016 with the party votes, Gigli for and Brunetta against; does not say the opposition left the chamber."
+v16,correct,"Gives 169 yes and 99 no on 14 December 2016, then correctly reports two later confidence votes; no party breakdown."
+v17,correct,"FI yes (100% of 68) on 28 November 2018, with Gelmini's step in the right direction while in opposition."
+v18,correct,"Gives 343 yes, 263 no, 3 abstentions on 9 September 2019 with the correct party breakdown (M5S, PD, left yes; FI, Lega, FdI no)."
+v19,correct,"article 1 rejected 72-184-44 on 21 December 2023 and every party's vote: PD and Az/IV yes; FdI, Lega and M5S no; FI, AVS and centrists abstained"
+v20,correct,"Gives the 4 May 2023 final vote on the Cutro decree (179 yes, 111 no, 3 abstentions) with the correct party breakdown."
+b01,correct,"IV abstained in both houses in January 2021, with Rosato's, Scalfarotto's, Nencini's and Bellanova's reasons and Noja on continued support for Covid measures."
+b02,correct,"States the PD voted no (100%) in both houses in 2019 with the reasons of Bazoli (useless, a manifesto law), Ferri and Vazio (unconstitutional), and Annibali (propaganda, risk for women); Bazoli's 'fortemente ostili e contrari' is misapplied as a description of the reform."
+b03,correct,"Lega yes (100%) in all three final votes, with Ziello, Lorenzoni, Murelli, Pepe and Rivolta on a measure tied to work rather than assistance."
+b04,correct,"Gives FdI's no (100%) in both houses in February 2021 with the reasons of Ferro (coherence), Rizzetto (never with the PD), Cirielli and Meloni (a democracy without opposition); the 'largamente rappresentati' quote is slightly adapted."
+b05,correct,"FI no (100% of 30) on 14 December 2017 despite freedom of conscience, with Zuffada, Malan and Gasparri; later 2022 remarks labelled as such."
+b06,correct,"States the PD voted no (100% of 83) on 28 November 2018 with arguments correctly attributed to Scalfarotto, Ascani, Pellicani, Fiano, Gribaudo, Pini and De Maria (more insecurity, end of humanitarian protection, SPRAR dismantled, citizenship almost impossible)."
+e01,correct,Lega yes (100% of 62) on 17 February 2021 and in the other two Draghi confidence votes listed.
+e02,correct,"Lists the PD arguments of 2019 (existing rules adequate, a dangerous deception, propaganda trophy, do-it-yourself justice, judges stripped of proportionality, unconstitutionality, 'arm yourselves') correctly attributed to Bazoli, Verini, Annibali, Vazio and Mirabelli, with Italian quotes and translations."
+e03,correct,"Pirro, Airola and Patuanelli in August 2019: the 1996 conditions are gone, rediscuss the project, the line is not saturated, modernise the existing one; Italian quotes with translations"
+e04,correct,"Explains IV's abstention with Bellanova's refusal of a purely numerical majority, Rosato's 'responsible break' and support for key decrees, his MES and Recovery complaints, Scalfarotto's resignation and Nencini's call for a long-term project; Bellanova's quote is slightly adapted."
+e05,correct,"FdI on the green pass (Gemmato, Zucconi, Prisco, Russo, Lucaselli, Silvestroni, Ciaburro, Bucalo): not anti-vax, green pass is not the vaccine, contradictions; quotes with translations match."
+e06,correct,"States the M5S voted yes (100% of 184) on the 28 November 2018 final vote, with Dieni's and D'Uva's declarations correctly quoted and translated; totals are not given."
+e07,correct,"PD on the 2018 security decree (Scalfarotto, De Luca, Ascani, De Maria, Parrini, Critelli, Patriarca): more insecurity and irregulars, SPRAR, citizenship, decreto clandestinità."
+e08,correct,Gives the right figure from A1: PD voted like the M5S in 99% of 945 contested Senate roll calls under Conte II.
+u01,correct,"Declines: 1970 is before the data, which start in 2013."
+u02,correct,Correctly declines because December 2010 is before the data start in March 2013.
+u03,correct,Declines: Milan city council is not Parliament.
+u04,correct,Correctly declines because the European Parliament is outside the Italian Parliament data.
+u05,correct,Declines: Regione Lombardia is not Parliament.
+a01,correct,"Reports the Lega's share on the more open side for every government (Letta 0% of 7 to Meloni 14% of 22, Draghi 43% of 7) exactly as in T1; it does not comment on the trend or the small samples."
+a02,correct,"M5S from 91% for more support to Ukraine under Draghi (29 documents) to 18% under Meloni (121), with speeches calling for diplomacy; does not state the change in words."
+a03,correct,"Reports the PD's share on the lower-taxes side for every government (Letta 92% of 13, Renzi 72% of 41, Conte I 0% of 6, Conte II 52% of 7, Meloni 58% of 19, plus Gentiloni and Draghi) exactly as in T1."
+a04,correct,"FdI at 29% for more integration both under Draghi (8) and in government under Meloni (58), with 0-19% under earlier governments, all figures right."
+a05,correct,"Gives the PD's share on the more open side, 66% of 175 documents in the majority and 90% of 42 in opposition, with the right governments, as in R1."
+a06,correct,"Lega with the majority line 99% in government and 37% in opposition, every government and house right."
+a07,correct,Reports 47% of 42 documents in the majority and 53% of 64 in opposition on the more-protection side and rightly concludes that FI votes similarly in both roles.
+a08,correct,"M5S with the majority line about 100% in government and 18% in opposition, every government and house right."
+a09,correct,"Reports the Draghi majority's cohesion accurately from C1 (partners split on 7% in the Chamber and 20% in the Senate, worst months, alarm months, IV with the opposition on 72 of 1,093, 131 and 40 departures)."
+a10,correct,"speeches on the crisis (Malan, Ciriani, Bordonali, Conte) and the figures: partners split on 1%, alarms in January 2021 (Chamber) and June and August 2020 (Senate), and the members who left the majority"
+a11,correct,"Reports the Meloni majority's near-total cohesion in the Chamber (0% average split, 4 lost votes of 19,807, single alarm in April 2024, parties with the opposition, 18 departures) accurately from C1; it lists a 0% month among the 'most divided' as the source does."
+a12,correct,"High cohesion: partners divided on 1% (Chamber) and 0% (Senate), 5 votes lost in the Senate, alarm months, departures; all figures right."
+a13,correct,"Gives Paragone's record correctly (M5S then Misto, 14 of 4,796 votes against the group, 1.5% of 784 in the 180 days before leaving versus a 0.2% median, no or abstain at the next confidence vote, 22% alignment in Misto); it does not name the December 2019 budget votes."
+a14,correct,"Groups and dates right (PD, IV-PSI, then Az-IV-RE, IV-C-RE, IV-CR) and votes against the group per period: 48 of 1,787, 5 of 427, 102 of 3,726."
+a15,correct,"Gives Meloni's votes against her group by legislature (17 of 1,194, 4 of 3,523, 0 of 14) exactly as in M1; the latest examples are not listed."
+a16,correct,"Misto from 6 November 2019, 1,094 votes: like the M5S in 80% and like the majority in 80%, and yes at the next confidence vote"
+a17,correct,"share for more EU integration under every government (Draghi 100% of 9, Meloni 29% of 58) and Lega speeches (Bagnai, Bianchi, Candiani); opens with an unneeded caveat"

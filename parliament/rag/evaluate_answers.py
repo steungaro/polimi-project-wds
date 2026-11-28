@@ -1,7 +1,7 @@
-"""Run the whole question-answering system (Gemma) on the evaluation questions and keep every answer.
+"""Run the whole question-answering system on the evaluation questions and keep every answer.
 
-Usage (needs GEMINI_API_KEY in .env; about two LLM calls per question, so with Gemma's free tier
-the 93 questions take three or four hours):
+Usage (needs GEMINI_API_KEY in .env; two LLM calls per question: with Gemini 3.5 Flash Lite the 100
+questions take about five minutes in two processes, with Gemma 4 31B a night):
     python -m parliament.rag.evaluate_answers            # all questions, skipping those already done
     python -m parliament.rag.evaluate_answers --set holdout
     python -m parliament.rag.evaluate_answers --ids b01 v04
@@ -10,8 +10,8 @@ the 93 questions take three or four hours):
     python -m parliament.rag.evaluate_answers --ids t05 v03 --out /tmp/trial --no-page   # a trial
 
 reference/rag_questions.csv holds every question, with its set: "test" (61, written while the
-system was built), "holdout" (15, written after it, not seen before their run), "analysis" (17,
-for the analyses of votes over time). For each it writes data/rag/eval/answers/<id>.json: the
+system was built), "holdout" (22, written after it), "analysis" (17, for the analyses of votes
+over time). For each it writes data/rag/eval/answers/<id>.json: the
 plan, the answer, the passages and roll calls used, the citation check and these measures:
 - passages: how many of the passages given to the model meet the question's criteria (house,
   dates, families, speaker, source, pattern: see parliament.rag.evaluate), and whether any does;
@@ -269,7 +269,7 @@ def main() -> None:
             while ans.error and (NETWORK.search(ans.error) or (OVERLOADED.search(ans.error) and tries < 3)):
                 if NETWORK.search(ans.error):  # lost the connection meanwhile: once it is back, again
                     wait_online()
-                else:  # Gemma overloaded on every try: wait two minutes, then ask again (three times at most)
+                else:  # model overloaded on every try: wait two minutes, then ask again (three times at most)
                     log.warning("%s: model overloaded, asking again in 2 minutes", q["id"])
                     time.sleep(120)
                     tries += 1

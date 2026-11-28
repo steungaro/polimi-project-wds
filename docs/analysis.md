@@ -548,7 +548,12 @@ government vote together. It writes to `data/analysis/`:
 - `majority_support.parquet`: how each party family voted on each confidence vote, on all its members.
 - `majority_rollcalls.parquet`: per roll call, the majority line, whether the partners split, the votes
   against the own party, whether the majority lost, the margin.
-- `majority_monthly.parquet`: per house, government and month, the five signals and their scores.
+- `majority_monthly.parquet`: per house, government and month, the six signals and their scores.
+- `majority_departures.parquet`: one row per member who left a majority family, and their vote at the next
+  confidence vote.
+- `majority_rebels.parquet`: per member who left, the votes against their own group in the six months before,
+  compared with the members who stayed.
+- `majority_seats.parquet`: seats of the majority and yes votes at each confidence vote.
 - `majority_pressure.parquet`: per government and month, the signals in alarm in the two houses.
 - `majority_drift.parquet`: per majority family and month, how often it sided with the opposition.
 - `majority_robustness.parquet`: the results under other choices of the rules.
@@ -571,7 +576,7 @@ withdrawals, 23 of them by families that support the same government again later
 This differs from `confidence_support.supports` (used in section 5), which counts only the members
 who voted.
 
-### Five signals
+### Six signals
 
 Per house, government and month; higher means a weaker majority. The line of the majority is the
 position of most of its voting members. Roll calls are those of section 1 (no secret ballots, no quorum
@@ -585,8 +590,13 @@ government, a minister or the President of the Council (1,434 of 2,370).
 | Defeats | share of roll calls lost: line yes and rejected, or line no and approved | all |
 | Thin margin | 1 - median of (votes with the line - votes against) / votes cast (the app shows the margin itself) | government bills on which a family outside the majority took another position |
 | Confidence defections | members of the families that supported the government at the vote before who voted no or abstained, plus all who did not vote yes in a family that withdrew | confidence votes |
+| Departures | members who left the majority families for another family or the Mixed group, as a share of the seats of the majority at the latest confidence vote | none (group memberships) |
 
 - An abstaining majority is not defeated: it lets the text pass.
+- Departures leave out the groups dissolved as a whole (all their members move on the same day, e.g. Coraggio
+  Italia in June 2022) and the members who leave Parliament. At least 5 members of a group on the same day leave
+  together. A split may keep supporting the government (NCD in November 2013): the signal counts who leaves
+  a party, not who leaves the majority.
 - Absences in a family that still supports the government are not defections.
 - A month with fewer than 10 roll calls for a signal has no value for it (19 of 161 Chamber months and
   41 of 160 Senate months for the partners' split).
@@ -604,17 +614,24 @@ took different positions, how often a family sided with the opposition.
 
 | Government | How it ended (`reference/government_ends.csv`) | Months with an alarm | Alarms |
 |---|---|---|---|
-| Letta | decision of the PD leadership | 4 of 8 | rebels (Sep 2013), Forza Italia leaving the majority (Nov Senate, Dec Chamber), partners split (Feb 2014) |
-| Renzi | referendum | 3 of 32 | rebels (Jul 2014, Dec 2015), 2 votes lost of 82 (Sep 2015); none in the last year |
-| Gentiloni | end of the legislature | 3 of 10 | partners split (Apr and Jun 2017), rebels (Apr), confidence defections (May) |
+| Letta | decision of the PD leadership | 4 of 8 | rebels (Sep 2013), departures of NCD from Forza Italia and Forza Italia leaving the majority (Nov), Chamber defections (Dec), partners split (Feb 2014) |
+| Renzi | referendum | 4 of 32 | rebels (Jul 2014, Dec 2015), 8 departures in the Senate (Dec 2014), 2 votes lost of 82 (Sep 2015); none in the last year |
+| Gentiloni | end of the legislature | 3 of 11 | partners split (Apr and Jun 2017), rebels (Apr), confidence defections (May) |
 | Conte I | the Lega withdrew | 1 of 12 | 5 votes lost of 214 in August 2019, on the TAV motions, the day before the Lega ended the majority |
 | Conte II | Italia Viva withdrew | 4 of 14 | 5 votes lost in the Senate (Jun-Aug 2020), confidence defections (Jan 2021) |
-| Draghi | M5S, Lega and Forza Italia withdrew | 6 of 15 | rebels (May 2021), partners split (Jul 2021, Apr 2022), one vote lost (Oct and Dec 2021), confidence defections (Jul 2022) |
+| Draghi | M5S, Lega and Forza Italia withdrew | 7 of 15 | rebels (May 2021), partners split (Jul 2021, Apr 2022), one vote lost (Oct and Dec 2021), departures from the M5S (Jun 2022), confidence defections (Jul 2022) |
 | Meloni | in office | 1 of 47 | rebels (Apr 2024) |
 
 - **Draghi, April 2022**: the partners split on 119 of 266 Chamber votes on government bills, all on the
   reform of the judiciary (C. 2681); Italia Viva voted against the line of the majority on 116. It is also
   the largest drift before a withdrawal: 26% of the divided votes, three months before the crisis.
+- **Departures**: the largest exit before a withdrawal is that of Di Maio from the M5S, 50 of 155 deputies on 21 June
+  2022, a month before the end of the Draghi government. NCD left Forza Italia (29 of 96 deputies) three months before
+  the end of Letta. The exits that created Italia Viva (September 2019) and Articolo 1-MDP (February 2017) came 16 and
+  13 months before the end of Conte II and Gentiloni, in the first months of those governments, which have no score.
+  Conte I has no exit at all (9 single departures).
+- **Seats**: without Italia Viva the families supporting Conte II hold 47% of the Chamber and 43% of the Senate (54% and
+  52% at the start). With the Mixed group the yes were 51% and 49%.
 - **Conte I and Conte II**: no drift. Lega and M5S took the same position on government bills until the end.
 - **Conte II**: none of the five votes lost in 2020 is on a government bill.
 - **Letta, Renzi, Gentiloni**: the votes do not explain how they ended, which was decided elsewhere.
@@ -624,29 +641,79 @@ months (months after the resignation left out):
 
 | Rules | A partner withdrew (Conte I, Conte II, Draghi) | Decision of the largest party (Letta) | Referendum (Renzi) | Elections (Gentiloni) | Other months |
 |---|---|---|---|---|---|
-| main | 9/36 (25%) | 4/8 | 0/12 | 3/9 | 6/73 (8%) |
-| support: half of the members | 10/36 (28%) | 3/8 | 0/12 | 2/9 | 9/73 (12%) |
-| support: a third of the members | 9/36 (25%) | 3/8 | 0/12 | 3/9 | 6/73 (8%) |
-| support: a tenth of the members | 9/36 (25%) | 4/8 | 1/12 | 3/9 | 6/73 (8%) |
-| defeats on government bills only | 5/36 (14%) | 4/8 | 1/12 | 3/9 | 5/73 (7%) |
-| scale from the past only | 10/36 (28%) | 8/8 | 1/12 | 3/9 | 11/73 (15%) |
+| main | 10/36 (28%) | 4/8 (50%) | 0/12 (0%) | 3/10 (30%) | 7/73 (10%) |
+| only the signals from the votes | 9/36 (25%) | 4/8 (50%) | 0/12 (0%) | 3/9 (33%) | 6/73 (8%) |
+| support: half of the members | 11/36 (31%) | 3/8 (38%) | 0/12 (0%) | 2/10 (20%) | 10/73 (14%) |
+| support: a third | 10/36 (28%) | 3/8 (38%) | 0/12 (0%) | 3/10 (30%) | 7/73 (10%) |
+| support: a tenth | 10/36 (28%) | 4/8 (50%) | 1/12 (8%) | 3/10 (30%) | 6/73 (8%) |
+| defeats on government bills only | 6/36 (17%) | 4/8 (50%) | 1/12 (8%) | 3/10 (30%) | 6/73 (8%) |
+| scale from the past only | 11/36 (31%) | 8/8 (100%) | 1/12 (8%) | 3/10 (30%) | 11/73 (15%) |
+
+### Leaving the majority
+
+540 members left a party of the majority between 2013 and today, 261 of them in groups (at least 5 members
+of the same group on the same day). We asked two more questions about them.
+
+**Where did they go?** A group that leaves forms a new group or moves to the Mixed group, so its name does
+not say whether it joined the opposition. We look instead at how its members voted at the next confidence
+vote of the same government: yes, no or abstain, or did not vote.
+
+| | yes | no or abstain | did not vote | no later confidence vote |
+|---|---|---|---|---|
+| left in a group (261) | 198 | 26 | 37 | 0 |
+| left alone or in a small group (279) | 109 | 51 | 69 | 50 |
+
+Most splits stay in the majority: NCD with Letta (November 2013), MDP with Gentiloni (February 2017),
+Italia Viva with Conte II (September 2019), Coraggio Italia and Di Maio's group with Draghi (2021 and June
+2022). The only group that went straight to the opposition is the M5S members expelled in February 2021
+for voting against the Draghi government. Italia Viva and MDP left the majority later, as new parties: the
+split and the withdrawal are two different moments, months apart.
+
+This is not used in the score of the departures: counting only the members who did not vote yes would
+need votes taken after the month, it is already in the confidence defections when they vote no, and it
+gives more alarms in the other months (14% against 10%). The app reports it next to each alarm on the
+departures instead.
+
+**Were they rebels before leaving?** The line of a group on a vote is the choice of most of its members who
+voted. For each member who left, we take the 180 days before and compute the share of their votes against
+that line, and do the same for the members of the group who stayed (at least 30 votes each, at least 10
+members who stayed). A leaver is an outlier when this share is above the 90th percentile of those who
+stayed. If leavers voted like everybody else, about 10% of them would be outliers.
+
+| | compared | outliers |
+|---|---|---|
+| left alone or in a small group | 233 | 64 (27%) |
+| left in a group | 245 | 45 (18%) |
+
+Members who leave alone often were already voting against their group: 27%, almost three times what we
+would expect, with a median of 0.8% of their votes against the group, against 0.4% for those who stayed.
+Large splits mostly were not: 4% of the deputies and none of the senators who left Forza Italia for NCD in
+2013, 7% of the deputies who left the M5S with Di Maio in 2022. Those splits were decided by the leaders and
+the votes do not announce them. The groups with many outliers are the M5S members expelled in 2021 (who
+had voted against the Draghi government before being expelled), and MDP (50%) and Italia Viva (31%) in
+the Senate.
 
 ### Limits
 
 - **It describes, it does not predict.** Three governments fell because a partner withdrew. The scale
   of the scores uses all the months, so a score was not available at the time: with a scale from the past
-  only, the other months have alarms twice as often.
+  only, the other months have alarms more often (15% against 10%).
 - **The rules were settled on these same data.** These were changed after seeing the first results:
   counting the signals in alarm instead of averaging their scores, not counting an abstaining majority as
   defeated, the definition of support, leaving out scattered absences from the defections, the margin only
   on opposed votes. Some of these changes were prompted by crises that did not show up (Conte II, Draghi),
   so the table above cannot confirm them.
+- **Adding signals adds alarms**, true and false: the departures were added after the others, and the table above gives
+  the results with and without them. Also looked at and not used: absences of majority members, number of confidence
+  votes, quorum checks, motions of no confidence (small or similar changes before all the endings, or too few),
+  mentions of a government crisis in the speeches (few).
 - **Some alarms rest on few votes**: a single vote lost in a month is enough for several of them.
-- **Majority absences on ordinary votes** are not used: they were high and variable in all the periods
-  looked at.
 - **Families** are those of section 1. In 2017 `left` holds both SI-SEL (opposition) and Articolo 1-MDP
   (majority until September), which affects the drift and the defections under Gentiloni.
 - **Events and endings** (`reference/government_events.csv`, `reference/government_ends.csv`) are
   hand-made; the sources are in the tables.
+- **Leaving the majority**: the vote at the next confidence vote can be months after the departure, and
+  some members who "did not vote" were absent for other reasons. The outliers depend on the window (180
+  days) and on the 90th percentile; members with few votes in the window are left out.
 - Gaps in the sources: Senate roll calls from November 2016 to October 2017, individual votes of 580
   Chamber roll calls of 2021.

@@ -90,18 +90,18 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 .venv/bin/python -m parliament.rag.evaluate --variants lexical dense hybrid
 # One roll call as a hemicycle (HTML page in data/charts/, --lang en for English): one dot per member
 .venv/bin/python -m parliament.rag.hemicycle <rollcall_id>
-# Answers with Gemma 4 (Gemini API key in .env as GEMINI_API_KEY; .env is not in git)
+# Answers with Gemini 3.5 Flash Lite (Gemini API key in .env as GEMINI_API_KEY; .env is not in git)
 .venv/bin/python -m parliament.rag.answer "Come ha votato la Lega sulla fiducia a Draghi?"
 .venv/bin/streamlit run apps/ask.py
-# How well the whole system answers, on the test and holdout questions (see docs/answers.md)
+# How well the whole system answers, on the 100 evaluation questions (see docs/answers.md)
 .venv/bin/python -m parliament.rag.evaluate_answers --report
 ```
 
 Retrieval uses no LLM: it finds the passages and the votes an answer must rest on
-(`parliament/rag/search.py`, `parliament/rag/votes.py`). The answers add two calls to Gemma 4 through
-the free Gemini API (`parliament/rag/llm.py`, `parliament/rag/answer.py`): one turns the question into
-the filters and look-ups (checked by fixed rules on houses and party names), one writes the answer
-from the sources found, citing each claim; an automatic check flags citations to nothing and quotes
+(`parliament/rag/search.py`, `parliament/rag/votes.py`). The answers add two calls to Gemini 3.5 Flash
+Lite through the free Gemini API, with the open Gemma 4 31B as fallback (`parliament/rag/llm.py`,
+`parliament/rag/answer.py`): one turns the question into the filters and look-ups (checked by fixed
+rules on houses and party names), one writes the answer from the sources found, citing each claim; an automatic check flags citations to nothing and quotes
 not found in the sources. `apps/ask.py` is the page, in Italian and English.
 
 ## Layout
@@ -119,7 +119,7 @@ not found in the sources. `apps/ask.py` is the page, in Italian and English.
 - `parliament/rag/`: retrieval: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`), word index (`index.py`),
   hybrid search with rerank (`search.py`), SQL queries on the votes (`votes.py`), hemicycle chart
   of a roll call (`hemicycle.py`), evaluation on the test questions (`evaluate.py`), answers with
-  Gemma (`llm.py`, `answer.py`)
+  an LLM (`llm.py`, `answer.py`)
 - `apps/ask.py`: "Chiedi al Parlamento", the question and answer page (Streamlit, Italian and English)
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year

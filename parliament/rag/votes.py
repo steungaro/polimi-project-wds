@@ -87,12 +87,22 @@ TABLES = {
     "majority_rollcalls": (ANALYSIS, "Per roll call with a majority: government_id, line (position of most majority "
                                      "voters), split (majority families took different positions), dissent_votes "
                                      "(majority votes against the own family), defeated, agenda (government bill)."),
-    "majority_monthly": (ANALYSIS, "Per house, government and month, the five signals of a weak majority (split, "
-                                   "dissent, defeats, thin_margin, conf_defections), their scores and n_alarms."),
+    "majority_monthly": (ANALYSIS, "Per house, government and month, the six signals of a weak majority (split, "
+                                   "dissent, defeats, thin_margin, conf_defections, departures = members who left "
+                                   "the majority families as a share of its seats; n_departures), their scores and "
+                                   "n_alarms."),
     "majority_drift": (ANALYSIS, "Per majority family and month: votes on government bills where the majority and "
                                  "the opposition were divided, and how many the family sided with the opposition."),
     "majority_support": (ANALYSIS, "Per confidence vote and family: yes, no, abstain, members, supports (yes from "
                                    "at least 25% of the members and more than no and abstain)."),
+    "majority_departures": (ANALYSIS, "One row per member who left a group of a majority family during a "
+                                      "legislature: date, group_id and family left, to_group and to_family, "
+                                      "to_majority, left (members who left that group that day), together (a split "
+                                      "of several members), next_confidence (how they voted at the next "
+                                      "confidence vote: yes, no or abstain, did not vote)."),
+    "majority_rebels": (ANALYSIS, "Per member who left a majority family: votes in the 180 days before, against = "
+                                  "share against the own group's line, group_median and group_q90 = the same "
+                                  "share among the members who stayed, outlier = above group_q90."),
     "issues": (REFERENCE, "The issue codebook: issue_id, name, definition, and what pro and contra mean (also in "
                           "Italian: name_it, pro_it, contra_it)."),
     "party_families": (REFERENCE, "The party family of each parliamentary group, with the reasons."),
@@ -443,8 +453,9 @@ class Votes:
             GROUP BY t.house, gv.name, r.majority ORDER BY min(t.date), t.house""", [family] + params)
 
     def cohesion(self, government: str, house: str | None = None) -> dict:
-        """How united the majority of a government was (docs/analysis.md, section 6): the five
-        signals month by month, and how often each majority family sided with the opposition."""
+        """How united the majority of a government was (docs/analysis.md, section 6): the six
+        signals month by month, how often each majority family sided with the opposition, and the
+        members who left the majority families (by day, group left and group joined)."""
         cond, params = self._words("name", government)
         g = self.q(f'SELECT government_id, name, start, "end" FROM governments WHERE {cond} ORDER BY start DESC',
                    params)
@@ -454,15 +465,26 @@ class Votes:
         where, p2 = self._where(house=house)
         monthly = self.q(f"""
             SELECT t.house, t.month, t.split, t.dissent, t.defeats, t.n_defeats, t.n_all, t.thin_margin,
-                   t.conf_defections, t.n_alarms
+                   t.conf_defections, t.n_departures, t.n_alarms
             FROM majority_monthly t WHERE t.government_id = ? AND {where} ORDER BY t.month, t.house""", [gid] + p2)
         drift = self.q(f"""
             SELECT t.house, t.family, sum(t.divided) AS divided, sum(t.with_opposition) AS with_opposition,
                    round(sum(t.with_opposition) / nullif(sum(t.divided), 0), 3) AS share
             FROM majority_drift t WHERE t.government_id = ? AND {where}
             GROUP BY ALL ORDER BY t.house, share DESC""", [gid] + p2)
+        departures = self.q(f"""
+            SELECT t.house, t.date, a.acronym AS from_group, b.acronym AS to_group, t.to_majority,
+                   count(*) AS members, sum((t.next_confidence = 'yes')::INT) AS next_yes,
+                   sum((t.next_confidence = 'no or abstain')::INT) AS next_no,
+                   sum((t.next_confidence = 'did not vote')::INT) AS next_absent
+            FROM majority_departures t
+            LEFT JOIN (SELECT house, leg, group_id, arg_max(acronym, start) AS acronym FROM groups GROUP BY ALL) a
+                   ON a.house = t.house AND a.leg = t.leg AND a.group_id = t.group_id
+            LEFT JOIN (SELECT house, leg, group_id, arg_max(acronym, start) AS acronym FROM groups GROUP BY ALL) b
+                   ON b.house = t.house AND b.leg = t.leg AND b.group_id = t.to_group
+            WHERE t.government_id = ? AND {where} GROUP BY ALL ORDER BY t.date, members DESC""", [gid] + p2)
         return {"government": g.iloc[0]["name"], "start": g.iloc[0]["start"], "end": g.iloc[0]["end"],
-                "monthly": monthly, "drift": drift}
+                "monthly": monthly, "drift": drift, "departures": departures}
 
     def record(self, name: str, house: str | None = None, leg: int | None = None, text: str | None = None,
                limit: int = 8) -> dict:
@@ -471,7 +493,10 @@ class Votes:
         - stats: per legislature and group, the votes cast and how many went against the position
           of the group's family; in the mixed group, which has no position of its own, how often
           they voted like the group they left and like the government's majority;
-        - against: the latest votes against the group's position."""
+        - against: the latest votes against the group's position;
+        - departures: when they left a majority family, with their votes against the group in the
+          180 days before (and the same share among those who stayed) and their vote at the next
+          confidence vote."""
         m = self.members(name, house, leg)
         if m.empty:
             raise ValueError(f"no member matches {name!r}")
@@ -534,8 +559,19 @@ class Votes:
                        fp.position AS family_position
                 {joins} JOIN family_positions fp ON {family} AND fp.family = g.family
                 {where} AND v.choice <> fp.position ORDER BY r.date DESC LIMIT {int(limit)}""", p))
+        departures = self.q(f"""
+            SELECT t.house, t.leg, t.date, a.acronym AS from_group, b.acronym AS to_group, t.left AS left_together,
+                   t.next_confidence, r.votes AS votes_before, r.against AS against_before, r.group_median
+            FROM majority_departures t
+            LEFT JOIN majority_rebels r ON r.house = t.house AND r.member_id = t.member_id AND r.date = t.date
+            LEFT JOIN (SELECT house, leg, group_id, arg_max(acronym, start) AS acronym FROM groups GROUP BY ALL) a
+                   ON a.house = t.house AND a.leg = t.leg AND a.group_id = t.group_id
+            LEFT JOIN (SELECT house, leg, group_id, arg_max(acronym, start) AS acronym FROM groups GROUP BY ALL) b
+                   ON b.house = t.house AND b.leg = t.leg AND b.group_id = t.to_group
+            WHERE t.member_id IN ({', '.join('?' * len(ids))}) ORDER BY t.date""", ids)
         return {"name": m.iloc[0]["name"], "members": m, "groups": groups, "stats": pd.DataFrame(stats),
-                "against": pd.concat(against, ignore_index=True).sort_values("date", ascending=False).head(limit)}
+                "against": pd.concat(against, ignore_index=True).sort_values("date", ascending=False).head(limit),
+                "departures": departures}
 
 
 def main() -> None:

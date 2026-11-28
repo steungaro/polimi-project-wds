@@ -127,10 +127,43 @@ On the other side's motions, the hard part, Decision 1 gets 82.6% without the sp
 - Knowing the sponsor does not help it: the text and the precedents already tell it.
 - It does as well without the sponsor, which is the case of an invented text.
 
-This is a first, small measure: 60 motions, so about ±4 points. Before relying on it:
-- run it on a larger sample (300 motions take about 30 minutes);
-- check that the gain does not come from the model remembering the votes. The motions are mostly
-  obscure, and the 2025-2026 ones are probably after its training data.
+This was a first, small measure: 60 motions, so about ±4 points.
+
+## Decision 1 on 291 motions
+
+The sample of 300 motions, 100 per legislature, includes the 60 above. 9 of them have no stored
+bge-m3 vector and were not predicted, which leaves 291 motions and 2,199 family votes:
+
+| Predictor | Without the sponsor | With the sponsor |
+|---|---|---|
+| side (simple) | – | 70.8% |
+| similar_side (simple) | – | 73.4% |
+| combined (statistical) | 66.5% | 74.1% |
+| Decision 1, majority as a block (`block`) | 76.7% | 76.7% |
+| Decision 1, each family's own answer (the prediction) | **79.0%** | **80.2%** |
+
+The gain is smaller than on the first 60 motions, but it holds:
+- **The overall gain.** Without the sponsor, Decision 1 is 12.5 points above the combined
+  predictor. With the sponsor, it is 6 points above it.
+- **The other side's motions.** Here it gets 74.8% without the sponsor, against 55.5% for the
+  combined predictor.
+- **Its own answer still beats the block,** by 2 to 4 points.
+
+**Does it remember the votes?** The motions of 2025 on are probably after its training data.
+If the model knew the outcomes, it would do better on the older ones. It does not:
+
+| Period | Motions | Votes | combined | combined, sponsor | Decision 1 | Decision 1, sponsor |
+|---|---|---|---|---|---|---|
+| before 2025 | 215 | 1,610 | 68.6% | 73.5% | 78.4% | 79.2% |
+| 2025 on | 76 | 589 | 61.0% | 75.9% | 80.5% | 82.9% |
+
+**One caveat.** The recent motions are easier for anyone who knows the sponsor: under the Meloni
+government the majority rejects the opposition's motions almost always ("side" gets 81% in
+2025-2026 against 67% before). With the sponsor, Decision 1 is 2 points above "side" on the recent
+motions and 12 points above it on the older ones. Memory would look like this, but so does a strong
+"side" that leaves little room above it. Without the sponsor, which is the case of an invented
+text, the margin over the combined predictor is wider on the recent motions (19.5 points against
+9.8). This points away from memory.
 
 ## Measuring it
 
@@ -157,8 +190,8 @@ Points to watch:
 
 ## Next steps
 
-- **A larger sample.** About 300 motions with Decision 1 (about 30 minutes on the free tier), and
-  the 2025-2026 motions compared with the older ones, to see whether the model remembers votes.
+- **The 9 motions without a vector.** On a machine with `requirements-rag.txt` installed, the same
+  command (`evaluate --n 300 --engines decision`) predicts only the motions still missing.
 - **The government's opinion.** Read it from the reports of the vote day with Decision 1 (one
   request per sitting), check about 30 by hand, and measure what it adds.
 - **Gemma for the reasons.** On the same sample, and then on the demo page.

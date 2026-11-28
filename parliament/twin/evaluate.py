@@ -35,6 +35,7 @@ log = logging.getLogger("twin.evaluate")
 EVAL = OUT / "eval"
 VARIANTS = {"no_sponsor": False, "sponsor": True}
 ENGINES = ["gemma", "decision"]
+RECENT = 2025  # from this year on, motions probably after the models' training data
 OVERLOADED = re.compile(r"\b(503|429|500|502|504)\b|high demand|overloaded|RESOURCE_EXHAUSTED", re.I)
 
 
@@ -63,12 +64,16 @@ def run(ids: list[str], engines: list[str]) -> None:
                 f = path(mid, variant)
                 if f.exists() and not json.loads(f.read_text())["error"]:
                     continue
-                for attempt in range(3):
-                    p = twin.predict_motion(mid, with_sponsor, engine=engine)
-                    if not (p.error and OVERLOADED.search(p.error)):
-                        break
-                    log.warning("%s: model overloaded, asking again in 2 minutes", mid)
-                    time.sleep(120)
+                try:
+                    for attempt in range(3):
+                        p = twin.predict_motion(mid, with_sponsor, engine=engine)
+                        if not (p.error and OVERLOADED.search(p.error)):
+                            break
+                        log.warning("%s: model overloaded, asking again in 2 minutes", mid)
+                        time.sleep(120)
+                except Exception as e:  # e.g. no stored vector and no embedding model: the next run tries again
+                    log.error("%d/%d %s %s: skipped, %s: %s", i, len(ids), mid, variant, type(e).__name__, e)
+                    continue
                 f.write_text(json.dumps({"motion_id": mid, "variant": variant, "date": p.date, "house": p.house,
                                          "government": p.government, "families": p.families, "votes": p.votes,
                                          "majority_accepts": p.majority_accepts,
@@ -100,7 +105,13 @@ def report() -> pd.DataFrame:
     names = ["always_yes", "side", "issue", "similar_side", "combined", "combined_sponsor"]
     names += [c for c in g.columns if c not in ("motion_id", "family")]
     out = []
-    for label, sub in [("all", df)] + [(f"relation: {k}", s) for k, s in df.groupby("relation")]:
+    # motions of 2025 on are probably after the models' training data: if the engines did much better
+    # on the older ones, they might be remembering the votes rather than predicting them
+    period = df["date"].dt.year.ge(RECENT).map({True: f"{RECENT} on", False: f"before {RECENT}"})
+    subsets = [("all", df)] + [(f"relation: {k}", s) for k, s in df.groupby("relation")]
+    subsets += [(f"period: {k}", s) for k, s in df.groupby(period)]
+    subsets += [(f"period: {k}, other side", s) for k, s in df[df["relation"] == "other side"].groupby(period)]
+    for label, sub in subsets:
         row = {"subset": label, "votes": len(sub), "motions": sub["motion_id"].nunique()}
         for n in names:
             ok = sub[n].notna()

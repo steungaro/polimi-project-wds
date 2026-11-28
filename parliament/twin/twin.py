@@ -17,8 +17,9 @@ Then one of two engines predicts each family's vote (yes, no or abstain):
   fails, 97-98% of the time), then each family's vote, with a reason citing the precedents
   ([P1], [P2]...);
 - "decision": Gemini Decision 1 answers the same questions on the same input in one pass, with
-  calibrated probabilities but no reasons. Its majority families follow its answer on whether
-  the majority accepts the motion.
+  calibrated probabilities but no reasons. Each family's vote is its own most likely answer; the
+  vote it would have if the majority families followed the answer on the majority as a block is
+  kept as "block", for comparison (it was less accurate).
 Only what was known before the date is shown: for a real motion its own vote, later votes and
 later motions stay hidden.
 """
@@ -206,12 +207,12 @@ class Twin:
         p.majority_accepts = float(a["majority_accepts"]["noul"])
         for f, role in p.families.items():
             probs = a[f]["probabilities"]
-            pos = a[f]["choice"]
+            block = a[f]["choice"]
             if role == "majority":  # the block's decision, unless abstaining is the family's clear answer
-                pos = "yes" if p.majority_accepts >= 0.5 else "no"
+                block = "yes" if p.majority_accepts >= 0.5 else "no"
                 if probs.get("abstain", 0) > max(probs.get("yes", 0), probs.get("no", 0)):
-                    pos = "abstain"
-            p.votes[f] = {"position": pos, "direct": a[f]["choice"], "probabilities": probs}
+                    block = "abstain"
+            p.votes[f] = {"position": a[f]["choice"], "block": block, "probabilities": probs}
 
     def predict_motion(self, motion_id: str, with_sponsor: bool = False, prompt_only: bool = False,
                        engine: str = "gemma") -> Prediction:

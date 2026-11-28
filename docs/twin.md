@@ -100,8 +100,9 @@ Two engines predict each family's vote from the same input:
   one pass. There is one yes/no question on the majority and one choice per family (yes, no,
   abstain), each with calibrated probabilities. It gives no reasons. It answers in under half a
   second, and its free tier allows about 50,000 tokens a minute against Gemma's 16,000, so it can
-  be measured on far more motions. The majority families follow its answer on the majority,
-  unless abstaining is their own most likely answer.
+  be measured on far more motions. Each family's vote is its own most likely answer. The answer
+  on the majority is kept as a probability, and the vote with the majority families following it
+  as a block is kept as `block`, for comparison.
 
 The plan is to use both: Decision for the votes and their probabilities, Gemma for the reasons
 shown in the demo.
@@ -117,8 +118,8 @@ same votes for every predictor:
 |---|---|---|
 | side (simple) | – | 73.1% |
 | combined (statistical) | 66.9% | 75.6% |
-| Decision 1, majority as a block | 80.7% | 78.4% |
-| Decision 1, each family's own answer | **83.3%** | **82.9%** |
+| Decision 1, majority as a block (`block`) | 80.7% | 78.4% |
+| Decision 1, each family's own answer (the prediction) | **83.3%** | **82.9%** |
 
 On the other side's motions, the hard part, Decision 1 gets 82.6% without the sponsor, against
 55-65% for the others. Three findings:
@@ -156,9 +157,6 @@ Points to watch:
 
 ## Next steps
 
-- **Use each family's own answer from Decision 1.** `Twin._decide` still makes the majority
-  families vote as a block (the `position` of each vote); the first measure says the family's own
-  answer (`direct`) is better. Make `direct` the prediction.
 - **A larger sample.** About 300 motions with Decision 1 (about 30 minutes on the free tier), and
   the 2025-2026 motions compared with the older ones, to see whether the model remembers votes.
 - **The government's opinion.** Read it from the reports of the vote day with Decision 1 (one

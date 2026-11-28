@@ -14,8 +14,8 @@ predicted by each engine twice: without the sponsor (as for an invented text) an
 Predictions go to data/twin/eval/<motion_id>.<engine>_<variant>.json, so a run can stop and
 resume. The report compares, on the same votes, the engines with the predictors of
 parliament.twin.baselines and parliament.twin.combined, and writes data/twin/eval/report.csv.
-For Decision it also gives "direct": each family's own most likely answer, without making the
-majority vote as a block.
+For Decision the prediction is each family's own most likely answer; it also gives "block", the
+vote with the majority families following its answer on the majority as a block.
 """
 
 import argparse
@@ -87,9 +87,11 @@ def report() -> pd.DataFrame:
         if r["error"]:
             continue
         for fam, v in r["votes"].items():
+            if "direct" in v:  # files written before the family's own answer became the prediction
+                v = {**v, "position": v["direct"], "block": v["position"]}
             row = {"motion_id": r["motion_id"], "family": fam, r["variant"]: v["position"]}
-            if "direct" in v:
-                row[r["variant"] + "_direct"] = v["direct"]
+            if "block" in v:
+                row[r["variant"] + "_block"] = v["block"]
             rows.append(row)
     if not rows:
         return pd.DataFrame()

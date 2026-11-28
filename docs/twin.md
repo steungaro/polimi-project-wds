@@ -12,6 +12,8 @@ motions with their votes hidden: it sees only what was known before the day of t
 .venv/bin/python -m parliament.twin.twin --text "Impegna il Governo a ..." --date 2025-03-01 --house chamber
 .venv/bin/python -m parliament.twin.twin --motion aic1_00279_19 --engine decision
 .venv/bin/python -m parliament.twin.evaluate --n 60 --engines decision gemma  # 60 motions, votes hidden
+.venv/bin/python -m parliament.twin.opinion --sample 300                       # the government's opinion
+.venv/bin/python -m parliament.twin.evaluate --n 300 --variants opinion        # the twin with the opinion
 ```
 
 ## The votes to predict
@@ -165,6 +167,66 @@ motions and 12 points above it on the older ones. Memory would look like this, b
 text, the margin over the combined predictor is wider on the recent motions (19.5 points against
 9.8). This points away from memory.
 
+## The government's opinion
+
+On the day of the vote a member of the government gives the opinion on each motion: in favour,
+in favour if reworded, against, or left to the house. `parliament/twin/opinion.py` reads it with
+Decision 1, with one request per day and house. Each motion voted that day gets one question with
+six answers: `favourable`, `reworded`, `against`, `house`, `mixed` (in favour of some parts,
+against others) or `none`.
+
+The input is the part of each item of the day where the opinions are given, in the order of the
+sitting:
+- the government's speeches that mention "parere";
+- the rapporteurs' speeches, since the government may only say "parere conforme a quello della
+  relatrice";
+- the short speeches between them, mostly the President's. In the Chamber the government often
+  gives the opinions one motion at a time, and only the President names the motion ("Sulla
+  mozione Baldino n. 1-00320?").
+
+Long speeches go in only around each "parere". Answers to questions in the house
+(interpellanze, interrogazioni) are left out, and so is any speech that announces a result.
+
+**Read on the days of the evaluation sample.** These are 197 days. For the 300 motions of the sample:
+
+| Opinion read | Motions | Approved |
+|---|---|---|
+| favourable | 96 | 96 |
+| against | 92 | 7 |
+| reworded | 66 | 51 |
+| mixed | 25 | 12 |
+| none, or no speech found | 18 | 14 |
+| house | 3 | 1 |
+
+**Checked on 30 motions.** These were drawn by kind of opinion and labelled blind from the same
+text, by a model and not by a person (`reference/opinion_check.csv`):
+- **The same label:** 24 of 30.
+- **Reworded or mixed:** three motions get one label from Decision 1 and the other from the check.
+  On these the government is against the premises and in favour of reworded commitments.
+- **The "risoluzione di maggioranza":** on two resolutions the minister names only that, and
+  Decision 1 reads `favourable` where the check says `none`. Both were the majority's and passed.
+- **A real error:** one motion gets an opinion that the text does not give.
+
+**What it adds.** Without the sponsor, with and without the opinion, on the same 290 motions
+(2,193 votes):
+
+| Predictor | Right |
+|---|---|
+| combined (statistical) | 66.4% |
+| the majority follows the opinion; others as combined | 76.0% |
+| Decision 1, without the opinion | 79.0% |
+| Decision 1, with the sponsor | 80.3% |
+| Decision 1, with the opinion | **80.6%** |
+
+The opinion adds less than expected, 1.6 points:
+- **The majority families.** Decision 1 already gets 88.0% of their votes from the text and the
+  precedents. With the opinion it gets 90.5%.
+- **The opposition families.** Their votes are most of what is left wrong, and the opinion barely
+  changes them (68.6% and 69.2%).
+- **Opinions "reworded".** The majority votes yes on 78% of these motions, and Decision 1 says yes
+  on 91% of them. When the sponsor refuses the rewording, the majority votes against. The sponsor
+  says so in the house before the vote, so it can be read too.
+
 ## Measuring it
 
 `parliament/twin/evaluate.py` takes the sample:
@@ -179,21 +241,20 @@ Points to watch:
   mostly obscure, and the 2025-2026 ones are probably after its training data.
 - **What stays hidden.** Only earlier votes are shown. Speeches are not used yet. Explanations of
   vote given on the day would reveal the vote, so they must stay out if speeches are added.
-- **The government's opinion.** It drives the majority's vote and is in the reports. On the day of
-  the vote a member of the government gives it, for 1,765 of the 1,791 Chamber motions and 610 of
-  the 625 Senate ones. The motion is named by its number in 70% of the Chamber cases and 46% of
-  the Senate ones. Elsewhere the speech says "contrario su tutte le altre" or names motions by
-  their signers. The plan is to read it with Decision 1, with one request per sitting: the
-  government's speeches as input and one question per motion voted. It is known before the vote,
-  so it can be shown to the twin. Its gain will be measured separately. For an invented text it
-  becomes a choice of the demo: "and if the government were in favour?".
+- **The government's opinion.** It is given in the house before the vote, so the twin may see
+  it (see below). The speeches that announce a result are left out of what Decision 1 reads.
 
 ## Next steps
 
 - **The 9 motions without a vector.** On a machine with `requirements-rag.txt` installed, the same
   command (`evaluate --n 300 --engines decision`) predicts only the motions still missing.
-- **The government's opinion.** Read it from the reports of the vote day with Decision 1 (one
-  request per sitting), check about 30 by hand, and measure what it adds.
+- **The government's opinion on every day.** Up to now only the 197 days of the sample have been read
+  (`python -m parliament.twin.opinion`, about an hour). A person should also check the 30 motions
+  of `reference/opinion_check.csv`.
+- **Whether the sponsor accepts the rewording.** Read it together with the opinion. It decides
+  the majority's vote on the "reworded" motions.
+- **The opposition's votes.** These are most of the errors left, and neither the sponsor nor the
+  opinion helps much with them.
 - **Gemma for the reasons.** On the same sample, and then on the demo page.
 - **The demo page.** An invented text, the moment (government, house), optionally the government's
   opinion as a scenario, and the hemicycle with the predicted votes and the reasons.

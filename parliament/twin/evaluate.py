@@ -4,13 +4,15 @@ Usage (after parliament.twin.combined; needs GEMINI_API_KEY in .env; one call pe
 and variant, about 2,500 tokens each):
     python -m parliament.twin.evaluate --n 60 --engines decision      # pick the sample, predict, report
     python -m parliament.twin.evaluate --n 60 --engines gemma decision
+    python -m parliament.twin.evaluate --n 300 --variants opinion     # with the government's opinion
     python -m parliament.twin.evaluate --n 60 --dry-run               # only pick the sample and show it
     python -m parliament.twin.evaluate --report
 
 The sample: motions voted whole, from the second year of each legislature on (so that every
 family has precedents in its present role), the same number per legislature, drawn at random
 with a fixed seed (from 2014 on, the years the combined predictor covers). Each motion is
-predicted by each engine twice: without the sponsor (as for an invented text) and with it.
+predicted by each engine without the sponsor (as for an invented text) and with it, and on
+request (--variants opinion) without the sponsor but with the government's opinion.
 Predictions go to data/twin/eval/<motion_id>.<engine>_<variant>.json, so a run can stop and
 resume. The report compares, on the same votes, the engines with the predictors of
 parliament.twin.baselines and parliament.twin.combined, and writes data/twin/eval/report.csv.
@@ -28,12 +30,14 @@ import pandas as pd
 
 from parliament.twin.combined import COMBINED as PREDICTIONS
 from parliament.twin.data import OUT
+from parliament.twin.opinion import OPINIONS
 from parliament.twin.twin import Twin
 
 log = logging.getLogger("twin.evaluate")
 
 EVAL = OUT / "eval"
-VARIANTS = {"no_sponsor": False, "sponsor": True}
+# variant: (with the sponsor, with the government's opinion of parliament.twin.opinion)
+VARIANTS = {"no_sponsor": (False, False), "sponsor": (True, False), "opinion": (False, True)}
 ENGINES = ["gemma", "decision"]
 RECENT = 2025  # from this year on, motions probably after the models' training data
 OVERLOADED = re.compile(r"\b(503|429|500|502|504)\b|high demand|overloaded|RESOURCE_EXHAUSTED", re.I)
@@ -53,20 +57,21 @@ def path(motion_id: str, variant: str):
     return EVAL / f"{re.sub(r'[^\w.-]', '_', motion_id)}.{variant}.json"
 
 
-def run(ids: list[str], engines: list[str]) -> None:
+def run(ids: list[str], engines: list[str], variants: list[str]) -> None:
     twin = Twin()
     EVAL.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     for i, mid in enumerate(ids, 1):
         for engine in engines:
-            for variant, with_sponsor in VARIANTS.items():
+            for variant in variants:
+                with_sponsor, with_opinion = VARIANTS[variant]
                 variant = f"{engine}_{variant}"
                 f = path(mid, variant)
                 if f.exists() and not json.loads(f.read_text())["error"]:
                     continue
                 try:
                     for attempt in range(3):
-                        p = twin.predict_motion(mid, with_sponsor, engine=engine)
+                        p = twin.predict_motion(mid, with_sponsor, engine=engine, with_opinion=with_opinion)
                         if not (p.error and OVERLOADED.search(p.error)):
                             break
                         log.warning("%s: model overloaded, asking again in 2 minutes", mid)
@@ -101,8 +106,15 @@ def report() -> pd.DataFrame:
     if not rows:
         return pd.DataFrame()
     g = pd.DataFrame(rows).groupby(["motion_id", "family"]).first().reset_index()
-    df = base.merge(g, on=["motion_id", "family"])
+    engines = [c for c in g.columns if c not in ("motion_id", "family")]
+    df = base.merge(g, on=["motion_id", "family"]).dropna(subset=engines)  # the same votes for every variant
     names = ["always_yes", "side", "issue", "similar_side", "combined", "combined_sponsor"]
+    if OPINIONS.exists():  # the majority families follow the government's opinion; the others as combined
+        df["opinion"] = df["motion_id"].map(pd.read_parquet(OPINIONS).set_index("motion_id")["opinion"])
+        follow = df["opinion"].map({"favourable": "yes", "reworded": "yes", "against": "no"})
+        df["opinion_rule"] = follow.where(df["family_majority"].fillna(False).astype(bool) & follow.notna(),
+                                          df["combined"])
+        names.append("opinion_rule")
     names += [c for c in g.columns if c not in ("motion_id", "family")]
     out = []
     # motions of 2025 on are probably after the models' training data: if the engines did much better
@@ -111,6 +123,8 @@ def report() -> pd.DataFrame:
     subsets = [("all", df)] + [(f"relation: {k}", s) for k, s in df.groupby("relation")]
     subsets += [(f"period: {k}", s) for k, s in df.groupby(period)]
     subsets += [(f"period: {k}, other side", s) for k, s in df[df["relation"] == "other side"].groupby(period)]
+    if "opinion" in df:
+        subsets += [(f"opinion: {k}", s) for k, s in df.groupby(df["opinion"].fillna("not read"))]
     for label, sub in subsets:
         row = {"subset": label, "votes": len(sub), "motions": sub["motion_id"].nunique()}
         for n in names:
@@ -128,6 +142,7 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--report", action="store_true")
     p.add_argument("--engines", nargs="+", default=["decision"], choices=ENGINES)
+    p.add_argument("--variants", nargs="+", default=["no_sponsor", "sponsor"], choices=list(VARIANTS))
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
     for noisy in ("sentence_transformers", "transformers", "httpx", "huggingface_hub", "urllib3"):
@@ -139,7 +154,7 @@ def main() -> None:
             print(m[["house", "leg", "date", "sponsor_family", "approved", "title"]].assign(
                 title=m["title"].str[:70]).to_string())
             return
-        run(ids, a.engines)
+        run(ids, a.engines, a.variants)
     pd.set_option("display.width", 200)
     print(report().to_string(index=False))
 

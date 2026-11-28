@@ -38,6 +38,7 @@ from parliament.rag.answer import FAMILIES, SHORT
 from parliament.rag.votes import FAMILY_ORDER
 from parliament.twin.baselines import motion_vectors
 from parliament.twin.data import VOTES
+from parliament.twin.opinion import OPINIONS, POSITION as OPINION_IT
 
 log = logging.getLogger("twin")
 
@@ -98,6 +99,8 @@ class Twin:
         self.texts = motions.set_index("motion_id")
         labels = pd.read_csv(REFERENCE / "motion_issues.csv", dtype=str, keep_default_na=False)
         self.summary = labels.set_index("motion_id")["summary"]
+        self.opinions = (pd.read_parquet(OPINIONS).set_index("motion_id")["opinion"]
+                         if OPINIONS.exists() else pd.Series(dtype=str))
         self._searcher = None
 
     # ------------------------------------------------------------ context, no LLM
@@ -144,7 +147,7 @@ class Twin:
     # ------------------------------------------------------------ the prompt
 
     def build(self, text: str, date: str, house: str, sponsor: str | None = None,
-              motion_id: str | None = None) -> Prediction:
+              motion_id: str | None = None, opinion: str | None = None) -> Prediction:
         d = pd.Timestamp(date)
         government, roles = self.roles(d, house)
         v = self.vec.loc[motion_id].to_numpy() if motion_id in self.vec.index else self.vector(text)
@@ -158,6 +161,8 @@ class Twin:
             lines += ["", f"Presentata da: {FAMILIES.get(sponsor, sponsor)}"
                       + (f" ({'maggioranza' if roles.get(sponsor) == 'majority' else 'opposizione'})"
                          if sponsor in roles else "")]
+        if OPINION_IT.get(opinion):
+            lines += ["", f"Parere del Governo, espresso in Aula prima del voto: {OPINION_IT[opinion]}"]
         lines += ["", "Testo della mozione:", text[:MAX_TEXT], "", "Mozioni precedenti vicine per argomento:"]
         for i, r in enumerate(prec.itertuples(), 1):
             spons = SHORT.get(r.sponsor_family, r.sponsor_family) if isinstance(r.sponsor_family, str) else "?"
@@ -171,8 +176,9 @@ class Twin:
         return p
 
     def predict(self, text: str, date: str, house: str, sponsor: str | None = None,
-                motion_id: str | None = None, prompt_only: bool = False, engine: str = "gemma") -> Prediction:
-        p = self.build(text, date, house, sponsor, motion_id)
+                motion_id: str | None = None, prompt_only: bool = False, engine: str = "gemma",
+                opinion: str | None = None) -> Prediction:
+        p = self.build(text, date, house, sponsor, motion_id, opinion)
         p.engine = engine
         if prompt_only or not p.families:
             return p
@@ -215,12 +221,14 @@ class Twin:
             p.votes[f] = {"position": a[f]["choice"], "block": block, "probabilities": probs}
 
     def predict_motion(self, motion_id: str, with_sponsor: bool = False, prompt_only: bool = False,
-                       engine: str = "gemma") -> Prediction:
-        """A real motion, its own vote hidden: as it stood the day it was voted."""
+                       engine: str = "gemma", with_opinion: bool = False) -> Prediction:
+        """A real motion, its own vote hidden: as it stood the day it was voted. With the
+        government's opinion, the one given in the house before the vote (parliament.twin.opinion)."""
         row = self.votes[self.votes["motion_id"] == motion_id].iloc[0]
         sponsor = row["sponsor_family"] if with_sponsor and isinstance(row["sponsor_family"], str) else None
+        opinion = self.opinions.get(motion_id) if with_opinion else None
         return self.predict(self.motion_text(motion_id), f"{row['date']:%Y-%m-%d}", row["house"], sponsor,
-                            motion_id, prompt_only, engine)
+                            motion_id, prompt_only, engine, opinion)
 
 
 def main() -> None:
@@ -231,6 +239,8 @@ def main() -> None:
     p.add_argument("--house", default="chamber", choices=["chamber", "senate"])
     p.add_argument("--sponsor", help="family that signs the text, e.g. pd")
     p.add_argument("--with-sponsor", action="store_true", help="for --motion: show who signed it")
+    p.add_argument("--with-opinion", action="store_true", help="for --motion: show the government's opinion")
+    p.add_argument("--opinion", choices=list(OPINION_IT), help="for --text: the government's opinion, as a scenario")
     p.add_argument("--prompt-only", action="store_true")
     p.add_argument("--engine", default="gemma", choices=["gemma", "decision"])
     a = p.parse_args()
@@ -239,9 +249,10 @@ def main() -> None:
         logging.getLogger(noisy).setLevel(logging.WARNING)
     t = Twin()
     if a.motion:
-        r = t.predict_motion(a.motion, a.with_sponsor, a.prompt_only, a.engine)
+        r = t.predict_motion(a.motion, a.with_sponsor, a.prompt_only, a.engine, a.with_opinion)
     elif a.text:
-        r = t.predict(a.text, a.date, a.house, a.sponsor, prompt_only=a.prompt_only, engine=a.engine)
+        r = t.predict(a.text, a.date, a.house, a.sponsor, prompt_only=a.prompt_only, engine=a.engine,
+                      opinion=a.opinion)
     else:
         p.error("give --motion or --text")
     print(r.prompt if a.prompt_only else json.dumps(r.votes, ensure_ascii=False, indent=1) or r.error)

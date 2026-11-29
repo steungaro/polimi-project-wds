@@ -17,7 +17,7 @@ Writes data/twin/opinions/<house>_<date>.json (so a run can stop and resume) and
 data/twin/opinions.parquet: motion_id, house, date, opinion, confidence, probabilities (JSON),
 speeches (how many speeches the input had).
 
-The opinion is given before the vote, so the twin may see it. For an invented text it is a
+The opinion is given before the vote, so the simulator may see it. For an invented text it is a
 scenario ("and if the government were in favour?").
 """
 

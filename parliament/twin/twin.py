@@ -221,14 +221,39 @@ class Twin:
             p.votes[f] = {"position": a[f]["choice"], "block": block, "probabilities": probs}
 
     def predict_motion(self, motion_id: str, with_sponsor: bool = False, prompt_only: bool = False,
-                       engine: str = "gemma", with_opinion: bool = False) -> Prediction:
+                       engine: str = "gemma", with_opinion: bool = False, opinion: str | None = None) -> Prediction:
         """A real motion, its own vote hidden: as it stood the day it was voted. With the
-        government's opinion, the one given in the house before the vote (parliament.twin.opinion)."""
+        government's opinion, the one given in the house before the vote (parliament.twin.opinion),
+        or `opinion` as a scenario ("and if the government were against?")."""
         row = self.votes[self.votes["motion_id"] == motion_id].iloc[0]
         sponsor = row["sponsor_family"] if with_sponsor and isinstance(row["sponsor_family"], str) else None
-        opinion = self.opinions.get(motion_id) if with_opinion else None
+        if opinion is None and with_opinion:
+            opinion = self.opinions.get(motion_id)
         return self.predict(self.motion_text(motion_id), f"{row['date']:%Y-%m-%d}", row["house"], sponsor,
                             motion_id, prompt_only, engine, opinion)
+
+
+EXPLAIN = """You explain the predicted votes of the party families of the Italian Parliament on a motion.
+
+You get the same input the prediction was made from (the date, the house, the government and each
+family's role, the text of the motion, sometimes its sponsor and the government's opinion, and
+earlier motions close to it [P1], [P2]... with how every family voted), then the predicted vote of
+each family. For each family write one short sentence, in {language}, on why it would vote that
+way: its role, the subject, and the precedents that point that way, cited as [P3], [P7]. Do not
+argue against the predicted vote, and do not use anything you may remember about this vote.
+
+Answer with JSON only: {{"<family id>": "<sentence>", ...}}"""
+LANGUAGE = {"it": "Italian", "en": "English"}
+
+
+def explain(p: Prediction, lang: str = "it") -> dict:
+    """One sentence per family on its predicted vote, citing the precedents (Gemini 3.5 Flash Lite,
+    the model of the answers of parliament.rag): Decision 1 gives the votes but no reasons."""
+    votes = "\n".join(f"- {f} ({FAMILIES[f]}): {v['position']}" for f, v in p.votes.items())
+    r = llm.generate(f"{p.prompt}\n\nVoti previsti:\n{votes}", system=EXPLAIN.format(language=LANGUAGE[lang]),
+                     json_output=True, temperature=0.2, max_tokens=3000)
+    got = llm.parse_json(r["text"])
+    return {f: str(got[f]) for f in p.votes if isinstance(got.get(f), str)}
 
 
 def main() -> None:

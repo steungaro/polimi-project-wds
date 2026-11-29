@@ -13,8 +13,23 @@ motions with their votes hidden: it sees only what was known before the day of t
 .venv/bin/python -m parliament.twin.twin --motion aic1_00279_19 --engine decision
 .venv/bin/python -m parliament.twin.evaluate --n 60 --engines decision gemma  # 60 motions, votes hidden
 .venv/bin/python -m parliament.twin.opinion --sample 300                       # the government's opinion
-.venv/bin/python -m parliament.twin.evaluate --n 300 --variants opinion        # the twin with the opinion
+.venv/bin/python -m parliament.twin.evaluate --n 300 --variants opinion        # the simulator with the opinion
 ```
+
+The demo page, `apps/twin.py`, runs the simulator on a real motion with its vote hidden. The
+motions are listed by short titles in Italian and English (`reference/motion_titles.csv`, written
+once by `python -m parliament.twin.titles` with Gemini 3.5 Flash Lite). The models are called only
+when the button is pressed:
+
+```bash
+.venv/bin/streamlit run apps/twin.py
+```
+
+It shows the predicted hemicycle, each family's vote with its probabilities, a sentence on why
+(Gemini 3.5 Flash Lite, citing the precedents) and, on request, the real vote. Who signed the
+motion and the government's opinion given in the house can be given to the simulator.
+Only real motions with a stored bge-m3 vector can be picked: an invented text needs
+`requirements-rag.txt` to find its precedents.
 
 ## The votes to predict
 
@@ -85,7 +100,7 @@ no 98% of the time. There is one decision, not one per family, and it follows th
 opinion, given in the chamber just before the vote ("favorevole con riformulazione",
 "contrario"). None of the predictors sees that opinion.
 
-## The twin
+## The simulator
 
 `parliament/twin/twin.py` builds, for a text, a date and a house, without an LLM:
 1. the government in office and the role of each family, from the last confidence vote before
@@ -106,8 +121,9 @@ Two engines predict each family's vote from the same input:
   on the majority is kept as a probability, and the vote with the majority families following it
   as a block is kept as `block`, for comparison.
 
-The plan is to use both: Decision for the votes and their probabilities, Gemma for the reasons
-shown in the demo.
+The demo page uses Decision for the votes and their probabilities. For the reasons it uses Gemini
+3.5 Flash Lite (`twin.explain`), which writes one sentence per family on the vote Decision chose,
+citing the precedents. It is faster than Gemma and cannot contradict the votes shown.
 
 For a real motion its own vote and every later vote stay hidden.
 
@@ -187,16 +203,16 @@ sitting:
 Long speeches go in only around each "parere". Answers to questions in the house
 (interpellanze, interrogazioni) are left out, and so is any speech that announces a result.
 
-**Read on the days of the evaluation sample.** These are 197 days. For the 300 motions of the sample:
+**Read on every day with a motion vote.** These are 614 days. For the 2,416 motions:
 
 | Opinion read | Motions | Approved |
 |---|---|---|
-| favourable | 96 | 96 |
-| against | 92 | 7 |
-| reworded | 66 | 51 |
-| mixed | 25 | 12 |
-| none, or no speech found | 18 | 14 |
-| house | 3 | 1 |
+| favourable | 671 | 669 (100%) |
+| against | 729 | 45 (6%) |
+| reworded | 626 | 521 (83%) |
+| mixed | 161 | 90 (56%) |
+| none, or no speech found | 218 | 167 (77%) |
+| house | 11 | 6 |
 
 **Checked on 30 motions.** These were drawn by kind of opinion and labelled blind from the same
 text, by a model and not by a person (`reference/opinion_check.csv`):
@@ -241,20 +257,18 @@ Points to watch:
   mostly obscure, and the 2025-2026 ones are probably after its training data.
 - **What stays hidden.** Only earlier votes are shown. Speeches are not used yet. Explanations of
   vote given on the day would reveal the vote, so they must stay out if speeches are added.
-- **The government's opinion.** It is given in the house before the vote, so the twin may see
+- **The government's opinion.** It is given in the house before the vote, so the simulator may see
   it (see below). The speeches that announce a result are left out of what Decision 1 reads.
 
 ## Next steps
 
 - **The 9 motions without a vector.** On a machine with `requirements-rag.txt` installed, the same
   command (`evaluate --n 300 --engines decision`) predicts only the motions still missing.
-- **The government's opinion on every day.** Up to now only the 197 days of the sample have been read
-  (`python -m parliament.twin.opinion`, about an hour). A person should also check the 30 motions
-  of `reference/opinion_check.csv`.
+- **A check of the opinions by a person.** The 30 motions of `reference/opinion_check.csv` were
+  checked by a model only.
 - **Whether the sponsor accepts the rewording.** Read it together with the opinion. It decides
   the majority's vote on the "reworded" motions.
 - **The opposition's votes.** These are most of the errors left, and neither the sponsor nor the
   opinion helps much with them.
-- **Gemma for the reasons.** On the same sample, and then on the demo page.
-- **The demo page.** An invented text, the moment (government, house), optionally the government's
-  opinion as a scenario, and the hemicycle with the predicted votes and the reasons.
+- **Invented texts on the demo page.** They need the bge-m3 model (`requirements-rag.txt`) to find
+  the precedents.

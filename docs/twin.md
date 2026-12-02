@@ -243,6 +243,68 @@ The opinion adds less than expected, 1.6 points:
   on 91% of them. When the sponsor refuses the rewording, the majority votes against. The sponsor
   says so in the house before the vote, so it can be read too.
 
+## The final prediction: Decision 1 with the records
+
+Decision 1 alone stops at about 81%. Two steps were tried to go further, both with what is known
+before the day of the vote.
+
+**More to read for Decision 1** (`twin.py --context`, variants `context`, `context_opinion`,
+`context_sponsor` of `evaluate.py`). The input also gets:
+- each family's record in this government and house: its shares of yes, no and abstain on its own
+  side's motions and on the other side's;
+- its shares on earlier motions of the same issue, in the role it has now;
+- the other motions voted in the same house that day, with sponsor and subject but not outcome;
+- precedents from the same government and house first.
+
+On the 2,193 votes it moves Decision 1 from 79.0% to 80.7% without the sponsor (81.0% with the
+opinion): better on the majority and on the older governments, slightly worse under Meloni, and
+more inclined to "yes".
+
+**Weighing Decision 1 with the statistics** (`parliament/twin/records.py`, `parliament/twin/stack.py`).
+`records.py` computes for every vote, from the roll calls of earlier days in the same house and
+government, what the analyses say about the family: its agreement with the sponsor's family (in
+all and in the last 180 days), its votes with the majority's line, the majority's thermometer of
+the month before (docs/analysis.md, section 6), how often it sided with the opposition, members
+who left it in the last 90 days, and the government's age. `stack.py` then works in two stages,
+each trained year by year on the years before only:
+1. the combined predictor with these records, on all the votes: from 65.0% to 66.4% without the
+   sponsor, from 70.9% to 72.9% with it (17,529 votes from 2014 on);
+2. a logistic regression on Decision 1's probabilities and those of stage 1, on the sample.
+
+Three scenarios, by what is known about the motion (1,910 votes of the sample from 2015 on):
+
+| Scenario | What is known | Decision 1 alone | Final |
+|---|---|---|---|
+| blind | the text only (an invented text) | 79.5% | **82.1%** |
+| future | the text and its sponsor (a motion not yet voted) | 80.9% | **83.8%** |
+| debate | also the government's opinion given in the house | 81.1% | **83.4%** |
+
+In the "future" scenario the majority families are right 91.9% of the time, the opposition
+families 74.1%; on the motions of 2025 on, 83.2%.
+
+**How sure it is.** Each prediction comes with its probability, and the probability means what it
+says ("future" scenario):
+
+| Predictions at least this sure | Share of the votes | Right |
+|---|---|---|
+| 60% | 88% | 88.9% |
+| 80% | 73% | 93.6% |
+| 90% | 58% | 96.7% |
+
+**Tried, and left out** (no gain beyond noise on this sample):
+- a threshold of its own for abstentions: stage 2 rightly almost never predicts one (it gets 3 of
+  139 right), and moving the threshold trades as many wrong yes and no for each abstention found;
+- the answers of the families of the same side on the same motion;
+- precedents from the same government in stage 1 (-0.5 points without the sponsor, +0.6 with it);
+- the family itself in stage 2 (it lowered two scenarios by 0.4-0.7 points: too few motions).
+
+**The vote taken as truth.** Only the vote on the whole motion is used (`data.py`). 82 of the 2,416
+motions were also voted in parts; the 813 voted only in parts or only on the premise are left out.
+
+`python -m parliament.twin.stack` prints the report and writes `data/twin/stack.parquet` and
+`data/twin/eval/stack_report.csv`; it needs no API call once the variants above are in
+`data/twin/eval/`.
+
 ## Measuring it
 
 `parliament/twin/evaluate.py` takes the sample:
@@ -262,13 +324,17 @@ Points to watch:
 
 ## Next steps
 
-- **The 9 motions without a vector.** On a machine with `requirements-rag.txt` installed, the same
-  command (`evaluate --n 300 --engines decision`) predicts only the motions still missing.
+- **The 9 motions without a vector.** The context variants were run on all 300 motions; the earlier
+  variants still miss them (`evaluate --n 300 --engines decision` predicts only those missing).
+- **The final prediction on the demo page.** `apps/twin.py` shows Decision 1's own answer; it should
+  show stage 2 of `stack.py`, with stage 1 trained on all the votes before the motion.
+- **A larger sample.** Stage 2 learns from 290 motions; all 2,416 (about 5,000 Decision 1 requests)
+  would make it, and the figures above, firmer.
 - **A check of the opinions by a person.** The 30 motions of `reference/opinion_check.csv` were
   checked by a model only.
 - **Whether the sponsor accepts the rewording.** Read it together with the opinion. It decides
   the majority's vote on the "reworded" motions.
-- **The opposition's votes.** These are most of the errors left, and neither the sponsor nor the
-  opinion helps much with them.
+- **The opposition's votes.** These are most of the errors left (74% right against 92% for the
+  majority); neither the sponsor, the opinion nor the records help much with their abstentions.
 - **Invented texts on the demo page.** They need the bge-m3 model (`requirements-rag.txt`) to find
   the precedents.

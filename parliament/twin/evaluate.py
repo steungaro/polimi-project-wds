@@ -36,8 +36,11 @@ from parliament.twin.twin import Twin
 log = logging.getLogger("twin.evaluate")
 
 EVAL = OUT / "eval"
-# variant: (with the sponsor, with the government's opinion of parliament.twin.opinion)
-VARIANTS = {"no_sponsor": (False, False), "sponsor": (True, False), "opinion": (False, True)}
+# variant: (with the sponsor, with the government's opinion of parliament.twin.opinion, with the
+# families' records and the day's other motions: Twin.build(context=True))
+VARIANTS = {"no_sponsor": (False, False, False), "sponsor": (True, False, False), "opinion": (False, True, False),
+            "context": (False, False, True), "context_opinion": (False, True, True),
+            "context_sponsor": (True, False, True)}
 ENGINES = ["gemma", "decision"]
 RECENT = 2025  # from this year on, motions probably after the models' training data
 OVERLOADED = re.compile(r"\b(503|429|500|502|504)\b|high demand|overloaded|RESOURCE_EXHAUSTED", re.I)
@@ -64,14 +67,15 @@ def run(ids: list[str], engines: list[str], variants: list[str]) -> None:
     for i, mid in enumerate(ids, 1):
         for engine in engines:
             for variant in variants:
-                with_sponsor, with_opinion = VARIANTS[variant]
+                with_sponsor, with_opinion, context = VARIANTS[variant]
                 variant = f"{engine}_{variant}"
                 f = path(mid, variant)
                 if f.exists() and not json.loads(f.read_text())["error"]:
                     continue
                 try:
                     for attempt in range(3):
-                        p = twin.predict_motion(mid, with_sponsor, engine=engine, with_opinion=with_opinion)
+                        p = twin.predict_motion(mid, with_sponsor, engine=engine, with_opinion=with_opinion,
+                                                context=context)
                         if not (p.error and OVERLOADED.search(p.error)):
                             break
                         log.warning("%s: model overloaded, asking again in 2 minutes", mid)

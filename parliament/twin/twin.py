@@ -10,7 +10,11 @@ For a text and a date it gathers, without an LLM:
   confidence vote before the date in that house);
 - the earlier motions closest in meaning (bge-m3 vectors), with a one-line summary and how each
   family voted on them: the families' own precedents;
-- optionally who signed the text (a family), as for a real motion.
+- optionally who signed the text (a family), as for a real motion;
+- with context: each family's record in this government and house (how it voted on its side's
+  motions and on the other side's), its record on motions of the same issue, the other motions voted
+  in the same house that day (sponsor and subject, not their outcome), and precedents from the same
+  government and house first.
 Then one of two engines predicts each family's vote (yes, no or abstain):
 - "gemma": Gemma 4 decides first whether the majority accepts the motion (the majority votes as a
   block: on the opposition's motions its families vote yes when the motion passes and no when it
@@ -44,6 +48,8 @@ log = logging.getLogger("twin")
 
 MODELS = ["gemma-4-31b-it", "gemma-4-26b-a4b-it"]
 N_PRECEDENTS = 10
+N_SAME_GOVERNMENT = 6  # with context: precedents from the same government and house, of the 10
+N_SAME_DAY = 8
 MAX_TEXT = 3000
 POSITION_IT = {"yes": "sì", "no": "no", "abstain": "astenuto"}
 
@@ -123,13 +129,24 @@ class Twin:
             self._searcher = Searcher()
         return self._searcher.encode(text[:MAX_TEXT])
 
-    def precedents(self, v: np.ndarray, date: pd.Timestamp, exclude: str | None = None) -> pd.DataFrame:
-        """The earlier motions closest in meaning, with each family's vote (one row per motion)."""
+    def precedents(self, v: np.ndarray, date: pd.Timestamp, exclude: str | None = None,
+                   same: tuple[str, str] | None = None) -> pd.DataFrame:
+        """The earlier motions closest in meaning, with each family's vote (one row per motion).
+        same=(government, house): up to N_SAME_GOVERNMENT of them from that government and house,
+        the rest from any (the closest in words were often from another time and house)."""
         past = self.votes[(self.votes["date"].dt.normalize() < date.normalize()) & (self.votes["motion_id"] != exclude)]
         ids = pd.Index(past["motion_id"].unique()).intersection(self.vec.index)
         if not len(ids):
             return pd.DataFrame()
-        sims = pd.Series(self.vec.loc[ids].to_numpy() @ v, index=ids).nlargest(N_PRECEDENTS)
+        sims = pd.Series(self.vec.loc[ids].to_numpy() @ v, index=ids).sort_values(ascending=False)
+        if same:  # among the 50 closest only: a weak match from the same government is no precedent
+            pool = sims.head(50)
+            first = past.drop_duplicates("motion_id").set_index("motion_id")
+            near = first.loc[pool.index, ["government", "house"]].apply(tuple, axis=1) == same
+            top = pool[near.to_numpy()].head(N_SAME_GOVERNMENT)
+            sims = pd.concat([top, sims.drop(top.index)]).head(N_PRECEDENTS)
+        else:
+            sims = sims.head(N_PRECEDENTS)
         rows = past[past["motion_id"].isin(sims.index)]
         wide = rows.pivot_table(index="motion_id", columns="family", values="position", aggfunc="first")
         info = rows.drop_duplicates("motion_id").set_index("motion_id")[
@@ -139,6 +156,54 @@ class Twin:
         out["summary"] = self.summary.reindex(out.index).fillna("")
         return out.reset_index()
 
+    def record(self, date: pd.Timestamp, house: str, government: str, roles: dict,
+               issue: str | None = None, direction: str | None = None) -> list[str]:
+        """Each family's votes before the date in this government and house: on its own side's
+        motions and on the other side's (shares of yes, no, abstain); then, on any earlier motion
+        of the same issue and direction, in the role it has now."""
+        before = self.votes[self.votes["date"].dt.normalize() < date.normalize()]
+        now = before[(before["house"] == house) & (before["government"] == government)
+                     & before["sponsor_majority"].notna()]
+        now = now.assign(same_side=now["sponsor_majority"].astype(bool) == now["family_majority"].astype(bool))
+        lines = ["", f"Come ha votato ogni famiglia finora, nel {government}, in questa Camera "
+                     "(quote di sì / no / astenuto, e su quante mozioni):"]
+
+        def shares(df: pd.DataFrame) -> str:
+            if df.empty:
+                return "nessuna"
+            s = df["position"].value_counts(normalize=True)
+            return (f"sì {100 * s.get('yes', 0):.0f}%, no {100 * s.get('no', 0):.0f}%, "
+                    f"astenuto {100 * s.get('abstain', 0):.0f}% su {len(df)}")
+        for f in sorted(roles, key=FAMILY_ORDER.index):
+            mine = now[now["family"] == f]
+            lines.append(f"- {SHORT.get(f, f)}: sulle mozioni della propria parte {shares(mine[mine['same_side']])}; "
+                         f"su quelle dell'altra parte {shares(mine[~mine['same_side']])}")
+        if issue:
+            topic = before[before["issue"] == issue]
+            if direction and direction != "none":
+                topic = topic[topic["direction"] == direction]
+            lines += ["", f"Sulle mozioni precedenti dello stesso tema, in tutte e due le Camere ({issue}"
+                          + (f", {direction}" if direction and direction != "none" else "")
+                          + "), con lo stesso ruolo di oggi:"]
+            for f, role in sorted(roles.items(), key=lambda x: FAMILY_ORDER.index(x[0])):
+                mine = topic[(topic["family"] == f) & (topic["family_majority"] == (role == "majority"))]
+                lines.append(f"- {SHORT.get(f, f)}: {shares(mine)}")
+        return lines
+
+    def same_day(self, date: pd.Timestamp, house: str, exclude: str | None) -> list[str]:
+        """The other motions voted in the same house that day: who signed them and what they ask,
+        not how they ended."""
+        day = self.votes[(self.votes["date"].dt.normalize() == date.normalize()) & (self.votes["house"] == house)
+                         & (self.votes["motion_id"] != exclude)].drop_duplicates("motion_id").head(N_SAME_DAY)
+        if day.empty:
+            return []
+        lines = ["", "Altre mozioni votate lo stesso giorno in questa Camera (proponente e contenuto, non l'esito):"]
+        for r in day.itertuples():
+            spons = SHORT.get(r.sponsor_family, r.sponsor_family) if isinstance(r.sponsor_family, str) else "?"
+            side = "" if pd.isna(r.sponsor_majority) else (" (maggioranza)" if r.sponsor_majority else " (opposizione)")
+            lines.append(f"- di {spons}{side}: {self.summary.get(r.motion_id, '') or r.title}")
+        return lines
+
     def motion_text(self, motion_id: str) -> str:
         m = self.texts.loc[motion_id]
         body = f"Impegni: {m['commitments'] or ''}\n\nPremessa: {m['premise'] or ''}".strip()
@@ -147,11 +212,11 @@ class Twin:
     # ------------------------------------------------------------ the prompt
 
     def build(self, text: str, date: str, house: str, sponsor: str | None = None,
-              motion_id: str | None = None, opinion: str | None = None) -> Prediction:
+              motion_id: str | None = None, opinion: str | None = None, context: bool = False) -> Prediction:
         d = pd.Timestamp(date)
         government, roles = self.roles(d, house)
         v = self.vec.loc[motion_id].to_numpy() if motion_id in self.vec.index else self.vector(text)
-        prec = self.precedents(v, d, exclude=motion_id)
+        prec = self.precedents(v, d, exclude=motion_id, same=(government, house) if context else None)
         p = Prediction(date=f"{d:%Y-%m-%d}", house=house, government=government, families=roles, precedents=prec)
         lines = [f"Data: {d:%d/%m/%Y}. {'Camera dei deputati' if house == 'chamber' else 'Senato'}. "
                  f"Governo in carica: {government or 'non noto'}.", "", "Famiglie da prevedere e ruolo:"]
@@ -163,6 +228,11 @@ class Twin:
                          if sponsor in roles else "")]
         if OPINION_IT.get(opinion):
             lines += ["", f"Parere del Governo, espresso in Aula prima del voto: {OPINION_IT[opinion]}"]
+        if context:
+            own = self.votes[self.votes["motion_id"] == motion_id].head(1)
+            issue, direction = ((own.iloc[0]["issue"], own.iloc[0]["direction"]) if len(own) else (None, None))
+            lines += self.record(d, house, government, roles, issue, direction)
+            lines += self.same_day(d, house, motion_id)
         lines += ["", "Testo della mozione:", text[:MAX_TEXT], "", "Mozioni precedenti vicine per argomento:"]
         for i, r in enumerate(prec.itertuples(), 1):
             spons = SHORT.get(r.sponsor_family, r.sponsor_family) if isinstance(r.sponsor_family, str) else "?"
@@ -177,8 +247,8 @@ class Twin:
 
     def predict(self, text: str, date: str, house: str, sponsor: str | None = None,
                 motion_id: str | None = None, prompt_only: bool = False, engine: str = "gemma",
-                opinion: str | None = None) -> Prediction:
-        p = self.build(text, date, house, sponsor, motion_id, opinion)
+                opinion: str | None = None, context: bool = False) -> Prediction:
+        p = self.build(text, date, house, sponsor, motion_id, opinion, context)
         p.engine = engine
         if prompt_only or not p.families:
             return p
@@ -221,7 +291,8 @@ class Twin:
             p.votes[f] = {"position": a[f]["choice"], "block": block, "probabilities": probs}
 
     def predict_motion(self, motion_id: str, with_sponsor: bool = False, prompt_only: bool = False,
-                       engine: str = "gemma", with_opinion: bool = False, opinion: str | None = None) -> Prediction:
+                       engine: str = "gemma", with_opinion: bool = False, opinion: str | None = None,
+                       context: bool = False) -> Prediction:
         """A real motion, its own vote hidden: as it stood the day it was voted. With the
         government's opinion, the one given in the house before the vote (parliament.twin.opinion),
         or `opinion` as a scenario ("and if the government were against?")."""
@@ -230,7 +301,7 @@ class Twin:
         if opinion is None and with_opinion:
             opinion = self.opinions.get(motion_id)
         return self.predict(self.motion_text(motion_id), f"{row['date']:%Y-%m-%d}", row["house"], sponsor,
-                            motion_id, prompt_only, engine, opinion)
+                            motion_id, prompt_only, engine, opinion, context)
 
 
 EXPLAIN = """You explain the predicted votes of the party families of the Italian Parliament on a motion.
@@ -268,13 +339,14 @@ def main() -> None:
     p.add_argument("--opinion", choices=list(OPINION_IT), help="for --text: the government's opinion, as a scenario")
     p.add_argument("--prompt-only", action="store_true")
     p.add_argument("--engine", default="gemma", choices=["gemma", "decision"])
+    p.add_argument("--context", action="store_true", help="for --motion: add the families' records and the day")
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
     for noisy in ("sentence_transformers", "transformers", "httpx", "huggingface_hub", "urllib3"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     t = Twin()
     if a.motion:
-        r = t.predict_motion(a.motion, a.with_sponsor, a.prompt_only, a.engine, a.with_opinion)
+        r = t.predict_motion(a.motion, a.with_sponsor, a.prompt_only, a.engine, a.with_opinion, context=a.context)
     elif a.text:
         r = t.predict(a.text, a.date, a.house, a.sponsor, prompt_only=a.prompt_only, engine=a.engine,
                       opinion=a.opinion)

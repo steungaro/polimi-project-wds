@@ -15,7 +15,12 @@ Three scenarios, by what is known about the motion:
 - blind: its text only (no sponsor, no government opinion): an invented text;
 - future: its text and its sponsor, as for a motion not yet voted;
 - debate: also the government's opinion given in the house before the vote.
-Writes data/twin/stack.parquet (the predictions) and data/twin/eval/stack_report.csv.
+Writes data/twin/stack.parquet (the predictions), data/twin/stack_train.parquet (what stage 2
+learns from) and data/twin/eval/stack_report.csv.
+
+Final predicts one motion the same way, for the demo page (apps/twin.py): stage 1 trained on all
+the votes before the motion's day, stage 2 on the sample's votes before it, given Decision 1's
+answers to the scenario's two variants.
 """
 
 import json
@@ -35,6 +40,8 @@ from parliament.twin.records import RECORDS
 log = logging.getLogger("twin.stack")
 
 STACK = OUT / "stack.parquet"
+STACK_TRAIN = OUT / "stack_train.parquet"
+MIN_TRAIN = 200  # fewer sample votes before the motion: stage 2 is not trained, Decision 1's answer stands
 RECORD_COLS = ["with_line", "month_split", "month_dissent", "month_defeats", "month_departures",
                "month_n_alarms", "drift", "left_90", "government_days"]
 SPONSOR_RECORD_COLS = ["agree_sponsor", "agree_sponsor_recent"]
@@ -74,16 +81,21 @@ def decision_answers(variant: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def stacked(df: pd.DataFrame, variants: list[str], sponsor: bool, opinion: bool) -> tuple[pd.Series, pd.Series]:
-    """Stage 2 on the votes with every variant's answer: year by year, trained on earlier years.
-    The predicted position and its probability (how sure the prediction is)."""
+def stage2_features(df: pd.DataFrame, variants: list[str], sponsor: bool, opinion: bool) -> pd.DataFrame:
     stage1 = "records_sponsor" if sponsor else "records"
     cols = [f"{v}_{p}" for v in variants for p in POSITIONS] + [f"{stage1}_{p}" for p in POSITIONS]
-    x = df[cols].copy()
+    x = df[cols].astype(float).copy()
     x["majority"] = df["family_majority"].astype(float)
     if opinion:
         for k in OPINION_KINDS:
             x[f"opinion_{k}"] = (df["opinion"] == k).astype(float)
+    return x
+
+
+def stacked(df: pd.DataFrame, variants: list[str], sponsor: bool, opinion: bool) -> tuple[pd.Series, pd.Series]:
+    """Stage 2 on the votes with every variant's answer: year by year, trained on earlier years.
+    The predicted position and its probability (how sure the prediction is)."""
+    x = stage2_features(df, variants, sponsor, opinion)
     year = df["date"].dt.year
     pred = pd.Series(index=df.index, dtype=object)
     sure = pd.Series(index=df.index, dtype=float)
@@ -95,6 +107,56 @@ def stacked(df: pd.DataFrame, variants: list[str], sponsor: bool, opinion: bool)
         p = pd.DataFrame(m.predict_proba(x[test]), index=x.index[test], columns=m.classes_)
         pred[test], sure[test] = p.idxmax(axis=1), p.max(axis=1)
     return pred, sure
+
+
+class Final:
+    """The final prediction for one motion, as stack.py measures it, for the demo page."""
+
+    def __init__(self):
+        self.base = pd.read_parquet(PREDICTIONS).merge(pd.read_parquet(RECORDS), on=["motion_id", "family"])
+        self.base["day"] = self.base["date"].dt.normalize()
+        self.x = {s: features(self.base, s).join(self.base[RECORD_COLS + (SPONSOR_RECORD_COLS if s else [])])
+                  for s in (False, True)}
+        self.train = pd.read_parquet(STACK_TRAIN) if STACK_TRAIN.exists() else pd.DataFrame()
+
+    def stage1(self, motion_id: str, sponsor: bool) -> pd.DataFrame:
+        """Each family's probabilities from the records, trained on every earlier day's votes."""
+        rows = self.base["motion_id"] == motion_id
+        before = self.base["day"] < self.base.loc[rows, "day"].iloc[0]
+        x = self.x[sponsor]
+        m = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.05, random_state=0)
+        m.fit(x[before], self.base.loc[before, "position"])
+        p = pd.DataFrame(m.predict_proba(x[rows]), columns=m.classes_).reindex(columns=POSITIONS, fill_value=0.0)
+        return p.set_index(self.base.loc[rows, "family"].to_numpy())
+
+    def predict(self, motion_id: str, scenario: str, answers: dict, opinion: str | None = None) -> dict:
+        """answers: {variant: {family: {"yes": p, "no": p, "abstain": p}}}, Decision 1's for the two
+        variants of the scenario. Returns {family: {"position", "probabilities"}}; Decision 1's own
+        answer to the first variant where stage 2 has too little to learn from."""
+        variants, sponsor, with_opinion = SCENARIOS[scenario]
+        first = answers[variants[0]]
+        s1 = self.stage1(motion_id, sponsor)
+        stage1 = "records_sponsor" if sponsor else "records"
+        rows = self.base[self.base["motion_id"] == motion_id].set_index("family")
+        fams = [f for f in first if f in s1.index and all(f in answers[v] for v in variants)]
+        now = pd.DataFrame({"family_majority": rows.loc[fams, "family_majority"].to_numpy(),
+                            "opinion": opinion or "none"}, index=fams)
+        for v in variants:
+            for p in POSITIONS:
+                now[f"{v}_{p}"] = [answers[v][f].get(p, 0.0) for f in fams]
+        for p in POSITIONS:
+            now[f"{stage1}_{p}"] = s1.loc[fams, p].to_numpy()
+        day = rows["date"].iloc[0].normalize()
+        t = self.train
+        if not t.empty:
+            t = t[(t["date"] < day) & (t["motion_id"] != motion_id)].dropna(
+                subset=[f"{v}_{p}" for v in variants for p in POSITIONS])
+        if len(t) < MIN_TRAIN or t["position"].nunique() < 3:
+            return {f: {"position": max(first[f], key=first[f].get), "probabilities": first[f]} for f in first}
+        m = LogisticRegression(max_iter=4000).fit(stage2_features(t, variants, sponsor, with_opinion), t["position"])
+        proba = pd.DataFrame(m.predict_proba(stage2_features(now, variants, sponsor, with_opinion)),
+                             index=fams, columns=m.classes_)
+        return {f: {"position": proba.loc[f].idxmax(), "probabilities": proba.loc[f].to_dict()} for f in fams}
 
 
 def main() -> None:
@@ -122,6 +184,13 @@ def main() -> None:
                      "before": (sub["combined_sponsor"] == sub["position"]).mean(),
                      "after": (sub["records_sponsor"] == sub["position"]).mean()})
     out = base[["motion_id", "family", "records", "records_sponsor"]].copy()
+    train = base[["motion_id", "family", "date", "position", "family_majority", "opinion"]
+                 + [f"{n}_{p}" for n in ("records", "records_sponsor") for p in POSITIONS]]
+    for v in sorted({v for variants, _, _ in SCENARIOS.values() for v in variants}):
+        answers = decision_answers(v)
+        if not answers.empty:
+            train = train.merge(answers, on=["motion_id", "family"], how="left")
+    train[train.filter(like="decision_").notna().any(axis=1)].to_parquet(STACK_TRAIN, index=False)
     for scenario, (variants, sponsor, opinion) in SCENARIOS.items():
         df = base
         for v in variants:

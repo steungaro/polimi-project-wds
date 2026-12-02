@@ -65,6 +65,19 @@
         "8505"
       ],
       "port": 8505
+    },
+    {
+      "name": "twin",
+      "runtimeExecutable": ".venv/bin/streamlit",
+      "runtimeArgs": [
+        "run",
+        "apps/twin.py",
+        "--server.headless",
+        "true",
+        "--server.port",
+        "8506"
+      ],
+      "port": 8506
     }
   ]
 }

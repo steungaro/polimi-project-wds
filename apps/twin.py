@@ -3,18 +3,21 @@
 Run from the project folder (needs data/twin/ built and GEMINI_API_KEY in .env):
     .venv/bin/streamlit run apps/twin.py
 
-Pick a real motion (listed by the short titles of parliament.twin.titles) and answer two
-questions: should the simulator know who signed it, and the government's opinion given in the
-house before the vote? The models are called only when the button is
-pressed. The simulator sees the motion as it stood on the day it was voted, with its own vote and
-every later vote hidden, and predicts how each party family votes (Gemini Decision 1), with one
-sentence on why (Gemini 3.5 Flash Lite, citing the earlier motions it was shown). The page shows
-the predicted hemicycle and each family's vote; a second tab shows how the vote really went.
+Pick a real motion (listed by the short titles of parliament.twin.titles) and what the simulator
+knows about it: the text only, the text and who signed it (a motion not yet voted), or also the
+government's opinion given in the house before the vote. The models are called only when the
+button is pressed. The simulator sees the motion as it stood on the day it was voted, with its own
+vote and every later vote hidden. Gemini Decision 1 answers twice (with and without the families'
+records and the day's other motions), and parliament.twin.stack weighs its answers with the
+statistics of the earlier votes: that is each family's predicted vote, with how sure it is. Gemini
+3.5 Flash Lite writes one sentence on why, citing the earlier motions shown. The page shows the
+predicted hemicycle and each family's vote; a second tab shows how the vote really went.
 
 The seats are those of the real roll call; families the simulator does not predict (the mixed group,
 members without a group) are left blank.
 """
 
+import dataclasses
 import html
 import re
 import sys
@@ -29,6 +32,7 @@ from parliament.rag import hemicycle  # noqa: E402
 from parliament.rag.answer import SHORT  # noqa: E402
 from parliament.rag.votes import FAMILY_ORDER, Votes  # noqa: E402
 from parliament.twin.opinion import POSITION as OPINION_IT  # noqa: E402
+from parliament.twin.stack import SCENARIOS, Final  # noqa: E402
 from parliament.twin.titles import TITLES  # noqa: E402
 from parliament.twin.twin import Twin, explain  # noqa: E402
 
@@ -41,10 +45,10 @@ T = {
                  "andata, e prevede come vota ogni partito.",
         "pick": "Mozione", "pick_ph": "Scrivi una parola per cercare…",
         "text": "Leggi la mozione",
-        "q_sponsor": "Il simulatore deve sapere chi ha presentato la mozione?",
-        "no": "No", "yes_sponsor": "Sì: {s}",
-        "q_opinion": "Deve sapere il parere del Governo?",
-        "op_real": "Sì: {o}",
+        "q_scenario": "Cosa sa il simulatore?",
+        "scenario": {"blind": "Solo il testo",
+                     "future": "Il testo e chi l'ha presentata ({s}): come per un voto futuro",
+                     "debate": "Anche il parere del Governo in Aula ({o})"},
         "no_opinion": "Il parere del Governo su questa mozione non è stato trovato nei resoconti.",
         "go": "Calcola la previsione",
         "stale": "Hai cambiato le risposte: premi «Calcola la previsione» per aggiornarla.",
@@ -66,12 +70,16 @@ T = {
         "prec_line": "**[P{i}]** {d}, {h} · di {s} · {o}. {summary}",
         "about": "Come funziona e quanto è affidabile",
         "about_text": "Il simulatore riceve il testo della mozione, la data, il governo in carica, quali partiti lo "
-                      "sostengono e le 10 mozioni precedenti più vicine per argomento, con il voto di ogni partito. "
-                      "Gemini Decision 1 sceglie il voto di ogni partito; Gemini 3.5 Flash Lite scrive il perché. "
+                      "sostengono e le 10 mozioni precedenti più vicine per argomento, con il voto di ogni partito; in "
+                      "una seconda lettura anche come ha votato finora ogni partito in quel governo e le altre "
+                      "mozioni del giorno. Gemini Decision 1 risponde alle due letture, e le sue risposte sono pesate "
+                      "con le statistiche dei voti precedenti (l'accordo con chi ha presentato la mozione, il voto "
+                      "con la maggioranza, il termometro della maggioranza…). Gemini 3.5 Flash Lite scrive il perché. "
                       "Il voto vero e quelli successivi restano nascosti.\n\n"
-                      "Su 290 mozioni con il voto nascosto indovina il 79% dei voti dei partiti (80% se sa chi ha "
-                      "presentato la mozione, 81% con il parere del governo). Un modello statistico sugli stessi dati "
-                      "si ferma al 66-74%. Sbaglia soprattutto i voti dell'opposizione.",
+                      "Su 290 mozioni con il voto nascosto indovina l'82% dei voti dei partiti con il solo testo, "
+                      "l'84% sapendo chi l'ha presentata, l'83% con il parere del Governo; il miglior modello "
+                      "statistico si ferma al 66-73%. Quando è sicuro almeno al 90% (più di metà dei voti) indovina "
+                      "il 96-97%. Sbaglia soprattutto i voti dell'opposizione.",
         "summary_note": "",
     },
     "en": {
@@ -80,10 +88,10 @@ T = {
                  "went, and predicts how each party votes.",
         "pick": "Motion", "pick_ph": "Type a word to search…",
         "text": "Read the motion",
-        "q_sponsor": "Should the simulator know who signed the motion?",
-        "no": "No", "yes_sponsor": "Yes: {s}",
-        "q_opinion": "Should it know the government's opinion?",
-        "op_real": "Yes: {o}",
+        "q_scenario": "What does the simulator know?",
+        "scenario": {"blind": "The text only",
+                     "future": "The text and who signed it ({s}): as for a vote to come",
+                     "debate": "Also the government's opinion in the house ({o})"},
         "no_opinion": "The government's opinion on this motion was not found in the reports.",
         "go": "Compute the prediction",
         "stale": "You changed the answers: press “Compute the prediction” to update it.",
@@ -104,12 +112,16 @@ T = {
         "prec_line": "**[P{i}]** {d}, {h} · by {s} · {o}. {summary}",
         "about": "How it works and how reliable it is",
         "about_text": "The simulator gets the text of the motion, the date, the government in office, which parties "
-                      "support it and the 10 earlier motions closest in subject, with every party's vote. Gemini "
-                      "Decision 1 chooses each party's vote; Gemini 3.5 Flash Lite writes why. The real vote and "
-                      "every later one stay hidden.\n\n"
-                      "On 290 motions with their votes hidden it gets 79% of the parties' votes right (80% knowing "
-                      "who signed the motion, 81% with the government's opinion). A statistical model on the same "
-                      "data gets 66-74%. Most of its errors are on the opposition's votes.",
+                      "support it and the 10 earlier motions closest in subject, with every party's vote; in a "
+                      "second reading also how each party has voted so far under that government and the day's "
+                      "other motions. Gemini Decision 1 answers both readings, and its answers are weighed with the "
+                      "statistics of earlier votes (agreement with the sponsor, votes with the majority, the "
+                      "majority's thermometer…). Gemini 3.5 Flash Lite writes why. The real vote and every later one "
+                      "stay hidden.\n\n"
+                      "On 290 motions with their votes hidden it gets 82% of the parties' votes right from the text "
+                      "only, 84% knowing who signed the motion, 83% with the government's opinion; the best "
+                      "statistical model gets 66-73%. When at least 90% sure (more than half of the votes) it is "
+                      "right 96-97% of the time. Most of its errors are on the opposition's votes.",
         "summary_note": "Motion texts and the reasons citing them are in Italian.",
     },
 }
@@ -159,15 +171,32 @@ def catalogue() -> pd.DataFrame:
     return m.sort_values("date", ascending=False).set_index("motion_id")
 
 
-@st.cache_data(show_spinner=False, max_entries=64)
-def predict(motion_id: str, with_sponsor: bool, opinion: str | None) -> dict:
-    return {"p": twin().predict_motion(motion_id, with_sponsor, engine="decision", opinion=opinion)}
+@st.cache_resource(show_spinner=False)
+def final() -> Final:
+    return Final()
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
-def reasons(motion_id: str, with_sponsor: bool, opinion: str | None, lang: str) -> dict:
+def predict(motion_id: str, scenario: str) -> dict:
+    """Decision 1 on both readings of the scenario, weighed with the statistics (parliament.twin.stack).
+    If the second reading fails, Decision 1's first answer stands."""
+    tw = twin()
+    variants, sponsor, with_opinion = SCENARIOS[scenario]
+    opinion = tw.opinions.get(motion_id) if with_opinion else None
+    plain = tw.predict_motion(motion_id, sponsor, engine="decision", opinion=opinion)
+    if plain.error or not plain.votes:
+        return {"p": plain}
+    more = tw.predict_motion(motion_id, sponsor, engine="decision", opinion=opinion, context=True)
+    if more.error or not more.votes:
+        return {"p": plain}
+    answers = {v: {f: x["probabilities"] for f, x in r.votes.items()} for v, r in zip(variants, (plain, more))}
+    return {"p": dataclasses.replace(plain, votes=final().predict(motion_id, scenario, answers, opinion))}
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def reasons(motion_id: str, scenario: str, lang: str) -> dict:
     try:
-        return explain(predict(motion_id, with_sponsor, opinion)["p"], lang)
+        return explain(predict(motion_id, scenario)["p"], lang)
     except Exception:  # the votes stand without the reasons
         return {}
 
@@ -244,20 +273,15 @@ with st.expander(t["text"]):
 sponsor = motion["sponsor_family"]
 real_op = twin().opinions.get(motion_id)
 has_real_op = isinstance(real_op, str) and real_op in OPINION_EN
-with_sponsor = False
-if isinstance(sponsor, str):
-    with_sponsor = st.radio(t["q_sponsor"], [False, True], horizontal=True, key=f"sp_{motion_id}",
-                            format_func=lambda x: t["yes_sponsor"].format(s=party(sponsor)) if x else t["no"])
-opinion = None
-if has_real_op:
-    with_opinion = st.radio(t["q_opinion"], [False, True], horizontal=True, key=f"op_{motion_id}",
-                            format_func=lambda x: t["op_real"].format(o=opinion_name(real_op, lang)) if x else t["no"])
-    opinion = real_op if with_opinion else None
-else:
+scenarios = ["blind"] + (["future"] if isinstance(sponsor, str) else []) + (["debate"] if has_real_op else [])
+scenario = st.radio(t["q_scenario"], scenarios, index=scenarios.index("future") if "future" in scenarios else 0,
+                    key=f"sc_{motion_id}", format_func=lambda s: t["scenario"][s].format(
+                        s=party(sponsor), o=opinion_name(real_op, lang) if has_real_op else ""))
+if not has_real_op:
     st.caption(t["no_opinion"])
 
 # the models are called only on the button: each prediction costs requests on the free tier
-key = (motion_id, bool(with_sponsor), opinion)
+key = (motion_id, scenario)
 if st.button(t["go"], type="primary", icon=":material/how_to_vote:"):
     st.session_state.asked = key
 asked = st.session_state.get("asked")

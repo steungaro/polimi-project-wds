@@ -1,4 +1,5 @@
-"""A small client for the Gemini API: Gemini 3.5 Flash Lite, with the open Gemma 4 as fallback.
+"""A small client for the Gemini API: Gemini 3.5 Flash Lite, with the open Gemma 4 as fallback, and
+Gemini Decision 1 (decide()).
 
 The key is read from the environment (GEMINI_API_KEY) or from the file .env at the project root,
 which git ignores. Never put a key in the code or in a commit. Keys of other projects (each person
@@ -29,7 +30,8 @@ log = logging.getLogger("llm")
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 MODELS = ["gemini-3.5-flash-lite", "gemma-4-31b-it"]
 # free tier per project: (requests, tokens) per minute, a little under the limits shown in AI Studio
-LIMITS = {"gemini-3.5-flash-lite": (14, 240_000), "gemma": (28, 15_000)}
+LIMITS = {"gemini-3.5-flash-lite": (14, 240_000), "gemma": (28, 15_000),
+          "gemini-decision-1": (190, 45_000)}
 # reasoning before answering: a short one for Flash Lite (without it, it contradicted its own sources
 # and closed answers with "the sources say nothing more"); none for Gemma (a minute or more each)
 THINKING = {"flash-lite": "low", "gemma": "minimal"}
@@ -190,3 +192,43 @@ def parse_json(text: str) -> dict:
     if not m:
         raise LLMError(f"no JSON in the answer: {text[:200]}")
     return json.loads(m.group(0))
+
+
+# ------------------------------------------------------------ Gemini Decision 1
+
+DECISIONS_URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
+DECISION_MODEL = "gemini-decision-1"
+
+
+def decide(input_text: str, questions: dict, attempts: int = 4, timeout: int = 60) -> dict:
+    """Gemini Decision 1: calibrated answers to many questions on one shared input, in one pass.
+
+    questions: {key: {"type": "noul" | "choice" | "score", "instructions": ..., "criteria": ...}}
+    ("noul" is yes/no; "choice" has criteria {option: description}). Returns {"answers", "usage",
+    "seconds"}: for each key the probability of yes ("noul") or the chosen option with the
+    probability of each ("choice", "probabilities"). It gives no explanation."""
+    body = {"model": DECISION_MODEL, "input": input_text, "questions": questions}
+    estimate = (len(input_text) + len(json.dumps(questions))) // 3
+    t0, errors = time.perf_counter(), []
+    for attempt in range(attempts):
+        key, budget = pick_key(DECISION_MODEL)
+        budget.wait(estimate)
+        try:
+            r = requests.post(DECISIONS_URL, headers={"x-goog-api-key": key}, json=body, timeout=timeout)
+        except requests.RequestException as e:
+            errors.append(str(e))
+            time.sleep(2 ** attempt)
+            continue
+        if r.status_code == 200:
+            out = r.json()
+            budget.correct(estimate, int(out.get("usage", {}).get("total_input_tokens", estimate)))
+            out["seconds"] = round(time.perf_counter() - t0, 2)
+            return out
+        errors.append(f"{r.status_code} {r.text[:200]}")
+        if r.status_code == 429:
+            budget.fill()
+        if r.status_code in (429, 500, 502, 503, 504):
+            time.sleep(5 * 2 ** attempt)
+            continue
+        break
+    raise LLMError(f"{DECISION_MODEL}: " + " | ".join(errors[-2:]))

@@ -76,8 +76,8 @@ T = {
                       "con le statistiche dei voti precedenti (l'accordo con chi ha presentato la mozione, il voto "
                       "con la maggioranza, il termometro della maggioranza…). Gemini 3.5 Flash Lite scrive il perché. "
                       "Il voto vero e quelli successivi restano nascosti.\n\n"
-                      "Su 290 mozioni con il voto nascosto indovina l'82% dei voti dei partiti con il solo testo, "
-                      "l'84% sapendo chi l'ha presentata, l'83% con il parere del Governo; il miglior modello "
+                      "Su 765 mozioni con il voto nascosto indovina l'82% dei voti dei partiti con il solo testo, "
+                      "l'84,5% sapendo chi l'ha presentata, l'84% con il parere del Governo; il miglior modello "
                       "statistico si ferma al 66-73%. Quando è sicuro almeno al 90% (più di metà dei voti) indovina "
                       "il 96-97%. Sbaglia soprattutto i voti dell'opposizione.",
         "summary_note": "",
@@ -118,8 +118,8 @@ T = {
                       "statistics of earlier votes (agreement with the sponsor, votes with the majority, the "
                       "majority's thermometer…). Gemini 3.5 Flash Lite writes why. The real vote and every later one "
                       "stay hidden.\n\n"
-                      "On 290 motions with their votes hidden it gets 82% of the parties' votes right from the text "
-                      "only, 84% knowing who signed the motion, 83% with the government's opinion; the best "
+                      "On 765 motions with their votes hidden it gets 82% of the parties' votes right from the text "
+                      "only, 84.5% knowing who signed the motion, 84% with the government's opinion; the best "
                       "statistical model gets 66-73%. When at least 90% sure (more than half of the votes) it is "
                       "right 96-97% of the time. Most of its errors are on the opposition's votes.",
         "summary_note": "Motion texts and the reasons citing them are in Italian.",

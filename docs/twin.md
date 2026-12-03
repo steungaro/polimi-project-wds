@@ -11,7 +11,7 @@ the vote.
 .venv/bin/python -m parliament.twin.combined      # a statistical predictor learning from them
 .venv/bin/python -m parliament.twin.opinion       # the government's opinion, read from the reports
 .venv/bin/python -m parliament.twin.records       # what the analyses say about each family on the day
-.venv/bin/python -m parliament.twin.evaluate --n 300 --engines decision \
+.venv/bin/python -m parliament.twin.evaluate --n 900 --engines decision \
     --variants no_sponsor sponsor opinion context context_sponsor context_opinion   # Decision 1, votes hidden
 .venv/bin/python -m parliament.twin.stack         # the final prediction and its report (no API call)
 .venv/bin/python -m parliament.twin.twin --motion aic1_00253_19 --engine decision --context --prompt-only
@@ -87,54 +87,57 @@ motions are listed by short titles in Italian and English (`reference/motion_tit
 
 ## Final test
 
-A sample of 300 texts, 100 per legislature, drawn at random from the second year of each
-legislature on (`evaluate.py`). Decision 1 was run on each with six variants; the figures cover the
-1,910 votes from 2015 on that have every variant, so that stage 2 always has earlier years to learn
-from.
+A sample of 900 texts, 300 per legislature, drawn at random from the second year of each
+legislature on (`evaluate.py`). Decision 1 was run on each with six variants (27 texts without a
+stored vector of their text, needed for the precedents, are left out); the figures cover the 5,741
+votes on 765 texts from 2015 on that have every variant, so that stage 2 always has earlier years
+to learn from.
 
 | Scenario | Simple predictor | Statistical | Decision 1 alone | **Final** |
 |---|---|---|---|---|
-| blind (text only) | 65% (issue) | 66% | 79.5% | **82.1%** |
-| future (text and sponsor) | 67% (similar_side) | 73% | 80.9% | **83.8%** |
-| debate (also the opinion) | – | – | 81.1% | **83.4%** |
+| blind (text only) | 65% (issue) | 66% | 79.6% | **82.1%** |
+| future (text and sponsor) | 67% (similar_side) | 73% | 81.0% | **84.5%** |
+| debate (also the opinion) | – | – | 81.7% | **84.3%** |
 
 The simple and statistical figures are those of all the 17,529 votes from 2014 on; "statistical"
 is stage 1 with the records (66.4% and 72.9%, from 65.0% and 70.9% without them).
 
 In the future scenario:
-- **Majority and opposition:** the majority families are right 91.9% of the time, the opposition
-  families 74.1%.
-- **The two houses:** Chamber 84.1% (1,456 votes), Senate 83.0% (454).
-- **Recent motions:** 83.2% on those of 2025 on, probably after the models' training data.
+- **Majority and opposition:** the majority families are right 90.7% of the time, the opposition
+  families 77.0%.
+- **The two houses:** Chamber 84.4% (4,394 votes), Senate 84.8% (1,347).
+- **Recent motions:** 85.8% on those of 2025 on, probably after the models' training data. Stage 2
+  adds 1 to 3 points there too (blind: 81.0% to 81.9%; future: 82.9% to 85.8%).
 
 **How sure it is.** Each prediction comes with its probability, and the probability means what it
 says (future scenario):
 
 | Predictions at least this sure | Share of the votes | Right |
 |---|---|---|
-| 60% | 88% | 88.9% |
-| 80% | 73% | 93.6% |
-| 90% | 58% | 96.7% |
+| 60% | 88% | 89.5% |
+| 80% | 73% | 93.8% |
+| 90% | 58% | 96.8% |
 
 `python -m parliament.twin.stack` prints the full report (`data/twin/eval/stack_report.csv`).
 
 ## What we learned
 
 **Decision 1 does far better than statistics on the hard votes.** On the other side's motions it
-gets about 75% without the sponsor, against 55% for the statistical predictor. Its own answer per
-family also beats making the majority vote as a block, by 2 to 4 points.
+gets about 73% without the sponsor, against 57% for the statistical predictor. Its own answer per
+family also beats making the majority vote as a block, by up to 3 points, in every variant but one
+(with the records and the opinion the block is 0.6 points better).
 
 **It does not seem to remember the votes.** If it knew the outcomes it would do better on older
-motions. It does not (Decision 1 alone, 291 motions):
+motions. It does not (Decision 1 alone, 873 motions):
 
 | Period | Motions | Votes | Statistical, sponsor | Decision 1 | Decision 1, sponsor |
 |---|---|---|---|---|---|
-| before 2025 | 215 | 1,610 | 73.5% | 78.4% | 79.2% |
-| 2025 on | 76 | 589 | 75.9% | 80.5% | 82.9% |
+| before 2025 | 657 | 4,920 | 74.9% | 78.3% | 79.7% |
+| 2025 on | 216 | 1,687 | 73.4% | 81.0% | 82.9% |
 
 Under Meloni the majority rejects the opposition's motions almost always, so recent motions are
 easier for anyone who knows the sponsor. Without the sponsor, Decision 1's margin over the
-statistics is wider on the recent motions (19.5 points against 9.8), which points away from memory.
+statistics is wider on the recent motions (19.2 points against 9.2), which points away from memory.
 
 **The government's opinion helps less than expected.** `parliament/twin/opinion.py` reads it with
 Decision 1 from the reports of the 614 days with a motion vote: the government's speeches that
@@ -157,11 +160,11 @@ majority's votes from the text and the precedents, and the opposition's votes, w
 are, barely depend on it.
 
 **Reading more helps Decision 1 only a little.** With each family's record and the day's other
-motions it goes from 79.0% to 80.7% without the sponsor (81.0% with the opinion): better on the
-majority and on older governments, slightly worse under Meloni. The gain comes from weighing its
-answers with the statistics (stage 2): about 3 points in every scenario.
+motions it goes from 79.0% to 80.2% without the sponsor (81.5% with the opinion): better before
+2025 (80.7% against 78.3%), worse from 2025 on (78.5% against 81.0%). The gain comes from weighing
+its answers with the statistics (stage 2): 2.5 to 3.5 points depending on the scenario.
 
-**Tried and left out** (no gain beyond noise on this sample):
+**Tried and left out** (no gain beyond noise on the first 300 texts of the sample):
 - a threshold of its own for abstentions: stage 2 rightly almost never predicts one (3 of 139
   right), and moving the threshold trades as many wrong yes and no for each abstention found;
 - the answers of the other families of the same side on the same motion;
@@ -173,8 +176,8 @@ answers with the statistics (stage 2): about 3 points in every scenario.
 - **Only the past.** Stage 1 is trained on the years before the vote (the demo: on every earlier
   day), stage 2 on the sample's earlier years, the records count only earlier days
   (`tests/test_twin_records.py`), and Decision 1 sees no later vote.
-- **A sample.** Stage 2 learns from 290 texts; the figures are within about ±2 points. All 2,416
-  texts (about 5,000 Decision 1 requests) would make both firmer.
+- **A sample.** Stage 2 learns from 765 texts; the figures are within about ±1.2 points. All 2,416
+  texts (about 9,000 more Decision 1 requests) would make both firmer.
 - **One check by a model.** The opinions were checked against another model, not a person.
 
 ## Limits of the system

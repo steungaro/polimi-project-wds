@@ -247,14 +247,18 @@ class Twin:
 
     def build(self, text: str, date: str, house: str, sponsor: str | None = None,
               motion_id: str | None = None, opinion: str | None = None, context: bool = False,
-              vector: np.ndarray | None = None) -> Prediction:
+              vector: np.ndarray | None = None, with_precedents: bool = True) -> Prediction:
+        """with_precedents=False: no earlier motions in the input, to measure what the retrieval adds."""
         d = pd.Timestamp(date)
         government, roles = self.roles(d, house)
-        if vector is not None:
-            v = vector
+        if not with_precedents:
+            prec = pd.DataFrame()
         else:
-            v = self.vec.loc[motion_id].to_numpy() if motion_id in self.vec.index else self.vector(text)
-        prec = self.precedents(v, d, exclude=motion_id, same=(government, house) if context else None)
+            if vector is not None:
+                v = vector
+            else:
+                v = self.vec.loc[motion_id].to_numpy() if motion_id in self.vec.index else self.vector(text)
+            prec = self.precedents(v, d, exclude=motion_id, same=(government, house) if context else None)
         p = Prediction(date=f"{d:%Y-%m-%d}", house=house, government=government, families=roles, precedents=prec)
         lines = [f"Data: {d:%d/%m/%Y}. {'Camera dei deputati' if house == 'chamber' else 'Senato'}. "
                  f"Governo in carica: {government or 'non noto'}.", "", "Famiglie da prevedere e ruolo:"]
@@ -271,7 +275,9 @@ class Twin:
             issue, direction = ((own.iloc[0]["issue"], own.iloc[0]["direction"]) if len(own) else (None, None))
             lines += self.record(d, house, government, roles, issue, direction)
             lines += self.same_day(d, house, motion_id)
-        lines += ["", "Testo della mozione:", text[:MAX_TEXT], "", "Mozioni precedenti vicine per argomento:"]
+        lines += ["", "Testo della mozione:", text[:MAX_TEXT]]
+        if with_precedents:
+            lines += ["", "Mozioni precedenti vicine per argomento:"]
         for i, r in enumerate(prec.itertuples(), 1):
             spons = SHORT.get(r.sponsor_family, r.sponsor_family) if isinstance(r.sponsor_family, str) else "?"
             side = "" if pd.isna(r.sponsor_majority) else (" (maggioranza)" if r.sponsor_majority else " (opposizione)")
@@ -285,8 +291,9 @@ class Twin:
 
     def predict(self, text: str, date: str, house: str, sponsor: str | None = None,
                 motion_id: str | None = None, prompt_only: bool = False, engine: str = "gemma",
-                opinion: str | None = None, context: bool = False, vector: np.ndarray | None = None) -> Prediction:
-        p = self.build(text, date, house, sponsor, motion_id, opinion, context, vector)
+                opinion: str | None = None, context: bool = False, vector: np.ndarray | None = None,
+                with_precedents: bool = True) -> Prediction:
+        p = self.build(text, date, house, sponsor, motion_id, opinion, context, vector, with_precedents)
         p.engine = engine
         if prompt_only or not p.families:
             return p
@@ -330,7 +337,7 @@ class Twin:
 
     def predict_motion(self, motion_id: str, with_sponsor: bool = False, prompt_only: bool = False,
                        engine: str = "gemma", with_opinion: bool = False, opinion: str | None = None,
-                       context: bool = False) -> Prediction:
+                       context: bool = False, with_precedents: bool = True) -> Prediction:
         """A real motion, its own vote hidden: as it stood the day it was voted. With the
         government's opinion, the one given in the house before the vote (parliament.twin.opinion),
         or `opinion` as a scenario ("and if the government were against?")."""
@@ -339,7 +346,7 @@ class Twin:
         if opinion is None and with_opinion:
             opinion = self.opinions.get(motion_id)
         return self.predict(self.motion_text(motion_id), f"{row['date']:%Y-%m-%d}", row["house"], sponsor,
-                            motion_id, prompt_only, engine, opinion, context)
+                            motion_id, prompt_only, engine, opinion, context, with_precedents=with_precedents)
 
 
     def predict_invented(self, text_id: str, date: str, house: str, sponsor: str | None = None,

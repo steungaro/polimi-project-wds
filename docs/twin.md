@@ -12,7 +12,7 @@ the vote.
 .venv/bin/python -m parliament.twin.opinion       # the government's opinion, read from the reports
 .venv/bin/python -m parliament.twin.records       # what the analyses say about each family on the day
 .venv/bin/python -m parliament.twin.evaluate --n 900 --engines decision \
-    --variants no_sponsor sponsor opinion context context_sponsor context_opinion   # Decision 1, votes hidden
+    --variants no_sponsor sponsor opinion context context_sponsor context_opinion no_precedents   # votes hidden
 .venv/bin/python -m parliament.twin.stack         # the final prediction and its report (no API call)
 .venv/bin/python -m parliament.twin.twin --motion aic1_00253_19 --engine decision --context --prompt-only
 .venv/bin/streamlit run apps/twin.py              # the demo page
@@ -149,6 +149,25 @@ says:
 `python -m parliament.twin.stack` prints the full report (`data/twin/eval/stack_report.csv`).
 
 ## What we learned
+
+**The precedents help: retrieval adds 3 points.** The same question without the earlier motions
+(`no_precedents`: the text, the date, the government and each family's role) gets 76.0% of the
+6,613 votes right; with the 10 closest precedents, 79.0% (95% interval of the gain, resampling
+the motions: 1.8 to 4.2 points). The gain is largest where the model has least to go on:
+
+| Votes | Without precedents | With | Gain |
+|---|---|---|---|
+| all | 76.0% | 79.0% | +3.0 |
+| majority families | 83.9% | 85.9% | +2.0 |
+| opposition families | 66.7% | 70.9% | +4.2 |
+| the other side's motions | 68.0% | 73.4% | +5.4 |
+| motions of 2025 on | 75.7% | 81.0% | +5.3 |
+| motions before 2025 | 76.1% | 78.3% | +2.2 |
+
+The motions of 2025 on are probably after the model's training data: there it cannot know the
+parties' recent positions, and the precedents supply them. Without precedents Decision 1 still
+beats the statistical predictor (67.3%), so most of what it gets right comes from reading the text
+and the roles.
 
 **Decision 1 does far better than statistics on the hard votes.** On the other side's motions it
 gets about 73% without the sponsor, against 57% for the statistical predictor. Its own answer per

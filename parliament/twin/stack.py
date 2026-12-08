@@ -14,7 +14,10 @@ Two stages, both trained year by year on the years before (they never see the ye
 Three scenarios, by what is known about the motion:
 - blind: its text only (no sponsor, no government opinion): an invented text;
 - future: its text and its sponsor, as for a motion not yet voted;
-- debate: also the government's opinion given in the house before the vote.
+- debate: its text, its sponsor and the government's opinion given in the house before the vote,
+  as known on the day of the vote. Decision 1 reads the text and the sponsor (the opinion in its
+  input added little); the opinion goes to stage 2, for each side apart: in favour, the majority
+  votes yes on almost every motion, the opposition much less.
 Writes data/twin/stack.parquet (the predictions), data/twin/stack_train.parquet (what stage 2
 learns from) and data/twin/eval/stack_report.csv.
 
@@ -48,7 +51,7 @@ SPONSOR_RECORD_COLS = ["agree_sponsor", "agree_sponsor_recent"]
 # scenario: (Decision 1 variants, records with the sponsor, the government's opinion)
 SCENARIOS = {"blind": (["decision_no_sponsor", "decision_context"], False, False),
              "future": (["decision_sponsor", "decision_context_sponsor"], True, False),
-             "debate": (["decision_opinion", "decision_context_opinion"], False, True)}
+             "debate": (["decision_sponsor", "decision_context_sponsor"], True, True)}
 OPINION_KINDS = ["favourable", "reworded", "against", "mixed", "house", "none"]
 SURE = [0.6, 0.8, 0.9]  # the report gives how right the predictions at least this sure are
 
@@ -87,8 +90,10 @@ def stage2_features(df: pd.DataFrame, variants: list[str], sponsor: bool, opinio
     x = df[cols].astype(float).copy()
     x["majority"] = df["family_majority"].astype(float)
     if opinion:
+        said = df["opinion"].fillna("none")
         for k in OPINION_KINDS:
-            x[f"opinion_{k}"] = (df["opinion"] == k).astype(float)
+            x[f"opinion_{k}"] = (said == k).astype(float)
+            x[f"majority_opinion_{k}"] = x["majority"] * x[f"opinion_{k}"]
     return x
 
 

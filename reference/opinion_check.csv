@@ -1,31 +1,31 @@
-motion_id,house,date,motion,opinion_read,opinion_by_hand,note
-aic1_00844_17,chamber,2015-05-12,mozione 1-00844 (prima firma: Gigli Gian Luigi),reworded,reworded,"premises favourable; commitments 1 and 4 'favorevole purché riformulato', 2 and 3 favourable"
-aic1_00986_17,chamber,2015-10-06,mozione 1-00986 (prima firma: Allasia Stefano),mixed,none,"speeches shown cover Ruocco, Baldelli, Vargiu and a PD motion; no opinion on Allasia 1-00986"
-aic1_01033_17,chamber,2015-10-28,mozione 1-01033 (prima firma: Brescia Giuseppe),house,house,"initially favourable on all except Molteni, then changed: 'mi rimetto all'Assemblea' on Brescia"
-aic1_01543_17,chamber,2017-04-12,mozione 1-01543 (prima firma: Romano Francesco Saverio),reworded,reworded,"premises favourable; commitments 1 and 6 favourable, 2-5 and 7-9 reworded; nothing contrary"
-aic1_00255_18,chamber,2019-10-08,mozione 1-00255 (prima firma: Lollobrigida Francesco),mixed,mixed,"commitments 1 and 4 'parere contrario', 2 favourable, 3 favourable on condition of cut"
-aic1_00241_18,chamber,2019-10-09,mozione 1-00241 (prima firma: Molinari Riccardo),mixed,mixed,"contrary on premises 5, 21, 23, 24; commitment favourable 'a condizione che venga modificato'"
-aic6_00125_18,chamber,2020-09-02,risoluzione 6-00125 (prima firma: De Filippo Vito),favourable,none,uncertain: only 'favorevole sulla risoluzione di maggioranza e contrario sulla risoluzione di minoranza'; 6-00125 not identified
-aic6_00188_18,chamber,2021-04-27,risoluzione 6-00188 (prima firma: Lollobrigida Francesco),against,against,"'Sulla risoluzione Lollobrigida ed altri n. 6-00188, il parere è contrario'"
-aic1_00598_18,chamber,2022-03-29,mozione 1-00598 (prima firma: Fiorini Benedetta),favourable,favourable,'parere è favorevole sulle premesse e sugli impegni' on Fiorini 1-00598
-aic1_00219_19,chamber,2023-11-28,mozione 1-00219 (prima firma: Cortelazzo Piergiorgio),reworded,reworded,favourable 'con piccola modifica all'impegno 16)' reworded
-aic1_00225_19,chamber,2024-01-11,mozione 1-00225 (prima firma: Girelli Gian Antonio),reworded,reworded,"all premises and commitments favourable, commitment 9 'con la riformulazione: a valutare l'opportunità di'"
-aic6_00090_19,chamber,2024-03-05,risoluzione 6-00090 (prima firma: Calovini Giangiacomo),favourable,favourable,"uncertain: 'risoluzione di maggioranza, il Governo è favorevole'; 6-00090 not named, inferred as the only unnamed resolution"
-aic1_00325_19,chamber,2024-09-25,mozione 1-00325 (prima firma: Grippo Valentina),mixed,mixed,"premises favourable; points a), d), e), g), i) contrary, others favourable or reworded"
-aic1_00428_19,chamber,2025-04-10,mozione 1-00428 (prima firma: Boschi Maria Elena),against,against,only Calovini 1-00431 favourable; 'Parere contrario su tutte le altre mozioni'
-aic1_00435_19,chamber,2025-05-06,mozione 1-00435 (prima firma: Pavanelli Emma),reworded,mixed,'parere contrario sulle premesse'; commitments a)-o) favourable or reworded
-aic6_00179_19,chamber,2025-05-21,risoluzione 6-00179 (prima firma: Mantovani Lucrezia Maria Benedetta),favourable,none,"uncertain: Foti favours the majority resolution and 'sugli altri esprimo parere negativo', but 6-00179 is never identified"
-aic1_00455_19,chamber,2025-06-11,mozione 1-00455 (prima firma: Boschi Maria Elena),against,against,'Sulle mozioni Pastorella ... e Boschi ed altri n. 1-00455 il parere è contrario'
-aic1_00444_19,chamber,2025-07-16,mozione 1-00444 (prima firma: Scotto Arturo),reworded,mixed,'parere contrario sulle premesse' (expunged); commitments 1-9 all reworded
-aic6_00202_19,chamber,2025-10-02,risoluzione 6-00202 (prima firma: Calovini Giangiacomo),favourable,favourable,"'parere favorevole sulla risoluzione Calovini, Billi, Orsini e Carfagna n. 6-00202'"
-aic1_00503_19,chamber,2025-10-15,mozione 1-00503 (prima firma: Manes Franco),mixed,mixed,"premises 3 and 4 contrary, others favourable or reworded; commitments 1-5 reworded"
-aic1_00528_19,chamber,2025-12-11,mozione 1-00528 (prima firma: Grippo Valentina),against,against,'parere contrario sia sulle premesse che sugli impegni' on Grippo 1-00528
-aic6_00233_19,chamber,2026-01-21,risoluzione 6-00233 (prima firma: Boschi Maria Elena),against,against,"favourable only on majority 6-00228, 'contrario su tutte le altre'"
-19997:resolution:text,senate,2015-08-04,Deliberazione di costituzione in giudizio Senato innanzi a Corte Costituzionale per risoluzione conflitto attribuzione,none,none,speeches concern amendments and orders of the day of a bill; no opinion on the deliberation
-22022:resolution:9,senate,2019-06-12,Risoluzione 9a Commissione permanente,none,none,government asked on the Commission resolution but only gives opinion on order of the day G1
-22088:motion:208,senate,2020-02-05,"Mozioni sui viaggi della memoria. Mozione 1-00208, Salvini e altri",favourable,favourable,"'Esprimo parere favorevole sulla mozione n. 208, a prima firma del senatore Salvini'"
-22094:resolution:2,senate,2020-02-19,"Comunicaz. Pres. Cons. Min. su Cons. euro. straor. 20/02/20.Proposta di risoluzione n.2 (testo 2), Ciriani e altri",against,against,"'contrario sulle proposte di risoluzione nn. 2 (testo 2), 4, 5...'"
-22113:resolution:101,senate,2020-04-30,Risoluzione n. 101,none,none,only 'parere contrario su tutti gli emendamenti' to DEF and Conte speech; resolution 101 not addressed
-22192:resolution:1,senate,2021-01-13,"Comunicazioni Ministro salute su ulteriori misure emergenza COVID-19. Proposta di risoluzione n.1 (T2), De Falco e altri",reworded,mixed,"uncertain: 'parere favorevole solo sugli impegni, con alcune proposte di modifica'; premises implicitly not accepted"
-22215:order_of_the_day:G1,senate,2021-04-13,"Mozioni su adozione di un nuovo Piano oncologico nazionale. Ordine del giorno G1, Binetti e altri",favourable,favourable,'Esprimo parere favorevole sull'ordine del giorno G1'
-22329:motion:480,senate,2022-04-27,"Mozioni sulla Conferenza sul futuro dell'Europa. Mozione 1-00480, Ciriani e altri",against,against,'parere contrario sulla mozione n. 480'
+motion_id,house,date,motion,opinion_read,opinion_second_model,opinion_human,note_second_model
+aic1_00844_17,chamber,2015-05-12,mozione 1-00844 (prima firma: Gigli Gian Luigi),reworded,reworded,reworded,"premises favourable; commitments 1 and 4 'favorevole purché riformulato', 2 and 3 favourable"
+aic1_00986_17,chamber,2015-10-06,mozione 1-00986 (prima firma: Allasia Stefano),mixed,none,reworded,"speeches shown cover Ruocco, Baldelli, Vargiu and a PD motion; no opinion on Allasia 1-00986"
+aic1_01033_17,chamber,2015-10-28,mozione 1-01033 (prima firma: Brescia Giuseppe),house,house,house,"initially favourable on all except Molteni, then changed: 'mi rimetto all'Assemblea' on Brescia"
+aic1_01543_17,chamber,2017-04-12,mozione 1-01543 (prima firma: Romano Francesco Saverio),reworded,reworded,reworded,"premises favourable; commitments 1 and 6 favourable, 2-5 and 7-9 reworded; nothing contrary"
+aic1_00255_18,chamber,2019-10-08,mozione 1-00255 (prima firma: Lollobrigida Francesco),mixed,mixed,house,"commitments 1 and 4 'parere contrario', 2 favourable, 3 favourable on condition of cut"
+aic1_00241_18,chamber,2019-10-09,mozione 1-00241 (prima firma: Molinari Riccardo),mixed,mixed,reworded,"contrary on premises 5, 21, 23, 24; commitment favourable 'a condizione che venga modificato'"
+aic6_00125_18,chamber,2020-09-02,risoluzione 6-00125 (prima firma: De Filippo Vito),favourable,none,favourable,uncertain: only 'favorevole sulla risoluzione di maggioranza e contrario sulla risoluzione di minoranza'; 6-00125 not identified
+aic6_00188_18,chamber,2021-04-27,risoluzione 6-00188 (prima firma: Lollobrigida Francesco),against,against,against,"'Sulla risoluzione Lollobrigida ed altri n. 6-00188, il parere è contrario'"
+aic1_00598_18,chamber,2022-03-29,mozione 1-00598 (prima firma: Fiorini Benedetta),favourable,favourable,favourable,'parere è favorevole sulle premesse e sugli impegni' on Fiorini 1-00598
+aic1_00219_19,chamber,2023-11-28,mozione 1-00219 (prima firma: Cortelazzo Piergiorgio),reworded,reworded,reworded,favourable 'con piccola modifica all'impegno 16)' reworded
+aic1_00225_19,chamber,2024-01-11,mozione 1-00225 (prima firma: Girelli Gian Antonio),reworded,reworded,reworded,"all premises and commitments favourable, commitment 9 'con la riformulazione: a valutare l'opportunità di'"
+aic6_00090_19,chamber,2024-03-05,risoluzione 6-00090 (prima firma: Calovini Giangiacomo),favourable,favourable,favourable,"uncertain: 'risoluzione di maggioranza, il Governo è favorevole'; 6-00090 not named, inferred as the only unnamed resolution"
+aic1_00325_19,chamber,2024-09-25,mozione 1-00325 (prima firma: Grippo Valentina),mixed,mixed,mixed,"premises favourable; points a), d), e), g), i) contrary, others favourable or reworded"
+aic1_00428_19,chamber,2025-04-10,mozione 1-00428 (prima firma: Boschi Maria Elena),against,against,against,only Calovini 1-00431 favourable; 'Parere contrario su tutte le altre mozioni'
+aic1_00435_19,chamber,2025-05-06,mozione 1-00435 (prima firma: Pavanelli Emma),reworded,mixed,reworded,'parere contrario sulle premesse'; commitments a)-o) favourable or reworded
+aic6_00179_19,chamber,2025-05-21,risoluzione 6-00179 (prima firma: Mantovani Lucrezia Maria Benedetta),favourable,none,favourable,"uncertain: Foti favours the majority resolution and 'sugli altri esprimo parere negativo', but 6-00179 is never identified"
+aic1_00455_19,chamber,2025-06-11,mozione 1-00455 (prima firma: Boschi Maria Elena),against,against,against,'Sulle mozioni Pastorella ... e Boschi ed altri n. 1-00455 il parere è contrario'
+aic1_00444_19,chamber,2025-07-16,mozione 1-00444 (prima firma: Scotto Arturo),reworded,mixed,reworded,'parere contrario sulle premesse' (expunged); commitments 1-9 all reworded
+aic6_00202_19,chamber,2025-10-02,risoluzione 6-00202 (prima firma: Calovini Giangiacomo),favourable,favourable,favourable,"'parere favorevole sulla risoluzione Calovini, Billi, Orsini e Carfagna n. 6-00202'"
+aic1_00503_19,chamber,2025-10-15,mozione 1-00503 (prima firma: Manes Franco),mixed,mixed,reworded,"premises 3 and 4 contrary, others favourable or reworded; commitments 1-5 reworded"
+aic1_00528_19,chamber,2025-12-11,mozione 1-00528 (prima firma: Grippo Valentina),against,against,against,'parere contrario sia sulle premesse che sugli impegni' on Grippo 1-00528
+aic6_00233_19,chamber,2026-01-21,risoluzione 6-00233 (prima firma: Boschi Maria Elena),against,against,against,"favourable only on majority 6-00228, 'contrario su tutte le altre'"
+19997:resolution:text,senate,2015-08-04,Deliberazione di costituzione in giudizio Senato innanzi a Corte Costituzionale per risoluzione conflitto attribuzione,none,none,none,speeches concern amendments and orders of the day of a bill; no opinion on the deliberation
+22022:resolution:9,senate,2019-06-12,Risoluzione 9a Commissione permanente,none,none,reworded,government asked on the Commission resolution but only gives opinion on order of the day G1
+22088:motion:208,senate,2020-02-05,"Mozioni sui viaggi della memoria. Mozione 1-00208, Salvini e altri",favourable,favourable,favourable,"'Esprimo parere favorevole sulla mozione n. 208, a prima firma del senatore Salvini'"
+22094:resolution:2,senate,2020-02-19,"Comunicaz. Pres. Cons. Min. su Cons. euro. straor. 20/02/20.Proposta di risoluzione n.2 (testo 2), Ciriani e altri",against,against,against,"'contrario sulle proposte di risoluzione nn. 2 (testo 2), 4, 5...'"
+22113:resolution:101,senate,2020-04-30,Risoluzione n. 101,none,none,favourable,only 'parere contrario su tutti gli emendamenti' to DEF and Conte speech; resolution 101 not addressed
+22192:resolution:1,senate,2021-01-13,"Comunicazioni Ministro salute su ulteriori misure emergenza COVID-19. Proposta di risoluzione n.1 (T2), De Falco e altri",reworded,mixed,reworded,"uncertain: 'parere favorevole solo sugli impegni, con alcune proposte di modifica'; premises implicitly not accepted"
+22215:order_of_the_day:G1,senate,2021-04-13,"Mozioni su adozione di un nuovo Piano oncologico nazionale. Ordine del giorno G1, Binetti e altri",favourable,favourable,favourable,'Esprimo parere favorevole sull'ordine del giorno G1'
+22329:motion:480,senate,2022-04-27,"Mozioni sulla Conferenza sul futuro dell'Europa. Mozione 1-00480, Ciriani e altri",against,against,against,'parere contrario sulla mozione n. 480'

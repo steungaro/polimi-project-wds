@@ -135,7 +135,7 @@ not found in the sources. `apps/ask.py` is the page, in Italian and English.
 - `docs/data.md`: what the endpoints contain, coverage, quirks, vote codes
 - `docs/retrieval.md`, `docs/answers.md`: how well the search finds the sources and how well the system answers
 - `parliament/twin/`, `docs/twin.md`: block B, the digital Parliament that predicts party votes, measured on motions with their votes hidden
-- `apps/twin.py`: the digital Parliament's demo page: a real motion, its predicted hemicycle and the real vote (Streamlit)
+- `apps/twin.py`: the digital Parliament's demo page: a real motion, an example of `reference/invented_motions.csv` (vectors from `parliament/twin/embed_invented.ipynb` on Colab) or a text written on the page, its predicted hemicycle and, for a real motion, the real vote (Streamlit)
 
 ## Data licence
 

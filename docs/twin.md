@@ -78,18 +78,43 @@ years before the vote:
 **Three scenarios**, by what is known about the text:
 - **blind:** the text only, as for an invented text;
 - **future:** the text and its sponsor, as for a motion not yet voted;
-- **debate:** also the government's opinion, given in the house just before the vote.
+- **debate:** the text, its sponsor and the government's opinion given in the house just before the
+  vote, as known on the day of the vote. Decision 1 reads the text and the sponsor; the opinion
+  goes to stage 2, with its own weight for the majority and for the opposition.
 
 The demo page (`apps/twin.py`) runs this on a real motion: the scenario is chosen on the page,
 Decision 1 answers both readings, and each family's final vote is shown with how sure it is, with a
 sentence on why (Gemini 3.5 Flash Lite, citing the precedents) and, on request, the real vote. The
 motions are listed by short titles in Italian and English (`reference/motion_titles.csv`).
 
+**Invented texts.** The page also votes texts never voted, as if voted today in the Chamber: who
+signs them (the majority, the opposition, or unknown) is chosen on the page as a hypothesis. A text
+can be one of the examples of `reference/invented_motions.csv`, whose precedents are found as for a
+real motion, by the mean bge-m3 vector of its chunks, computed on Colab so that the model is not
+needed on the computer that runs the page:
+
+```bash
+.venv/bin/python -m parliament.twin.invented chunks     # data/twin/invented_chunks.csv, to Drive
+# on Colab: parliament/twin/embed_invented.ipynb writes invented_chunk_vectors.npz
+.venv/bin/python -m parliament.twin.invented collect invented_chunk_vectors.npz
+```
+
+An invented text has no statistics of its own (agreement with the sponsor, records on the day), so
+its prediction is Decision 1's first reading alone, without stage 2: on real motions that is about
+80% right (79.0% on the text, 80.5% with the sponsor; 873 motions).
+
+A text can also be written on the page. Without the model, its precedents are found by words
+(`Twin.words_vector`): the three motions whose chunks share the most words with it (BM25, with the
+words every motion has, such as "impegna il Governo", left out), and the mean of their vectors. This
+finds the right subject for most texts (minimum wage, the Strait of Messina bridge, VAT) but can
+drift to a nearby one (arms to Ukraine finds arms exports to Saudi Arabia), and it was not
+measured; the page says so and lists the precedents read.
+
 ## Final test
 
 A sample of 900 texts, 300 per legislature, drawn at random from the second year of each
-legislature on (`evaluate.py`). Decision 1 was run on each with six variants (27 texts without a
-stored vector of their text, needed for the precedents, are left out); the figures cover the 5,741
+legislature on (`evaluate.py`). Decision 1 was run on each with six variants (27 texts whose text is
+missing from the data, so with no vector to find their precedents, are left out); the figures cover the 5,741
 votes on 765 texts from 2015 on that have every variant, so that stage 2 always has earlier years
 to learn from.
 
@@ -97,7 +122,7 @@ to learn from.
 |---|---|---|---|---|
 | blind (text only) | 65% (issue) | 66% | 79.6% | **82.1%** |
 | future (text and sponsor) | 67% (similar_side) | 73% | 81.0% | **84.5%** |
-| debate (also the opinion) | – | – | 81.7% | **84.3%** |
+| debate (sponsor and opinion) | – | – | 81.0% | **86.4%** |
 
 The simple and statistical figures are those of all the 17,529 votes from 2014 on; "statistical"
 is stage 1 with the records (66.4% and 72.9%, from 65.0% and 70.9% without them).
@@ -109,14 +134,17 @@ In the future scenario:
 - **Recent motions:** 85.8% on those of 2025 on, probably after the models' training data. Stage 2
   adds 1 to 3 points there too (blind: 81.0% to 81.9%; future: 82.9% to 85.8%).
 
-**How sure it is.** Each prediction comes with its probability, and the probability means what it
-says (future scenario):
+With the opinion too (debate), the majority families are right 93.5% of the time, the opposition
+families 77.8%, and the motions of 2025 on 87.3%.
 
-| Predictions at least this sure | Share of the votes | Right |
-|---|---|---|
-| 60% | 88% | 89.5% |
-| 80% | 73% | 93.8% |
-| 90% | 58% | 96.8% |
+**How sure it is.** Each prediction comes with its probability, and the probability means what it
+says:
+
+| Predictions at least this sure | Future: share of the votes | Right | Debate: share | Right |
+|---|---|---|---|---|
+| 60% | 88% | 89.5% | 89% | 91.0% |
+| 80% | 73% | 93.8% | 75% | 94.9% |
+| 90% | 58% | 96.8% | 61% | 96.9% |
 
 `python -m parliament.twin.stack` prints the full report (`data/twin/eval/stack_report.csv`).
 
@@ -139,7 +167,7 @@ Under Meloni the majority rejects the opposition's motions almost always, so rec
 easier for anyone who knows the sponsor. Without the sponsor, Decision 1's margin over the
 statistics is wider on the recent motions (19.2 points against 9.2), which points away from memory.
 
-**The government's opinion helps less than expected.** `parliament/twin/opinion.py` reads it with
+**The government's opinion helps, for the majority.** `parliament/twin/opinion.py` reads it with
 Decision 1 from the reports of the 614 days with a motion vote: the government's speeches that
 mention "parere", the rapporteurs', and the short speeches between them (in the Chamber only the
 President often names the motion). Speeches that announce a result are left out.
@@ -153,11 +181,31 @@ President often names the motion). Speeches that announce a result are left out.
 | none, or no speech found | 218 | 167 (77%) |
 | house | 11 | 6 |
 
-On 30 motions labelled blind by another model (`reference/opinion_check.csv`), 24 labels agree;
-three differ between "reworded" and "mixed", two "risoluzioni di maggioranza" are read as
-favourable, one is a real error. Yet the opinion adds little: Decision 1 already gets most of the
-majority's votes from the text and the precedents, and the opposition's votes, where most errors
-are, barely depend on it.
+**Checked by hand.** 30 motions, 22 of the Chamber and 8 of the Senate, were labelled by a person
+from the government's own words in the reports (`reference/opinion_check.csv`, column
+`opinion_human`; a second model, labelling blind, agreed with the person on 19). The opinion read
+agrees with the person on 24 of 30. Of the 6 differences:
+- three "mixed" that are "reworded": the government was against some premises only and in favour
+  of every commitment, as is or reworded. The convention, as in the Chamber's own practice ("ivi
+  compresa l'espunzione dei capoversi della premessa su cui il Governo ha espresso parere
+  contrario"), is "reworded", and "mixed" is kept for an opposed commitment;
+- one opinion changed later in the debate ("il Governo si rimetterà all'Aula") and not seen;
+- two in the Senate: an opinion given the day before the vote, recalled by the President on the
+  day, and an opinion given on the order of the day G1 that the person extends to the resolution
+  voted with it.
+
+In Decision 1's input the opinion adds little (81.0% with the sponsor, 81.3% with the opinion
+instead). It helps once stage 2 weighs it apart for each side, next to the sponsor: when the
+government is in favour of an opposition motion, the majority votes yes on almost all of them (99%),
+which Decision 1 with the sponsor alone predicted for 73%. With the opinion in stage 2 the majority
+goes from 90.7% to 93.5% right, the opposition from 77.0% to 77.8%; in all, 84.5% to 86.4%.
+
+**Where the errors are left** (future scenario, 889 errors on 5,741 votes):
+- the opposition's abstentions: 404 in the sample, 43 found; 41% of the errors. An abstention is
+  often decided in the house, with no trace before the vote;
+- the opposition families on the other opposition parties' motions (75% right): yes or abstain;
+- the majority on the opposition's motions the government wants reworded: whether the sponsor
+  accepts the rewording is not read yet.
 
 **Reading more helps Decision 1 only a little.** With each family's record and the day's other
 motions it goes from 79.0% to 80.2% without the sponsor (81.5% with the opinion): better before
@@ -178,15 +226,18 @@ its answers with the statistics (stage 2): 2.5 to 3.5 points depending on the sc
   (`tests/test_twin_records.py`), and Decision 1 sees no later vote.
 - **A sample.** Stage 2 learns from 765 texts; the figures are within about ±1.2 points. All 2,416
   texts (about 9,000 more Decision 1 requests) would make both firmer.
-- **One check by a model.** The opinions were checked against another model, not a person.
+- **A small check.** The opinions were checked by hand on 30 motions only (24 right): the reading
+  misses opinions changed later in the debate or given on another day.
 
 ## Limits of the system
 
-- **The opposition's votes, above all abstentions,** are most of the errors left (74% right, against
-  92% for the majority). An abstention is often decided in the house, with no trace before the vote.
+- **The opposition's votes, above all abstentions,** are most of the errors left (77% right, against
+  91% for the majority). An abstention is often decided in the house, with no trace before the vote.
 - **Whether the sponsor accepts the rewording** decides the majority's vote on "reworded" motions,
   and is not read yet.
 - **Texts only.** Bills are not predicted: their votes are used as records, but their text is not in
   the data.
-- **Invented texts on the demo page** need the bge-m3 model (`requirements-rag.txt`) to find their
-  precedents; the page offers real motions only.
+- **Invented texts** get Decision 1's answer alone; a text written on the page has its precedents
+  found by words, an approximation not measured.
+- **Motions without text.** 79 of the 2,416 texts voted have no text in the data, only a title:
+  they cannot be predicted.

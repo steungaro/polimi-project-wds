@@ -13,6 +13,11 @@ statistics of the earlier votes: that is each family's predicted vote, with how 
 3.5 Flash Lite writes one sentence on why, citing the earlier motions shown. The page shows the
 predicted hemicycle and each family's vote; a second tab shows how the vote really went.
 
+A text never voted is voted as if today in the Chamber: an example of reference/invented_motions.csv
+(its vector from Colab, see parliament.twin.invented) or a text written on the page (its precedents
+found by words, Twin.words_vector). Who signs it (the majority, the opposition or unknown) is a
+hypothesis; its prediction is Decision 1's alone, and the seats are those of the last roll call.
+
 The seats are those of the real roll call; families the simulator does not predict (the mixed group,
 members without a group) are left blank.
 """
@@ -34,6 +39,7 @@ from parliament.rag.votes import FAMILY_ORDER, Votes  # noqa: E402
 from parliament.twin.opinion import POSITION as OPINION_IT  # noqa: E402
 from parliament.twin.stack import SCENARIOS, Final  # noqa: E402
 from parliament.twin.titles import TITLES  # noqa: E402
+from parliament.twin.invented import text as invented_text  # noqa: E402
 from parliament.twin.twin import Twin, explain  # noqa: E402
 
 EXAMPLE = "aic1_00675_17"  # the motion shown first: recognising the State of Palestine, Chamber, 2015
@@ -48,11 +54,15 @@ T = {
         "q_scenario": "Cosa sa il simulatore?",
         "scenario": {"blind": "Solo il testo",
                      "future": "Il testo e chi l'ha presentata ({s}): come per un voto futuro",
-                     "debate": "Anche il parere del Governo in Aula ({o})"},
+                     "debate": "Il testo, chi l'ha presentata ({s}) e il parere del Governo in Aula ({o}): come il "
+                               "giorno del voto"},
         "no_opinion": "Il parere del Governo su questa mozione non è stato trovato nei resoconti.",
         "go": "Calcola la previsione",
         "stale": "Hai cambiato le risposte: premi «Calcola la previsione» per aggiornarla.",
         "working": "Il simulatore sta votando…",
+        "no_reasons": "Il perché dei voti non è arrivato: il modello che lo scrive (Gemini 3.5 Flash Lite) è "
+                      "sovraccarico. I voti restano validi.",
+        "retry_reasons": "Riprova a scrivere il perché",
         "error": "Il modello non ha risposto: il servizio gratuito di Google può essere sovraccarico. Riprova tra "
                  "poco.",
         "tab_pred": "Previsione", "tab_real": "Com'è andata",
@@ -77,10 +87,25 @@ T = {
                       "con la maggioranza, il termometro della maggioranza…). Gemini 3.5 Flash Lite scrive il perché. "
                       "Il voto vero e quelli successivi restano nascosti.\n\n"
                       "Su 765 mozioni con il voto nascosto indovina l'82% dei voti dei partiti con il solo testo, "
-                      "l'84,5% sapendo chi l'ha presentata, l'84% con il parere del Governo; il miglior modello "
+                      "l'84,5% sapendo chi l'ha presentata, l'86% sapendo anche il parere del Governo; il miglior modello "
                       "statistico si ferma al 66-73%. Quando è sicuro almeno al 90% (più di metà dei voti) indovina "
                       "il 96-97%. Sbaglia soprattutto i voti dell'opposizione.",
         "summary_note": "",
+        "q_kind": "Cosa vuoi far votare?", "kind": {"real": "Una mozione vera", "invented": "Un testo inventato"},
+        "inv_intro": "Un testo che il Parlamento non ha mai votato. Il simulatore lo legge come se fosse votato "
+                     "oggi, con i partiti e il governo di oggi.",
+        "inv_pick": "Testo da votare", "inv_ph": "Scrivi il testo della mozione, o scegli un esempio…",
+        "inv_short": "Scrivi almeno una frase su cosa chiede la mozione (per esempio: «Impegna il Governo a "
+                     "costruire il ponte sullo Stretto di Messina»).",
+        "inv_words": "Testo scritto da te: il simulatore trova le mozioni precedenti dalle parole del testo, non dal "
+                     "suo significato come per gli esempi, quindi la previsione è più approssimativa. Controlla qui "
+                     "sotto quali precedenti ha letto.",
+        "q_sponsor": "Chi la presenta?",
+        "side": {"unknown": "Non si sa", "majority": "La maggioranza", "opposition": "L'opposizione"},
+        "inv_head": "Se fosse votata oggi, il simulatore prevede: **{o}**",
+        "inv_note": "Per un testo inventato il simulatore usa la sola risposta di Gemini Decision 1, senza il peso "
+                    "delle statistiche dei voti precedenti: sulle mozioni vere, così, indovina circa l'80% dei voti "
+                    "dei partiti.",
     },
     "en": {
         "title": "The digital Parliament",
@@ -91,11 +116,15 @@ T = {
         "q_scenario": "What does the simulator know?",
         "scenario": {"blind": "The text only",
                      "future": "The text and who signed it ({s}): as for a vote to come",
-                     "debate": "Also the government's opinion in the house ({o})"},
+                     "debate": "The text, who signed it ({s}) and the government's opinion in the house ({o}): as "
+                               "on the day of the vote"},
         "no_opinion": "The government's opinion on this motion was not found in the reports.",
         "go": "Compute the prediction",
         "stale": "You changed the answers: press “Compute the prediction” to update it.",
         "working": "The simulator is voting…",
+        "no_reasons": "The reasons did not come: the model that writes them (Gemini 3.5 Flash Lite) is overloaded. "
+                      "The votes stand.",
+        "retry_reasons": "Try writing the reasons again",
         "error": "The model did not answer: Google's free service may be overloaded. Try again shortly.",
         "tab_pred": "Prediction", "tab_real": "How it went",
         "context": "{h}, {d} · {g}",
@@ -119,15 +148,34 @@ T = {
                       "majority's thermometer…). Gemini 3.5 Flash Lite writes why. The real vote and every later one "
                       "stay hidden.\n\n"
                       "On 765 motions with their votes hidden it gets 82% of the parties' votes right from the text "
-                      "only, 84.5% knowing who signed the motion, 84% with the government's opinion; the best "
+                      "only, 84.5% knowing who signed the motion, 86% knowing also the government's opinion; the best "
                       "statistical model gets 66-73%. When at least 90% sure (more than half of the votes) it is "
                       "right 96-97% of the time. Most of its errors are on the opposition's votes.",
         "summary_note": "Motion texts and the reasons citing them are in Italian.",
+        "q_kind": "What should Parliament vote on?", "kind": {"real": "A real motion", "invented": "An invented text"},
+        "inv_intro": "A text Parliament never voted on. The simulator reads it as if voted today, with today's "
+                     "parties and government.",
+        "inv_pick": "Text to vote on", "inv_ph": "Write the text of the motion, or pick an example…",
+        "inv_short": "Write at least one sentence on what the motion asks (for example: «Impegna il Governo a "
+                     "costruire il ponte sullo Stretto di Messina»).",
+        "inv_words": "A text written by you: the simulator finds the earlier motions by the words of the text, not "
+                     "by its meaning as for the examples, so the prediction is rougher. Check below which earlier "
+                     "motions it read.",
+        "q_sponsor": "Who signs it?",
+        "side": {"unknown": "Unknown", "majority": "The majority", "opposition": "The opposition"},
+        "inv_head": "If voted today, the simulator predicts: **{o}**",
+        "inv_note": "For an invented text the simulator uses Gemini Decision 1's answer alone, without weighing it "
+                    "with the statistics of earlier votes: on real motions that way it gets about 80% of the "
+                    "parties' votes right.",
     },
 }
 HOUSES = {"chamber": {"it": "Camera", "en": "Chamber"}, "senate": {"it": "Senato", "en": "Senate"}}
 OPINION_EN = {"favourable": "in favour", "reworded": "in favour if reworded", "against": "against",
               "house": "left to the house", "mixed": "in favour of some parts, against others"}
+TODAY = f"{pd.Timestamp.today():%Y-%m-%d}"
+# who signs an invented text, as the simulator reads it ("Presentata da: ...")
+SIDE_SPONSOR = {"majority": "un gruppo della maggioranza", "opposition": "un gruppo dell'opposizione"}
+MIN_TEXT = 30
 CLASS = {"yes": "yes", "no": "no", "abstain": "abs", "away": "away"}
 COLOR = {"yes": "#009E73", "no": "#D55E00", "abstain": "#5B6CC9"}
 
@@ -183,10 +231,12 @@ def predict(motion_id: str, scenario: str) -> dict:
     tw = twin()
     variants, sponsor, with_opinion = SCENARIOS[scenario]
     opinion = tw.opinions.get(motion_id) if with_opinion else None
-    plain = tw.predict_motion(motion_id, sponsor, engine="decision", opinion=opinion)
+    # the opinion is in Decision 1's input only for the variants that had it; else it goes to stage 2 alone
+    shown = opinion if any("opinion" in v for v in variants) else None
+    plain = tw.predict_motion(motion_id, sponsor, engine="decision", opinion=shown)
     if plain.error or not plain.votes:
         return {"p": plain}
-    more = tw.predict_motion(motion_id, sponsor, engine="decision", opinion=opinion, context=True)
+    more = tw.predict_motion(motion_id, sponsor, engine="decision", opinion=shown, context=True)
     if more.error or not more.votes:
         return {"p": plain}
     answers = {v: {f: x["probabilities"] for f, x in r.votes.items()} for v, r in zip(variants, (plain, more))}
@@ -195,10 +245,39 @@ def predict(motion_id: str, scenario: str) -> dict:
 
 @st.cache_data(show_spinner=False, max_entries=64)
 def reasons(motion_id: str, scenario: str, lang: str) -> dict:
-    try:
-        return explain(predict(motion_id, scenario)["p"], lang)
-    except Exception:  # the votes stand without the reasons
-        return {}
+    """Raises when the model does not answer, so that a failure is not cached (show_votes)."""
+    why = explain(predict(motion_id, scenario)["p"], lang)
+    if not why:
+        raise ValueError("no reasons in the answer")
+    return why
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def predict_invented(choice: str, side: str) -> dict:
+    """Decision 1 alone on an invented text, as if voted today in the Chamber (stage 2 needs the
+    statistics of a real motion, which an invented one does not have). choice: an example of
+    reference/invented_motions.csv, its vector from Colab, or a text written on the page, its
+    precedents found by words (Twin.words_vector)."""
+    tw = twin()
+    sponsor = SIDE_SPONSOR.get(side)
+    if choice in tw.invented.index:
+        return {"p": tw.predict_invented(choice, TODAY, tw.invented.at[choice, "house"], sponsor)}
+    return {"p": tw.predict(choice, TODAY, "chamber", sponsor, engine="decision", vector=tw.words_vector(choice))}
+
+
+@st.cache_data(show_spinner=False, max_entries=64)
+def reasons_invented(choice: str, side: str, lang: str) -> dict:
+    why = explain(predict_invented(choice, side)["p"], lang)
+    if not why:
+        raise ValueError("no reasons in the answer")
+    return why
+
+
+@st.cache_data(show_spinner=False)
+def latest_rollcall(house: str) -> str:
+    """The last roll call on a motion in the house: its seats are today's."""
+    v = twin().votes
+    return v[v["house"] == house].sort_values("date")["rollcall_id"].iloc[-1]
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
@@ -257,6 +336,91 @@ lang = st.segmented_control("Lingua / Language", ["it", "en"], default="it", lab
                             format_func=lambda x: {"it": "Italiano", "en": "English"}[x], key="lang") or "it"
 t = T[lang]
 st.title(t["title"])
+kind = st.segmented_control(t["q_kind"], ["real", "invented"], default="real", key="kind",
+                            format_func=lambda k: t["kind"][k]) or "real"
+
+
+def invented_page() -> None:
+    """A text never voted, as if voted today: an example, or one written on the page. Who signs it
+    is a hypothesis (the majority or the opposition)."""
+    st.write(t["inv_intro"])
+    tw = twin()
+    ready = [i for i in tw.invented.index if i in tw.vec.index]
+    titles = {i: tw.invented.at[i, f"title_{lang}"] for i in ready}
+    choice = st.selectbox(t["inv_pick"], ready, index=None, placeholder=t["inv_ph"], key="inv_pick",
+                          accept_new_options=True, format_func=lambda i: titles.get(i, i))
+    if not choice:
+        st.stop()
+    written = choice not in tw.invented.index
+    if written and len(choice.strip()) < MIN_TEXT:
+        st.info(t["inv_short"])
+        st.stop()
+    if written:
+        st.caption(t["inv_words"])
+    else:
+        with st.expander(t["text"]):
+            st.write(invented_text(tw.invented.loc[choice]))
+    side = st.radio(t["q_sponsor"], list(t["side"]), key="inv_side", horizontal=True,
+                    format_func=lambda s: t["side"][s])
+    key = ("invented", choice, side)
+    if st.button(t["go"], type="primary", icon=":material/how_to_vote:"):
+        st.session_state.asked = key
+    asked = st.session_state.get("asked")
+    if not asked or asked[:2] != key[:2]:
+        st.stop()
+    if asked != key:
+        st.info(t["stale"])
+    with st.spinner(t["working"]):
+        p = predict_invented(*asked[1:])["p"]
+        why = get_reasons(lambda: reasons_invented(*asked[1:], lang)) if p.votes and not p.error else {}
+    if p.error or not p.votes:
+        st.error(t["error"])
+        predict_invented.clear()
+        st.stop()
+    st.caption(t["context"].format(h=HOUSES[p.house][lang], d=f"{pd.Timestamp(p.date):%d/%m/%Y}", g=p.government))
+    seats = members(latest_rollcall(p.house), p.house)
+    pos = {f: v["position"] for f, v in p.votes.items()}
+    pred = seats.assign(category=seats["family"].map(pos).fillna("away"))
+    pred["choice"] = pred["category"]
+    approved = (pred["category"] == "yes").sum() > (pred["category"] == "no").sum()
+    st.markdown(t["inv_head"].format(o=t["approved"] if approved else t["rejected"]))
+    st.iframe(hemicycle_html(pred, t, lang), height="content")
+    st.caption(t["blank"])
+    order = sorted(p.votes, key=FAMILY_ORDER.index)
+    show_votes(p, order, why)
+    st.caption(t["inv_note"])
+    show_precedents(p)
+    st.stop()
+
+
+def get_reasons(get) -> dict:
+    """The reasons, or {} when the model does not answer (not cached, so the next run tries again)."""
+    try:
+        return get()
+    except Exception:
+        return {}
+
+
+def show_votes(p, order: list, why: dict) -> None:
+    """Each family's vote with its reason, all at once."""
+    st.markdown("".join(party_line(f, p, t, why.get(f, "")) for f in order), unsafe_allow_html=True)
+    if not why:
+        st.caption(t["no_reasons"])
+        st.button(t["retry_reasons"], icon=":material/refresh:", key="retry_reasons")
+
+
+def show_precedents(p) -> None:
+    prec = p.precedents
+    if len(prec):
+        with st.expander(t["precedents"].format(n=len(prec))):
+            for i, r in enumerate(prec.itertuples(), 1):
+                st.markdown(t["prec_line"].format(
+                    i=i, d=f"{r.date:%d/%m/%Y}", h=HOUSES[r.house][lang], s=party(r.sponsor_family),
+                    o=t["approved"] if r.approved else t["rejected"], summary=html.escape(str(r.summary))))
+
+
+if kind == "invented":
+    invented_page()
 st.write(t["intro"])
 
 cat = catalogue()
@@ -273,7 +437,7 @@ with st.expander(t["text"]):
 sponsor = motion["sponsor_family"]
 real_op = twin().opinions.get(motion_id)
 has_real_op = isinstance(real_op, str) and real_op in OPINION_EN
-scenarios = ["blind"] + (["future"] if isinstance(sponsor, str) else []) + (["debate"] if has_real_op else [])
+scenarios = ["blind"] + (["future", "debate"][:1 + has_real_op] if isinstance(sponsor, str) else [])
 scenario = st.radio(t["q_scenario"], scenarios, index=scenarios.index("future") if "future" in scenarios else 0,
                     key=f"sc_{motion_id}", format_func=lambda s: t["scenario"][s].format(
                         s=party(sponsor), o=opinion_name(real_op, lang) if has_real_op else ""))
@@ -291,7 +455,7 @@ if asked != key:
     st.info(t["stale"])
 with st.spinner(t["working"]):
     p = predict(*asked)["p"]
-    why = reasons(*asked, lang) if p.votes else {}
+    why = get_reasons(lambda: reasons(*asked, lang)) if p.votes and not p.error else {}
 if p.error or not p.votes:
     st.error(t["error"])
     predict.clear()
@@ -311,7 +475,7 @@ with tab_pred:
     st.markdown(t["pred_head"].format(o=t["approved"] if approved else t["rejected"]))
     st.iframe(hemicycle_html(pred, t, lang), height="content")
     st.caption(t["blank"])
-    st.markdown("".join(party_line(f, p, t, why.get(f, "")) for f in order), unsafe_allow_html=True)
+    show_votes(p, order, why)
 with tab_real:
     voted = [f for f in order if f in truth.index]
     hits = sum(truth[f] == pos[f] for f in voted)
@@ -321,13 +485,7 @@ with tab_real:
     st.markdown("".join(party_line(f, p, t, truth=truth.get(f), show_truth=True) for f in order),
                 unsafe_allow_html=True)
 
-prec = p.precedents
-if len(prec):
-    with st.expander(t["precedents"].format(n=len(prec))):
-        for i, r in enumerate(prec.itertuples(), 1):
-            st.markdown(t["prec_line"].format(
-                i=i, d=f"{r.date:%d/%m/%Y}", h=HOUSES[r.house][lang], s=party(r.sponsor_family),
-                o=t["approved"] if r.approved else t["rejected"], summary=html.escape(str(r.summary))))
+show_precedents(p)
 with st.expander(t["about"]):
     st.write(t["about_text"])
     st.caption(t["summary_note"])

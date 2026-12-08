@@ -4,6 +4,7 @@ Usage (needs GEMINI_API_KEY in .env):
     python -m parliament.twin.twin --motion aic1_00253_19          # a real motion, its vote hidden
     python -m parliament.twin.twin --text "Impegna il Governo a ..." --date 2025-03-01 --house chamber
     python -m parliament.twin.twin --motion aic1_00253_19 --prompt-only
+    python -m parliament.twin.twin --invented inv_nuclear --sponsor fdi --engine decision   # see invented.py
 
 For a text and a date it gathers, without an LLM:
 - the government in office and the role of each family (majority or opposition, from the last
@@ -31,6 +32,7 @@ later motions stay hidden.
 import argparse
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -40,6 +42,7 @@ from parliament.analysis.issues import CLEAN, REFERENCE
 from parliament.rag import llm
 from parliament.rag.answer import FAMILIES, SHORT
 from parliament.rag.votes import FAMILY_ORDER
+from parliament.twin import invented
 from parliament.twin.baselines import motion_vectors
 from parliament.twin.data import VOTES
 from parliament.twin.opinion import OPINIONS, POSITION as OPINION_IT
@@ -51,6 +54,12 @@ N_PRECEDENTS = 10
 N_SAME_GOVERNMENT = 6  # with context: precedents from the same government and house, of the 10
 N_SAME_DAY = 8
 MAX_TEXT = 3000
+WORD_POOL = 60  # chunks of motions found by words, for a text written on the spot (words_vector)
+WORD_MOTIONS = 3  # of their motions, the best: a mean of many drifts to long texts on everything
+# words every motion has: searched for, they find the motions that repeat them most, not the subject
+MOTION_WORDS = re.compile(r"\b(?:impegn\w*|governo|camera|senato|mozion\w*|premess\w*|considerat\w*|"
+                          r"adottar\w*|iniziativ\w*|prevede\w*|promuover\w*|garantir\w*|necessari\w*|"
+                          r"misur\w*|intervent\w*|nazional\w*|ital\w*|ambito|fine|parte|modo)\b", re.I)
 POSITION_IT = {"yes": "sì", "no": "no", "abstain": "astenuto"}
 
 SYSTEM = """You simulate how the party families of the Italian Parliament vote on a motion.
@@ -99,6 +108,10 @@ class Twin:
     def __init__(self):
         self.votes = pd.read_parquet(VOTES)
         self.vec = motion_vectors(pd.Index(self.votes["motion_id"].unique()))
+        self.invented = invented.texts()
+        found = invented.vectors()  # computed on Colab (parliament.twin.invented): not precedents, no votes
+        if len(found):
+            self.vec = pd.concat([self.vec, found[found.index.isin(self.invented.index)]])
         self.support = pd.read_parquet(CLEAN / "confidence_support.parquet").astype({"house": str})
         self.governments = pd.read_parquet(CLEAN / "governments.parquet")
         motions = pd.read_parquet(CLEAN / "motions.parquet").astype({"house": str})
@@ -128,6 +141,27 @@ class Twin:
             from parliament.rag.search import Searcher
             self._searcher = Searcher()
         return self._searcher.encode(text[:MAX_TEXT])
+
+    def words_vector(self, text: str, k: int = WORD_POOL) -> np.ndarray | None:
+        """Without the bge-m3 model, for a text written on the spot: the few motions whose chunks
+        share the most words with it (BM25, parliament.rag.search), and the mean of their vectors
+        weighted by the score. The precedents are then those closest to these motions: an approximation, not
+        measured like the precedents found by meaning."""
+        if self._searcher is None:
+            from parliament.rag.search import Searcher
+            self._searcher = Searcher()
+        from parliament.rag.search import Filters
+        s = self._searcher
+        lx = s.lexical(MOTION_WORDS.sub(" ", text[:MAX_TEXT]), Filters(source="motion"), k)
+        if lx.empty:
+            return None
+        docs = pd.Series(lx.to_numpy(), index=s.meta["doc_id"].iloc[lx.index.to_numpy()].astype(str).to_numpy())
+        w = docs.groupby(level=0).sum()
+        w = w[w.index.isin(self.vec.index) & ~w.index.isin(self.invented.index)].nlargest(WORD_MOTIONS)
+        if w.empty:
+            return None
+        v = (self.vec.loc[w.index].to_numpy() * w.to_numpy()[:, None]).sum(axis=0)
+        return (v / np.linalg.norm(v)).astype(np.float32)
 
     def precedents(self, v: np.ndarray, date: pd.Timestamp, exclude: str | None = None,
                    same: tuple[str, str] | None = None) -> pd.DataFrame:
@@ -212,10 +246,14 @@ class Twin:
     # ------------------------------------------------------------ the prompt
 
     def build(self, text: str, date: str, house: str, sponsor: str | None = None,
-              motion_id: str | None = None, opinion: str | None = None, context: bool = False) -> Prediction:
+              motion_id: str | None = None, opinion: str | None = None, context: bool = False,
+              vector: np.ndarray | None = None) -> Prediction:
         d = pd.Timestamp(date)
         government, roles = self.roles(d, house)
-        v = self.vec.loc[motion_id].to_numpy() if motion_id in self.vec.index else self.vector(text)
+        if vector is not None:
+            v = vector
+        else:
+            v = self.vec.loc[motion_id].to_numpy() if motion_id in self.vec.index else self.vector(text)
         prec = self.precedents(v, d, exclude=motion_id, same=(government, house) if context else None)
         p = Prediction(date=f"{d:%Y-%m-%d}", house=house, government=government, families=roles, precedents=prec)
         lines = [f"Data: {d:%d/%m/%Y}. {'Camera dei deputati' if house == 'chamber' else 'Senato'}. "
@@ -247,8 +285,8 @@ class Twin:
 
     def predict(self, text: str, date: str, house: str, sponsor: str | None = None,
                 motion_id: str | None = None, prompt_only: bool = False, engine: str = "gemma",
-                opinion: str | None = None, context: bool = False) -> Prediction:
-        p = self.build(text, date, house, sponsor, motion_id, opinion, context)
+                opinion: str | None = None, context: bool = False, vector: np.ndarray | None = None) -> Prediction:
+        p = self.build(text, date, house, sponsor, motion_id, opinion, context, vector)
         p.engine = engine
         if prompt_only or not p.families:
             return p
@@ -304,6 +342,15 @@ class Twin:
                             motion_id, prompt_only, engine, opinion, context)
 
 
+    def predict_invented(self, text_id: str, date: str, house: str, sponsor: str | None = None,
+                         opinion: str | None = None, prompt_only: bool = False, engine: str = "decision") -> Prediction:
+        """An invented motion (reference/invented_motions.csv), as if voted on `date` in `house`.
+        The sponsor and the government's opinion are scenarios. Its vector comes from Colab
+        (parliament.twin.invented); without it the model would be needed on this computer."""
+        m = self.invented.loc[text_id]
+        return self.predict(invented.text(m), date, house, sponsor, text_id, prompt_only, engine, opinion)
+
+
 EXPLAIN = """You explain the predicted votes of the party families of the Italian Parliament on a motion.
 
 You get the same input the prediction was made from (the date, the house, the government and each
@@ -321,8 +368,11 @@ def explain(p: Prediction, lang: str = "it") -> dict:
     """One sentence per family on its predicted vote, citing the precedents (Gemini 3.5 Flash Lite,
     the model of the answers of parliament.rag): Decision 1 gives the votes but no reasons."""
     votes = "\n".join(f"- {f} ({FAMILIES[f]}): {v['position']}" for f, v in p.votes.items())
+    # Flash Lite only, and briefly: the reasons are an extra, and Gemma, the fallback of
+    # parliament.rag, can take minutes when Flash Lite is busy
     r = llm.generate(f"{p.prompt}\n\nVoti previsti:\n{votes}", system=EXPLAIN.format(language=LANGUAGE[lang]),
-                     json_output=True, temperature=0.2, max_tokens=3000)
+                     json_output=True, temperature=0.2, max_tokens=3000, models=[llm.MODELS[0]], attempts=4,
+                     timeout=45)
     got = llm.parse_json(r["text"])
     return {f: str(got[f]) for f in p.votes if isinstance(got.get(f), str)}
 
@@ -331,12 +381,13 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--motion")
     p.add_argument("--text")
+    p.add_argument("--invented", help="an invented motion of reference/invented_motions.csv, e.g. inv_nuclear")
     p.add_argument("--date", default=f"{pd.Timestamp.today():%Y-%m-%d}")
     p.add_argument("--house", default="chamber", choices=["chamber", "senate"])
     p.add_argument("--sponsor", help="family that signs the text, e.g. pd")
     p.add_argument("--with-sponsor", action="store_true", help="for --motion: show who signed it")
     p.add_argument("--with-opinion", action="store_true", help="for --motion: show the government's opinion")
-    p.add_argument("--opinion", choices=list(OPINION_IT), help="for --text: the government's opinion, as a scenario")
+    p.add_argument("--opinion", choices=list(OPINION_IT), help="for --text and --invented: the government's opinion, as a scenario")
     p.add_argument("--prompt-only", action="store_true")
     p.add_argument("--engine", default="gemma", choices=["gemma", "decision"])
     p.add_argument("--context", action="store_true", help="for --motion: add the families' records and the day")
@@ -347,11 +398,13 @@ def main() -> None:
     t = Twin()
     if a.motion:
         r = t.predict_motion(a.motion, a.with_sponsor, a.prompt_only, a.engine, a.with_opinion, context=a.context)
+    elif a.invented:
+        r = t.predict_invented(a.invented, a.date, a.house, a.sponsor, a.opinion, a.prompt_only, a.engine)
     elif a.text:
         r = t.predict(a.text, a.date, a.house, a.sponsor, prompt_only=a.prompt_only, engine=a.engine,
                       opinion=a.opinion)
     else:
-        p.error("give --motion or --text")
+        p.error("give --motion, --invented or --text")
     print(r.prompt if a.prompt_only else json.dumps(r.votes, ensure_ascii=False, indent=1) or r.error)
     if a.motion and not a.prompt_only:
         truth = t.votes[t.votes["motion_id"] == a.motion].set_index("family")["position"]

@@ -131,10 +131,13 @@ minutes.
 
 ## Method and its limits
 
-- **One grader, not independent.** The grades were given by Claude, the assistant that also wrote the
-  code, with two subagents reading half each and the doubtful cases read again. An independent check
-  (another model on a sample, and about ten answers graded by the team without looking at these grades)
-  is still to do.
+- **Graded by the assistant, checked by a person.** The grades were given by Claude, the assistant that
+  also wrote the code, with two subagents reading half each and the doubtful cases read again. A
+  member of the team then graded 10 answers without seeing these grades (v02, v04, t17, t36, t21, m02,
+  e03, b05, a10, a16: easy and hard, of every kind, with the one partial answer among them), from the
+  same sources. The two agree on all 10: nine correct, t21 partial. One note added: in v04 a quotation
+  mark is misplaced, not enough to change the grade. Ten answers show that the grading is not
+  lenient on these, not the rate on all 100.
 - **The test set is optimistic.** The code was fixed after reading its answers. The holdout and the
   analysis questions are the fairer measure, but they too were seen before this final run.
 - **Answers that broke off were asked again.** Nine answers of the final run were cut mid-sentence

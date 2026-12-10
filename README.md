@@ -1,7 +1,18 @@
 # Parliament: votes, topics and polarisation (W&DS, PoliMi)
 
-Analysis of the roll-call votes of the Italian Chamber of Deputies and Senate from the official
-Linked Open Data, with an "Ask the Parliament" RAG evaluated on misattribution errors.
+The roll-call votes of the Italian Chamber of Deputies and Senate, from the official Linked Open
+Data and the stenographic reports, in three blocks:
+- **A. "Ask the Parliament"** (`parliament/rag/`, `apps/ask.py`): questions in plain language
+  answered from the speeches, the motions and the votes, each claim with its source, evaluated on
+  100 questions (`docs/retrieval.md`, `docs/answers.md`);
+- **B. The digital Parliament** (`parliament/twin/`, `apps/twin.py`): how each party family, and
+  each member, would vote on a motion, measured on real motions with their votes hidden
+  (`docs/twin.md`);
+- **C. Majority cohesion** (`parliament/analysis/`, `apps/cohesion.py`): agreement between parties,
+  the issues they vote on and monthly signals that the governing coalition is dividing
+  (`docs/analysis.md`).
+
+`docs/data.md` describes the data: what the sources contain, coverage and quirks.
 
 ## Setup
 
@@ -57,7 +68,7 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 .venv/bin/streamlit run apps/cohesion.py
 .venv/bin/python -m pytest tests
 
-# Temporary data explorer (opens in the browser)
+# Data explorer (opens in the browser)
 .venv/bin/streamlit run apps/explorer.py
 
 # Blind check of the bill issue labels, then the comparison
@@ -98,11 +109,31 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 ```
 
 Retrieval uses no LLM: it finds the passages and the votes an answer must rest on
-(`parliament/rag/search.py`, `parliament/rag/votes.py`). The answers add two calls to Gemini 3.5 Flash
-Lite through the free Gemini API, with the open Gemma 4 31B as fallback (`parliament/rag/llm.py`,
-`parliament/rag/answer.py`): one turns the question into the filters and look-ups (checked by fixed
-rules on houses and party names), one writes the answer from the sources found, citing each claim; an automatic check flags citations to nothing and quotes
-not found in the sources. `apps/ask.py` is the page, in Italian and English.
+(`parliament/rag/search.py`, `parliament/rag/votes.py`). The answers add two calls to Gemini 3.5
+Flash Lite through the free Gemini API, with the open Gemma 4 31B as fallback
+(`parliament/rag/llm.py`, `parliament/rag/answer.py`): one turns the question into the filters and
+look-ups (checked by fixed rules on houses and party names), one writes the answer from the sources
+found, citing each claim; an automatic check flags citations to nothing and quotes not found in the
+sources. `apps/ask.py` is the page, in Italian and English.
+
+## The digital Parliament
+
+```bash
+.venv/bin/python -m parliament.twin.data          # the motion votes to predict, one row per family
+.venv/bin/python -m parliament.twin.baselines     # simple predictors, on every vote
+.venv/bin/python -m parliament.twin.combined      # a statistical predictor learning from them
+.venv/bin/python -m parliament.twin.opinion       # the government's opinion, read from the reports
+.venv/bin/python -m parliament.twin.records       # what the analyses say about each family on the day
+.venv/bin/python -m parliament.twin.evaluate --n 900 --engines decision \
+    --variants no_sponsor sponsor opinion context context_sponsor context_opinion no_precedents
+.venv/bin/python -m parliament.twin.stack         # the final prediction and its report (no API call)
+.venv/bin/python -m parliament.twin.attendance    # each member's chance of being in the house
+.venv/bin/streamlit run apps/twin.py              # the demo page
+```
+
+`evaluate` calls Gemini Decision 1 on a sample of motions, each seen as on the day of its vote,
+with its own vote and every later one hidden; the other steps use no API. `docs/twin.md` gives the
+method, the results and the invented texts (`parliament/twin/invented.py`).
 
 ## Layout
 
@@ -128,14 +159,18 @@ not found in the sources. `apps/ask.py` is the page, in Italian and English.
 - `parliament/analysis/cohesion.py`: monthly signals that the governing coalition is dividing
 - `apps/cohesion.py`: charts of the majority cohesion (Streamlit)
 - `reference/government_ends.csv`, `reference/government_events.csv`: how each government ended and key events
-- `tests/`: tests of the majority cohesion analysis
+- `tests/`: tests of the majority cohesion analysis, of the answers' checks and of the digital
+  Parliament (only earlier days counted, opinions, invented texts, attendance)
 - `reference/issues.csv`, `reference/bill_issues.csv`, `reference/motion_issues.csv`: issue codebook and the issues of each bill and motion
 - `apps/validate.py`, `parliament/analysis/validate_issues.py`, `apps/check_directions.py`, `apps/check_motions.py`: validation of the issue and direction labels
-- `apps/explorer.py`: temporary explorer of the clean data (Streamlit)
+- `apps/explorer.py`: explorer of the clean data (Streamlit)
 - `docs/data.md`: what the endpoints contain, coverage, quirks, vote codes
 - `docs/retrieval.md`, `docs/answers.md`: how well the search finds the sources and how well the system answers
 - `parliament/twin/`, `docs/twin.md`: block B, the digital Parliament that predicts party votes, measured on motions with their votes hidden
-- `apps/twin.py`: the digital Parliament's demo page: a real motion, an example of `reference/invented_motions.csv` (vectors from `parliament/twin/embed_invented.ipynb` on Colab) or a text written on the page, its predicted hemicycle and, for a real motion, the real vote (Streamlit)
+- `apps/twin.py`: the digital Parliament's demo page: a real motion, an example of
+  `reference/invented_motions.csv` (vectors from `parliament/twin/embed_invented.ipynb` on Colab)
+  or a text written on the page; its predicted hemicycle, each member's predicted vote and chance
+  of being there and, for a real motion, the real vote (Streamlit)
 
 ## Data licence
 

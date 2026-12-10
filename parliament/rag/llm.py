@@ -60,10 +60,6 @@ def api_keys() -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-def api_key() -> str:
-    return api_keys()[0]
-
-
 def limits(model: str) -> tuple[int, int]:
     """Requests and tokens per minute allowed for a model (the Gemma limits for any other)."""
     return next((v for k, v in LIMITS.items() if k in model), LIMITS["gemma"])

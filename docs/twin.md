@@ -14,6 +14,7 @@ the vote.
 .venv/bin/python -m parliament.twin.evaluate --n 900 --engines decision \
     --variants no_sponsor sponsor opinion context context_sponsor context_opinion no_precedents   # votes hidden
 .venv/bin/python -m parliament.twin.stack         # the final prediction and its report (no API call)
+.venv/bin/python -m parliament.twin.attendance    # each member's chance of being in the house
 .venv/bin/python -m parliament.twin.twin --motion aic1_00253_19 --engine decision --context --prompt-only
 .venv/bin/streamlit run apps/twin.py              # the demo page
 ```
@@ -148,6 +149,41 @@ says:
 
 `python -m parliament.twin.stack` prints the full report (`data/twin/eval/stack_report.csv`).
 
+## Members one by one
+
+The simulator predicts families, but the demo also shows each member. A test on the individual
+votes of the sample (656 motions from 2017 on, 383,918 member votes, future scenario, every model
+trained on earlier years only) says what can be predicted for a person:
+- **Their vote, if they vote:** their family's. A member who votes follows the real position of
+  their family 99.1% of the time on these motions (97.5% on all motions); copying the family's
+  *predicted* vote is right **86.1%** of the time, the family's own figure. A model of each member's
+  dissent (their past votes against the family, their attendance, majority or opposition) did worse,
+  82.9%: dissent is 0.85% of the votes, and of the members it flagged 1.75% dissented.
+- **Whether they will be there:** about 3 in 10 of the possible votes on motions are not cast.
+  `parliament/twin/attendance.py` takes the share of roll calls on motions each member voted in over
+  the 365 days before, pulled towards 70% when they have few: **77.7%** right, against 69.8% for
+  "always there", and 91% right on the third of the votes where it is at least 90% sure either way
+  (all earlier days: 77.1%; the last 90 days: 76.7%).
+
+**The demo's rule, measured.** A member is predicted there when their chance is at least 50%, and
+then to vote like their family's prediction; below 50%, absent. On the 765 motions of the final test
+(466,172 member votes, family predictions from the final test, attendance from the days before):
+
+| | Future | Debate |
+|---|---|---|
+| Presence or absence right ("always there": 71.8%) | 78.0% | 78.0% |
+| Vote right, of the members who voted | 85.3% | 87.3% |
+| **Presence and vote both right** | **68.4%** | **69.7%** |
+
+The vote and the presence are judged apart, so neither figure changes with the other: a member
+predicted absent who came and voted as their family was predicted (4.8% of the votes) counts as a
+right vote and a wrong presence, so a wrong row in the demo. Most of the rows judged wrong are a
+presence missed: members predicted there who were absent (16.3% of the votes), then predicted
+absent who voted (5.8%); a wrong vote by a member predicted there is 9.6% (future). The number of
+members there is off by 39 on average, on 437 per roll call. The demo shows each member's
+prediction and chance of being there, the votes expected, and for a real motion how each member
+voted and whether both were right.
+
 ## What we learned
 
 **The precedents help: retrieval adds 3 points.** The same question without the earlier motions
@@ -241,8 +277,9 @@ its answers with the statistics (stage 2): 2.5 to 3.5 points depending on the sc
 ## Method and its limits
 
 - **Only the past.** Stage 1 is trained on the years before the vote (the demo: on every earlier
-  day), stage 2 on the sample's earlier years, the records count only earlier days
-  (`tests/test_twin_records.py`), and Decision 1 sees no later vote.
+  day), stage 2 on the sample's earlier years, the records and the members' attendance count only
+  earlier days (`tests/test_twin_records.py`, `tests/test_twin_attendance.py`), and Decision 1 sees
+  no later vote.
 - **A sample.** Stage 2 learns from 765 texts; the figures are within about ±1.2 points. All 2,416
   texts (about 9,000 more Decision 1 requests) would make both firmer.
 - **A small check.** The opinions were checked by hand on 30 motions only (24 right): the reading
@@ -256,6 +293,8 @@ its answers with the statistics (stage 2): 2.5 to 3.5 points depending on the sc
   and is not read yet.
 - **Texts only.** Bills are not predicted: their votes are used as records, but their text is not in
   the data.
+- **Members** get their family's vote: who will break from it is not predicted. For an invented
+  text the members are those of the last roll call on record.
 - **Invented texts** get Decision 1's answer alone; a text written on the page has its precedents
   found by words, an approximation not measured.
 - **Motions without text.** 79 of the 2,416 texts voted have no text in the data, only a title:

@@ -19,7 +19,9 @@ found by words, Twin.words_vector). Who signs it (the majority, the opposition o
 hypothesis; its prediction is Decision 1's alone, and the seats are those of the last roll call.
 
 The seats are those of the real roll call; families the simulator does not predict (the mixed group,
-members without a group) are left blank.
+members without a group) are left blank. Below, each member one by one: their family's predicted vote
+and the chance of being in the house on the day (parliament.twin.attendance), and for a real motion
+how they voted.
 """
 
 import dataclasses
@@ -36,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from parliament.rag import hemicycle  # noqa: E402
 from parliament.rag.answer import SHORT  # noqa: E402
 from parliament.rag.votes import FAMILY_ORDER, Votes  # noqa: E402
+from parliament.twin.attendance import Attendance  # noqa: E402
 from parliament.twin.opinion import POSITION as OPINION_IT  # noqa: E402
 from parliament.twin.stack import SCENARIOS, Final  # noqa: E402
 from parliament.twin.titles import TITLES  # noqa: E402
@@ -106,6 +109,24 @@ T = {
         "inv_note": "Per un testo inventato il simulatore usa la sola risposta di Gemini Decision 1, senza il peso "
                     "delle statistiche dei voti precedenti: sulle mozioni vere, così, indovina circa l'80% dei voti "
                     "dei partiti.",
+        "members": "I parlamentari uno per uno",
+        "members_intro": "Chi vota segue il proprio partito 97 volte su 100: il voto previsto di ogni parlamentare è "
+                         "quello del suo partito. Il simulatore stima anche quanto è probabile che sia in Aula, da "
+                         "quante votazioni sulle mozioni ha votato nell'anno prima (indovina 78 presenze o assenze "
+                         "su 100; dire sempre «presente» ne indovina 70). Chi si discosterà dal partito non si "
+                         "riesce a prevedere: succede troppo di rado. Sotto il 50% di probabilità il simulatore lo "
+                         "prevede assente, e tra parentesi c'è come voterebbe se ci fosse; «Giusto» guarda sia la "
+                         "presenza sia il voto.",
+        "expected": "Voti attesi, contando chi sarà probabilmente in Aula: **{y} sì, {n} no, {a} astenuti** su "
+                    "{m} parlamentari.",
+        "members_real": "Nella votazione vera erano in Aula {p} parlamentari su {m} (il simulatore ne attendeva {e}). "
+                        "Presenza o assenza indovinata per **{a} su {n}**; chi era presente ha votato come il suo "
+                        "partito previsto **{k} volte su {v}**. Presenza e voto insieme giusti per **{z} su {n}**.",
+        "members_today": "I parlamentari sono quelli dell'ultima votazione in archivio ({d}).",
+        "filter": "Partito", "all": "Tutti",
+        "col": {"name": "Parlamentare", "group": "Gruppo", "pred": "Previsto", "chance": "In Aula",
+                "real": "Vero", "ok": "Giusto"},
+        "absent_word": "assente", "none_word": "non previsto", "if_there": "assente ({v})",
     },
     "en": {
         "title": "The digital Parliament",
@@ -167,6 +188,24 @@ T = {
         "inv_note": "For an invented text the simulator uses Gemini Decision 1's answer alone, without weighing it "
                     "with the statistics of earlier votes: on real motions that way it gets about 80% of the "
                     "parties' votes right.",
+        "members": "Members one by one",
+        "members_intro": "A member who votes follows their party 97 times in 100: each member's predicted vote is "
+                         "their party's. The simulator also estimates how likely each one is to be in the house, "
+                         "from how many votes on motions they voted in over the year before (it gets 78 presences or "
+                         "absences in 100 right; saying “present” every time gets 70). Who will break from their "
+                         "party cannot be predicted: it happens too rarely. Below a 50% chance the simulator predicts "
+                         "them absent, with how they would vote if there in brackets; «Right» looks at both the "
+                         "presence and the vote.",
+        "expected": "Expected votes, counting who will probably be in the house: **{y} yes, {n} no, {a} abstain** "
+                    "of {m} members.",
+        "members_real": "In the real vote {p} members of {m} were in the house (the simulator expected {e}). Presence "
+                        "or absence right for **{a} of {n}**; those there voted like their party's prediction **{k} "
+                        "times in {v}**. Presence and vote both right for **{z} of {n}**.",
+        "members_today": "The members are those of the last roll call on record ({d}).",
+        "filter": "Party", "all": "All",
+        "col": {"name": "Member", "group": "Group", "pred": "Predicted", "chance": "In the house",
+                "real": "Real", "ok": "Right"},
+        "absent_word": "absent", "none_word": "not predicted", "if_there": "absent ({v})",
     },
 }
 HOUSES = {"chamber": {"it": "Camera", "en": "Chamber"}, "senate": {"it": "Senato", "en": "Senate"}}
@@ -222,6 +261,11 @@ def catalogue() -> pd.DataFrame:
 @st.cache_resource(show_spinner=False)
 def final() -> Final:
     return Final()
+
+
+@st.cache_resource(show_spinner=False)
+def attendance() -> Attendance:
+    return Attendance()
 
 
 @st.cache_data(show_spinner=False, max_entries=64)
@@ -389,6 +433,7 @@ def invented_page() -> None:
     order = sorted(p.votes, key=FAMILY_ORDER.index)
     show_votes(p, order, why)
     st.caption(t["inv_note"])
+    show_members(seats, p, real=False)
     show_precedents(p)
     st.stop()
 
@@ -407,6 +452,50 @@ def show_votes(p, order: list, why: dict) -> None:
     if not why:
         st.caption(t["no_reasons"])
         st.button(t["retry_reasons"], icon=":material/refresh:", key="retry_reasons")
+
+
+def show_members(seats: pd.DataFrame, p, real: bool) -> None:
+    """Each member: their family's predicted vote and the chance of being in the house on the day,
+    from the year before (parliament.twin.attendance); for a real motion also how they voted."""
+    pos = {f: v["position"] for f, v in p.votes.items()}
+    m = seats.assign(pred=seats["family"].map(pos),
+                     chance=attendance().frame(seats, p.house, p.date).to_numpy())
+    with st.expander(t["members"]):
+        st.caption(t["members_intro"])
+        ex = {c: round(m.loc[m["pred"] == c, "chance"].sum()) for c in ("yes", "no", "abstain")}
+        st.markdown(t["expected"].format(y=ex["yes"], n=ex["no"], a=ex["abstain"], m=len(m)))
+        m["there"] = m["chance"] >= 0.5
+        predicted = m["pred"].notna()
+        if real:
+            # right: absent when predicted absent; there and voting like the family when predicted there
+            m["voted"] = m["choice"].isin(["yes", "no", "abstain"])
+            m["ok"] = (m["voted"] == m["there"]) & (~m["voted"] | (m["choice"] == m["pred"]))
+            on = m[predicted]
+            st.markdown(t["members_real"].format(
+                p=int(m["voted"].sum()), m=len(m), e=round(m["chance"].sum()), n=len(on),
+                a=int((on["voted"] == on["there"]).sum()), v=int(on["voted"].sum()),
+                k=int((on.loc[on["voted"], "choice"] == on.loc[on["voted"], "pred"]).sum()), z=int(on["ok"].sum())))
+        else:
+            st.caption(t["members_today"].format(d=f"{pd.Timestamp(p.date):%d/%m/%Y}"))
+        fams = [f for f in FAMILY_ORDER if f in set(m["family"])] + sorted(set(m["family"]) - set(FAMILY_ORDER))
+        pick = st.selectbox(t["filter"], ["*"] + fams, key="members_filter",
+                            format_func=lambda f: t["all"] if f == "*" else party(f))
+        if pick != "*":
+            m = m[m["family"] == pick]
+        c = t["col"]
+        m = m.assign(_f=m["family"].map({f: i for i, f in enumerate(fams)})).sort_values(["_f", "acronym", "name"])
+        vote = m["pred"].map(t["vote_word"])
+        shown = vote.where(m["there"], vote.map(lambda w: t["if_there"].format(v=w)))
+        out = pd.DataFrame({c["name"]: m["name"], c["group"]: m["acronym"],
+                            c["chance"]: (100 * m["chance"]).round(),
+                            c["pred"]: shown.where(m["pred"].notna(), t["none_word"])})
+        if real:
+            out[c["real"]] = m["choice"].map(t["vote_word"]).fillna(t["absent_word"])
+            out[c["ok"]] = m["ok"].map({True: "✓", False: "✗"}).where(m["pred"].notna(), "")
+        columns = {c["chance"]: st.column_config.ProgressColumn(c["chance"], format="%d%%", min_value=0,
+                                                                max_value=100, width="small"),
+                   c["group"]: st.column_config.TextColumn(c["group"], width="small")}
+        st.dataframe(out, hide_index=True, width="stretch", column_config=columns)
 
 
 def show_precedents(p) -> None:
@@ -485,6 +574,7 @@ with tab_real:
     st.markdown("".join(party_line(f, p, t, truth=truth.get(f), show_truth=True) for f in order),
                 unsafe_allow_html=True)
 
+show_members(real, p, real=True)
 show_precedents(p)
 with st.expander(t["about"]):
     st.write(t["about_text"])

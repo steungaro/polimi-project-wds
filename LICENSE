@@ -1,0 +1,15 @@
+Copyright (c) 2026 Stefano Ungaro, Matteo Zappa. All rights reserved.
+
+The source code and the documents of this repository are published so that they can be read and
+evaluated, in particular for the course Web & Data Science at Politecnico di Milano. No licence is
+granted to use, copy, modify, merge, publish, distribute, sublicense or sell them, in whole or in
+part, without the written permission of the authors. Running the code to check or reproduce the
+results of the project is allowed.
+
+The data are licensed separately: see the "Licence" section of README.md. The data derived from
+the open data of the Chamber of Deputies and of the Senate of the Republic, including the data
+package attached to the release, are released under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT
+SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM ITS USE.

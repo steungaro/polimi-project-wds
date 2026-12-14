@@ -38,6 +38,25 @@ All the pages, from one menu:
 .venv/bin/streamlit run apps/home.py
 ```
 
+## Data
+
+The data are not in the repository. The results already computed are in `demo-data.zip` (about
+50 MB, 84 MB extracted), attached to the
+[release v1.0](https://github.com/steungaro/polimi-project-wds/releases/tag/v1.0). Extracted in
+the project folder, it creates `data/`, and every page above works without a Gemini key:
+
+```bash
+curl -LO https://github.com/steungaro/polimi-project-wds/releases/download/v1.0/demo-data.zip
+python3 -m zipfile -e demo-data.zip .
+```
+
+It holds the clean tables (`data/clean/`, without the speeches), the analyses (`data/analysis/`),
+the Digital Parliament's tables and saved predictions (`data/twin/`), and the evaluation and saved
+answers of question answering (`data/rag/eval/`, `data/rag/answer_cache/`); it is built by
+`python -m parliament.package`. To ask new questions or predict new texts, the speeches and the
+retrieval index are needed as well: they are rebuilt with the commands below (downloading,
+cleaning, question answering).
+
 "Family" in the code and the documents means a party family: the parliamentary groups of the same
 party, or of close parties, across houses, legislatures and renamings (`reference/party_families.csv`:
 PD and PD-IDP are both `pd`), so that a party can be followed from 2013 on.
@@ -171,6 +190,7 @@ Data:
 - `parliament/senate_speeches.py`: speeches from the Senate reports saved by hand
 - `parliament/senate_appello.py`: Senate roll calls by name (confidence votes) recovered from the reports
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
+- `parliament/package.py`: builds `dist/demo-data.zip`, the data published with the release
 
 Static exploration and majority cohesion:
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
@@ -214,8 +234,14 @@ Pages, references, tests and documents:
 - `docs/analysis.md`: the static exploration and the majority cohesion
 - `docs/twin.md`: the Digital Parliament, measured on motions with their votes hidden
 
-## Data licence
+## Licence
 
-- Chamber of Deputies: CC BY-SA 4.0 (dati.camera.it).
-- Senate: Creative Commons Attribution 3.0 (CC BY 3.0), dati.senato.it
+- Code and documents: all rights reserved (`LICENSE`). They can be read, and run to check or
+  reproduce the results; any other use needs the authors' written permission.
+- Data: the derived data (`demo-data.zip` and the hand-made tables in `reference/`) are released
+  under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), as the Chamber's data require.
+  Sources: Chamber of Deputies, CC BY-SA 4.0 (dati.camera.it); Senate of the Republic, Creative
+  Commons Attribution 3.0 (CC BY 3.0), dati.senato.it
   (https://dati.senato.it/sito/19?testo_generico=24).
+
+Authors: Stefano Ungaro, Matteo Zappa (Politecnico di Milano).

@@ -30,7 +30,7 @@ government_members.parquet, from parliament.download_chamber): the full name fou
 the speaker; member_id is set only if that person is a senator (same surname and first name);
 a deputy (Meloni, Tajani) gets the group and family of their Chamber group that day; a minister
 from outside Parliament gets none. `is_vote_statement` marks the speech that follows a request "Domando
-di parlare per dichiarazione di voto": it announces how a group votes, so block B must not use it.
+di parlare per dichiarazione di voto": it announces how a group votes, so the Digital Parliament must not use it.
 """
 
 import logging

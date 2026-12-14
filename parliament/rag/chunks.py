@@ -15,7 +15,7 @@ Writes data/rag/chunks.parquet, one row per chunk:
   group and family are those of the first signer on the day of the motion (found for about 96%
   of Chamber and 91% of Senate documents, see docs/analysis.md, "Camp of the sponsor").
 - Every chunk keeps who said it, when and in which debate, so the answer can cite them and
-  retrieval can be limited to sources before a date (block B).
+  retrieval can be limited to sources before a date (the Digital Parliament).
 
 The chunk_id is stable as long as the inputs and the parameters do not change: the embeddings
 (parliament.rag.embed) are stored by chunk_id, so a change here means computing them again.

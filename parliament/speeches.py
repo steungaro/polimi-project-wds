@@ -22,7 +22,7 @@ the votes), so a deputy who changed group is attributed correctly. Members of th
 are not deputies have a member_id that matches no deputy; those who are senators (Urso, Sisto,
 Ciriani...) get the group and family of their Senate group that day, found through the list of
 government members (same surname and birth date); the others (Conte in 2018, Padoan...) none. `is_vote_statement` marks speeches under a "Dichiarazioni di
-voto" phase: they announce how a group votes, so block B must not use them as sources.
+voto" phase: they announce how a group votes, so the Digital Parliament must not use them as sources.
 """
 
 import logging

@@ -12,7 +12,7 @@ Usage (after parliament.rag.embed --merge and parliament.rag.index):
 How a search works:
 1. Filters (house, legislatures, dates, families, member, speaker, speeches or motions,
    explanations of vote) choose the chunks that can be found. `date_to` keeps out everything
-   after a date: block B uses it so that a prediction never sees the debate it predicts.
+   after a date: the Digital Parliament uses it so that a prediction never sees the debate it predicts.
 2. By meaning: the query is turned into a bge-m3 vector and compared with the vector of every
    chosen chunk (dot product over the memory-mapped vectors file, about a second; no vector
    database is needed for 760,000 chunks).

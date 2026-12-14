@@ -1,6 +1,6 @@
 # Data: what is available and how we download it
 
-Notes from exploring the SPARQL endpoints on 2026-11-13.
+What the SPARQL endpoints held in November 2026.
 
 ## Coverage
 
@@ -13,7 +13,10 @@ Notes from exploring the SPARQL endpoints on 2026-11-13.
 
 | Senate | Roll calls | Individual votes |
 |---|---|---|
-| 13th–19th (1996–today) | 64,345 total | **yes, all of them** |
+| 13th–19th (1996–today) | 64,345 total | **yes, all of them**, with two gaps (see "Cleaning notes") |
+
+The Senate gaps: no roll calls at all from November 2016 to October 2017, and no roll calls by
+name (the confidence votes) before 2021, recovered from the stenographic reports.
 
 Window common to both houses: **17th, 18th, 19th legislatures (2013–today)**.
 The Senate alone supports a long-run analysis from 1996.
@@ -52,7 +55,7 @@ The Senate alone supports a long-run analysis from 1996.
 - Groups are renamed over time (`osr:denominazione`, with dates).
 - Bills have an **official topic classification** (TESEO thesaurus,
   `osr:classificazione` → `dcterms:subject` → `skos:prefLabel`, e.g. "OPERE PUBBLICHE").
-  Usable as topic labels or to validate our own topic classifier.
+  Usable as topic labels.
 - Motions and resolutions are `osr:SindacatoIspettivo` records (`osr:tipo` "Mozione",
   "Risoluzione in Assemblea"), with no subject and a link to the text on `senato.it`
   (`osr:URLTesto`; resolutions have an empty id). `senato.it` sits behind an AWS WAF that answers
@@ -86,8 +89,7 @@ sittings from the open data is incomplete (in the 19th legislature 108 sittings 
 all of July-October 2026; 42 in the 17th, one in the 18th), while their reports are online, so the
 download tries every sitting number up to the last one listed and a few after it, taking the date
 from the report's title when the open data lack it. All 2,393 sittings of the 17th-19th
-legislatures are on disk (905, 741, 747, up to 17 November 2026; first download 2026-11-19, the
-missing ones 2026-11-20, one request per second), split into 228,974 speeches besides the chair's.
+legislatures are on disk (905, 741, 747, up to 17 November 2026; one request per second), split into 228,974 speeches besides the chair's.
 99.9% have a member id; the group and family come from the memberships on the day, as for the
 votes, and agreed with the group printed next to the name in all but 3 of the 93,508 speeches where
 it was printed (checked on the first download). Speeches under a "Dichiarazioni di voto" phase are flagged.
@@ -102,8 +104,8 @@ no text. The text is only in the stenographic report on `senato.it`, behind the 
 opened by hand like the motions. The lists `data/raw/senate/speeches_to_save.html` (646 sittings of
 the 19th legislature) and `speeches_to_save_2.html` (1,219 of the 17th and 18th, final and trust
 votes first), built from the yearly lists of Assembly reports, were opened in the browser and each
-page's text saved as `data/raw/senate/speeches/sen_leg<L>_s<NNN>.txt`: all 1,865 sittings.
-`data/raw/senate/check_speeches.py` lists the ones still missing.
+page's text saved as `data/raw/senate/speeches/sen_leg<L>_s<NNN>.txt`: all 1,865 sittings
+(checked against the lists by a one-off script, not kept).
 
 `parliament/senate_speeches.py` splits them into speeches (`data/clean/senate_speeches.parquet`,
 same columns as the Chamber's). The text has no HTML classes, so a speech starts at a line
@@ -126,7 +128,7 @@ only senator with that surname and gender if the person is not a deputy, since t
 registered first name, "Sebastiano" for Nello Musumeci); a deputy gets the group and family of
 their Chamber group that day; a minister from outside Parliament gets none. Of 9,416 speeches by
 members of the government, 2,387 are by senators, 4,178 by deputies (before, most of these had no
-family) and 2,851 by others; 98.0% of the speeches besides the chair's now have a family.
+family) and 2,851 by others; 98.0% of the speeches besides the chair's have a family.
 
 **Chunks for retrieval** (`parliament/rag/chunks.py`): speeches of both houses (without the chair
 and without speeches under 200 characters) and motion texts are cut into chunks of about 1,500
@@ -160,8 +162,8 @@ same ids and text, so their vectors were kept). `data/rag/embeddings/BAAI__bge-m
   10,000 vote rows) are therefore fetched in batches of 15 roll calls instead of being paginated.
 - The Senate firewall also **blocks the whole IP** (HTTP 403 on every request, including
   www.senato.it) after sustained fast traffic: it happened with 4 parallel workers. The Senate
-  download now uses one worker and stops at the first 403. With 1.5 s between requests the block
-  came back after about an hour (2026-11-14), so the interval is now 4 s.
+  download uses one worker and stops at the first 403. With 1.5 s between requests the block
+  came back after about an hour, so the interval is 4 s.
 - Legislature-wide COUNTs on the Chamber time out: work in chunks.
 - Download unit for votes: one sitting day (Chamber) or one sitting (Senate).
   The busiest Chamber day (2015-07-16) has 284 roll calls, about 180,000 votes.
@@ -211,8 +213,8 @@ calls with two slightly different titles) must be deduplicated in the cleaning s
   row for every other senator in office that day, so both houses have one row per member and
   roll call (on the Chamber side absences are inside `not_voting`).
 - **Roll calls without individual votes** (`has_votes = False`): 580 Chamber roll calls on 13
-  days of 2021 (the endpoint has the roll calls but no votes for them), 3 on 2024-11-21, and the
-  Senate sittings not downloaded yet.
+  days of 2021 (the endpoint has the roll calls but no votes for them) and 3 on 2024-11-21. Every
+  Senate roll call has its votes.
 - **Senate roll calls missing from November 2016 to October 2017**: the 17th legislature jumps
   from sitting 716 (8 Nov 2016) to sitting 901 (18 Oct 2017). The sittings exist on the endpoint
   but have no `osr:Votazione`. The endpoint total, 17,310 roll calls, equals ours, so this is a
@@ -249,7 +251,7 @@ calls with two slightly different titles) must be deduplicated in the cleaning s
   for recovered roll calls the title must say "fiducia". Names are matched to the
   senators in office on the day (surname, first name for homonyms, a few missing commas in the
   lists); 104 of 109 agree with the official yes and no totals, the others by one or two votes,
-  and 8 count one or two abstentions the lists do not print. `confidence_support` now covers the Senate
+  and 8 count one or two abstentions the lists do not print. `confidence_support` covers the Senate
   in all three legislatures (65, 59 and 60 confidence votes). The families of the small groups of
   the Senate 17th were chosen before this, from how often each group voted like PD, FI and M5S
   (`reference/party_families.csv`, notes column).

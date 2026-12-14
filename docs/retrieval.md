@@ -18,7 +18,7 @@ search by words a little.
 ## Results (24 November 2026, i7-11370H laptop, CPU only)
 
 "Filtered": the search gets the question's house, dates, families, speaker and source, as the LLM
-will pass them after reading the question. "Unfiltered": the question alone. Means over the 39
+passes them after reading the question. "Unfiltered": the question alone. Means over the 39
 Italian questions; seconds per search after the models are loaded.
 
 | Variant | Hit@5 | Hit@10 | Precision@10 | Reciprocal rank | Seconds |
@@ -47,6 +47,6 @@ source in 3 of 4, by meaning in 4 of 4; unfiltered, the reranker raises the reci
 - **The reranker shows no gain on this test**, at 13-35 seconds per search on this laptop. Per
   question it helps about as often as it hurts. The test cannot see what it is for: putting first
   the passages that answer the question rather than those that are merely on the subject. With
-  filters the test is near its ceiling. Judging that needs a stricter evaluation: the first 5
-  passages of each variant graded by hand (or by an LLM), without knowing the variant.
+  filters the test is near its ceiling, so it cannot tell whether the reranker helps; the answers
+  (`docs/answers.md`) use the search by meaning without it.
 - English questions need translation for the search by words; the search by meaning copes.

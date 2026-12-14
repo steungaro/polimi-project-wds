@@ -121,7 +121,7 @@ Bills sent to joint committees get the topic of each committee.
 
 Coverage: 87% of Chamber roll calls and 91% of Senate roll calls have a topic.
 
-### First results
+### Results
 
 - **Budget** concentrates in December: lift 3.6–4.8 at the Chamber and 3.0 at the Senate.
   This is the budget law, which must pass by 31 December.
@@ -166,7 +166,7 @@ For each bill, `reference/bill_issues.csv` records:
 ### How the labels were made
 
 - **Who labelled them.** Claude (Claude Code, Opus 5.5) read the bill titles. 100 bills were
-  labelled first as a pilot and reviewed with the user. The remaining 1,860 were then split into
+  labelled first as a pilot and reviewed with a team member. The remaining 1,860 were then split into
   6 batches, each labelled by a separate Claude subagent given the same codebook, rules and pilot.
 - **One label per law.** 416 Chamber bills are the same law as a Senate bill: they take the
   Senate bill's labels, so the two houses stay consistent.
@@ -182,21 +182,21 @@ For each bill, `reference/bill_issues.csv` records:
 - `reference/validation/sample.csv` holds 120 bills, drawn at random with a fixed seed in two
   strata of 60: bills whose labels carry a direction, and all the others. Chamber copies of Senate
   labels are left out.
-- The user labelled them in `apps/validate.py`, which shows only the title. Answers are in
+- A team member labelled them in `apps/validate.py`, which shows only the title. Answers are in
   `reference/validation/user_labels.csv`; `python -m parliament.analysis.validate_issues`
   compares them with the labels.
-- First results, weighted to the population:
+- Results, weighted to the population:
 
 | Agreement | |
 |---|---|
 | Main issue identical | 57% |
-| User's issue among the labels | 64% |
-| User's **area** among the labels (10 areas) | **90%** |
+| Team member's issue among the labels | 64% |
+| Team member's **area** among the labels (10 areas) | **90%** |
 | Same direction, when the issue matches | 83% |
 
 - **The broad area is reliable; the fine issue less so.** Most disagreements came from the
   codebook, not from the labels:
-  - Ratifications were placed by the user under treaties, development cooperation or EU
+  - Ratifications were placed by the team member under treaties, development cooperation or EU
     integration, because the codebook did not say where a ratification goes.
   - The four justice issues overlapped.
   - The rule "a constitutional bill takes its subject" was not shown on the page.
@@ -207,9 +207,9 @@ For each bill, `reference/bill_issues.csv` records:
   - each issue belongs to one of 10 broad areas (`area`), to be used when robustness matters
     more than detail.
 - These figures were computed after the 437 ratifications were reordered (treaties first).
-  The user's answers, given with the old codebook, were not changed.
+  The team member's answers, given with the old codebook, were not changed.
 
-**2. Directions cannot be checked blind from titles.** The user answered "none" for 97 of 120
+**2. Directions cannot be checked blind from titles.** The team member answered "none" for 97 of 120
 bills: a non-expert cannot tell from a title whether a law is more open or more restrictive.
 Directions mostly rest on what the law contains. Directions are therefore relied on, and checked,
 only for the 14 **flagship issues** (`flagship = yes`), the ones used to compare party
@@ -224,7 +224,7 @@ positions:
 - `reference/validation/direction_sample.csv` holds 60 flagship direction labels, up to 5 per
   issue.
 - `apps/check_directions.py` shows each label with its reason and a link to the bill's official
-  page, and the user judges it: right, wrong direction, wrong issue, or can't tell. Answers go to
+  page, and a team member judges it: right, wrong direction, wrong issue, or can't tell. Answers go to
   `reference/validation/direction_checks.csv`.
 - This measures how often a label holds up when checked against the source. It is not
   independent agreement, and must be reported as such.
@@ -238,7 +238,7 @@ Results (60 labels, 13 issues; none for Israel and Palestine, whose bills carry 
 | Wrong issue | 0 | 0 | 0 |
 | Can't tell, even from the source | 1 | 1 | 2 |
 
-The two unclear cases and the user's comments led to these fixes:
+The two unclear cases and the team member's comments led to these fixes:
 - **Tax treaties carry no direction.** A double-taxation convention that adds exchange of tax
   information had `taxation = contra` (more enforcement), but the treaty also removes double
   taxation, so it moves the tax burden neither way. All 24 ratifications with a taxation direction

@@ -1,16 +1,18 @@
 # Parliament: votes, topics and polarisation (W&DS, PoliMi)
 
 The roll-call votes of the Italian Chamber of Deputies and Senate, from the official Linked Open
-Data and the stenographic reports, in three blocks:
-- **A. "Ask the Parliament"** (`parliament/rag/`, `apps/ask.py`): questions in plain language
-  answered from the speeches, the motions and the votes, each claim with its source, evaluated on
-  100 questions (`docs/retrieval.md`, `docs/answers.md`);
-- **B. The digital Parliament** (`parliament/twin/`, `apps/twin.py`): how each party family, and
-  each member, would vote on a motion, measured on real motions with their votes hidden
-  (`docs/twin.md`);
-- **C. Majority cohesion** (`parliament/analysis/`, `apps/cohesion.py`): agreement between parties,
-  the issues they vote on and monthly signals that the governing coalition is dividing
-  (`docs/analysis.md`).
+Data and the stenographic reports, in four studies (the sections of the report):
+- **Static exploration** (`parliament/analysis/`, `apps/explorer.py`): roll calls, members and
+  groups, how often party families vote together and their positions on each issue
+  (`docs/analysis.md`);
+- **Majority cohesion** (`parliament/analysis/cohesion.py`, `apps/cohesion.py`): monthly signals
+  that the governing coalition is dividing (`docs/analysis.md`, section 6);
+- **Question answering** (`parliament/rag/`, `apps/ask.py`): questions in plain language answered
+  from the speeches, the motions and the votes, each claim with its source, evaluated on 100
+  questions (`docs/retrieval.md`, `docs/answers.md`);
+- **Digital Parliament** (`parliament/twin/`, `apps/twin.py`): how each party family, and each
+  member, would vote on a motion, measured on real motions with their votes hidden
+  (`docs/twin.md`).
 
 `docs/data.md` describes the data: what the sources contain, coverage and quirks.
 
@@ -19,7 +21,26 @@ Data and the stenographic reports, in three blocks:
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-rag.txt   # question answering and Digital Parliament: see the file for the CPU-only PyTorch
 ```
+
+Reading the motion PDFs also needs `pdftotext` (poppler-utils). Question answering and the
+Digital Parliament call the free Gemini API for new questions and predictions: write
+`GEMINI_API_KEY=...` in a `.env` file in the project folder (`.env` is not in git). Without a key
+every page still shows the results already computed: the 100 evaluation questions with their
+answers and grades ("The 100 evaluation questions"), the saved answers, and the Digital
+Parliament's final predictions on the 765 motions it is measured on, beside the real votes ("The
+evaluated motions"). These views need neither the key nor the retrieval index.
+
+All the pages, from one menu:
+
+```bash
+.venv/bin/streamlit run apps/home.py
+```
+
+"Family" in the code and the documents means a party family: the parliamentary groups of the same
+party, or of close parties, across houses, legislatures and renamings (`reference/party_families.csv`:
+PD and PD-IDP are both `pd`), so that a party can be followed from 2013 on.
 
 ## Downloading the data
 
@@ -49,6 +70,8 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 ## Cleaning and exploring
 
 ```bash
+# Senate roll calls by name before 2021, from the reports (before parliament.clean)
+.venv/bin/python -m parliament.senate_appello
 # Build the clean tables in data/clean/ from data/raw/ (re-run after new downloads)
 .venv/bin/python -m parliament.clean
 # Motions and resolutions of both houses, their texts and the roll calls on them
@@ -56,8 +79,6 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 # Speeches of both houses: data/clean/speeches.parquet, data/clean/senate_speeches.parquet
 .venv/bin/python -m parliament.speeches
 .venv/bin/python -m parliament.senate_speeches
-# Senate roll calls by name before 2021, from the reports (run before parliament.clean)
-.venv/bin/python -m parliament.senate_appello
 # Analyses (data/analysis/, see docs/analysis.md)
 .venv/bin/python -m parliament.analysis.agreement
 .venv/bin/python -m parliament.analysis.topics
@@ -68,7 +89,7 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 .venv/bin/streamlit run apps/cohesion.py
 .venv/bin/python -m pytest tests
 
-# Data explorer (opens in the browser)
+# Static exploration (opens in the browser)
 .venv/bin/streamlit run apps/explorer.py
 
 # Blind check of the bill issue labels, then the comparison
@@ -80,10 +101,9 @@ opened by hand in a browser and their page text saved in `data/raw/senate/` (see
 .venv/bin/streamlit run apps/check_motions.py
 ```
 
-## Retrieval ("Ask the Parliament")
+## Question answering
 
 ```bash
-.venv/bin/pip install -r requirements-rag.txt   # see the file for the CPU-only PyTorch
 # Chunks of speeches and motions: data/rag/chunks.parquet
 .venv/bin/python -m parliament.rag.chunks
 # Their vectors (bge-m3): on a GPU with parliament/rag/embed_gpu.ipynb (Colab or Kaggle),
@@ -114,9 +134,10 @@ Flash Lite through the free Gemini API, with the open Gemma 4 31B as fallback
 (`parliament/rag/llm.py`, `parliament/rag/answer.py`): one turns the question into the filters and
 look-ups (checked by fixed rules on houses and party names), one writes the answer from the sources
 found, citing each claim; an automatic check flags citations to nothing and quotes not found in the
-sources. `apps/ask.py` is the page, in Italian and English.
+sources. `apps/ask.py` is the page, in English and Italian, with the 100 evaluation questions,
+their saved answers and grades.
 
-## The digital Parliament
+## Digital Parliament
 
 ```bash
 .venv/bin/python -m parliament.twin.data          # the motion votes to predict, one row per family
@@ -137,6 +158,7 @@ method, the results and the invented texts (`parliament/twin/invented.py`).
 
 ## Layout
 
+Data:
 - `queries/chamber/`, `queries/senate/`: SPARQL queries (`.rq`) with `$leg`, `$day`, ... placeholders
 - `parliament/sparql.py`: SPARQL client with retries and pagination
 - `parliament/download.py`: shared download logic (metadata, parallel vote download)
@@ -144,35 +166,56 @@ method, the results and the invented texts (`parliament/twin/invented.py`).
 - `parliament/verify.py`: completeness checks
 - `parliament/download_motions.py`: downloads the texts of the Chamber motions and resolutions
 - `parliament/motions.py`: motions and resolutions of both houses, their texts and the roll calls on them
-- `parliament/download_speeches.py`, `parliament/speeches.py`: Chamber stenographic reports and their speeches
+- `parliament/download_speeches.py`, `parliament/speeches.py`: Chamber stenographic reports and their
+  speeches
 - `parliament/senate_speeches.py`: speeches from the Senate reports saved by hand
 - `parliament/senate_appello.py`: Senate roll calls by name (confidence votes) recovered from the reports
-- `parliament/rag/`: retrieval: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`), word index (`index.py`),
-  hybrid search with rerank (`search.py`), SQL queries on the votes (`votes.py`), hemicycle chart
-  of a roll call (`hemicycle.py`), evaluation on the test questions (`evaluate.py`), answers with
-  an LLM (`llm.py`, `answer.py`)
-- `apps/ask.py`: "Chiedi al Parlamento", the question and answer page (Streamlit, Italian and English)
 - `parliament/clean.py`: builds the harmonised Chamber + Senate tables in `data/clean/`
+
+Static exploration and majority cohesion:
 - `parliament/analysis/agreement.py`: how often party families vote the same way, by government and year
-- `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by month
-- `parliament/analysis/issues.py`: issues of every roll call from bills and motions, and party positions on them
+- `parliament/analysis/topics.py`: topic of each roll call (from the committee in charge) and topics by
+  month
+- `parliament/analysis/issues.py`: issues of every roll call from bills and motions, and party positions
 - `parliament/analysis/cohesion.py`: monthly signals that the governing coalition is dividing
-- `apps/cohesion.py`: charts of the majority cohesion (Streamlit)
-- `reference/government_ends.csv`, `reference/government_events.csv`: how each government ended and key events
-- `tests/`: tests of the majority cohesion analysis, of the answers' checks and of the digital
+- `apps/cohesion.py`: charts of the majority cohesion
+- `apps/validate.py`, `parliament/analysis/validate_issues.py`, `apps/check_directions.py`,
+  `apps/check_motions.py`: validation of the issue and direction labels (completed)
+
+Question answering:
+- `parliament/rag/`: chunks, embeddings (`embed.py`, `embed_gpu.ipynb`), word index (`index.py`),
+  search by meaning and by words with an optional reranker (`search.py`; the answers use the search
+  by meaning, without it), SQL queries on the votes (`votes.py`), hemicycle chart of a roll call
+  (`hemicycle.py`), evaluation of the search (`evaluate.py`) and of the answers
+  (`evaluate_answers.py`), answers with an LLM (`llm.py`, `answer.py`)
+- `apps/ask.py`: the question and answer page (English and Italian), with the 100 evaluation
+  questions and their saved answers
+
+Digital Parliament:
+- `parliament/twin/`: the motion votes to predict, the predictors, Decision 1 and the final stack,
+  the government's opinion, the invented texts and each member's attendance
+- `apps/twin.py`: the demo page: a real motion, an example of `reference/invented_motions.csv`
+  (vectors from `parliament/twin/embed_invented.ipynb` on Colab) or a text written on the page; its
+  predicted hemicycle, each member's predicted vote and chance of being there and, for a real
+  motion, the real vote; and the 765 evaluated motions with their saved predictions, which need
+  neither the key nor the retrieval index
+
+Pages, references, tests and documents:
+- `apps/home.py`: all the pages from one menu; `apps/checks.py`: the messages shown when data or the
+  Gemini key is missing; `apps/explorer.py`: explorer of the clean data
+- `reference/`: hand-made inputs: party families, government ends and events, the issue codebook and
+  the issues of each bill and motion, the 100 evaluation questions and their grades, the invented
+  motions, the validation samples and answers (`reference/validation/`)
+- `tests/`: tests of the majority cohesion analysis, of the answers' checks and of the Digital
   Parliament (only earlier days counted, opinions, invented texts, attendance)
-- `reference/issues.csv`, `reference/bill_issues.csv`, `reference/motion_issues.csv`: issue codebook and the issues of each bill and motion
-- `apps/validate.py`, `parliament/analysis/validate_issues.py`, `apps/check_directions.py`, `apps/check_motions.py`: validation of the issue and direction labels
-- `apps/explorer.py`: explorer of the clean data (Streamlit)
 - `docs/data.md`: what the endpoints contain, coverage, quirks, vote codes
-- `docs/retrieval.md`, `docs/answers.md`: how well the search finds the sources and how well the system answers
-- `parliament/twin/`, `docs/twin.md`: block B, the digital Parliament that predicts party votes, measured on motions with their votes hidden
-- `apps/twin.py`: the digital Parliament's demo page: a real motion, an example of
-  `reference/invented_motions.csv` (vectors from `parliament/twin/embed_invented.ipynb` on Colab)
-  or a text written on the page; its predicted hemicycle, each member's predicted vote and chance
-  of being there and, for a real motion, the real vote (Streamlit)
+- `docs/retrieval.md`, `docs/answers.md`: how well the search finds the sources and how well the
+  system answers
+- `docs/analysis.md`: the static exploration and the majority cohesion
+- `docs/twin.md`: the Digital Parliament, measured on motions with their votes hidden
 
 ## Data licence
 
 - Chamber of Deputies: CC BY-SA 4.0 (dati.camera.it).
-- Senate: see the terms of use on dati.senato.it (to be checked before publishing the repo).
+- Senate: Creative Commons Attribution 3.0 (CC BY 3.0), dati.senato.it
+  (https://dati.senato.it/sito/19?testo_generico=24).

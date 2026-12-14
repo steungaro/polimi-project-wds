@@ -1,4 +1,4 @@
-# Answers: how well "Chiedi al Parlamento" answers
+# Question answering: how well the system answers
 
 `docs/retrieval.md` measures the search alone. This page measures the whole system on 100
 questions: what it does, how the final test went, and where it still fails.
@@ -12,14 +12,14 @@ questions: what it does, how the final test went, and where it still fails.
 ## How it answers
 
 1. **Plan.** The model reads the question and returns, as JSON, what to look up: passages of speeches
-   or motions (query, house, dates, parties, speaker), roll calls, and the analyses below.
-2. **Fixed rules.** The code corrects the plan where the model is unreliable: the house and the parties
+   or motions (query, house, dates, party families, speaker), roll calls, and the analyses below.
+2. **Fixed rules.** The code corrects the plan where the model is unreliable: the house and the party families
    only if the question names them; party names out of the search query (they are filters already); no
-   guessed party when the question asks for one person's words; the official title words of laws known
+   guessed family when the question asks for one person's words; the official title words of laws known
    by a nickname (ddl Zan, decreto Cutro) or an acronym (MES, TAV, PNRR...); the period of a named
    government for its confidence votes.
 3. **Tools.** Search by meaning in 758,000 passages, with names and rare words (Xylella, ILVA)
-   searched as they are; the roll calls with each party's vote; four analyses computed on all the votes
+   searched as they are; the roll calls with each family's vote; four analyses computed on all the votes
    (below). The model never writes numbers or SQL of its own.
 4. **Answer.** The model writes the answer from those sources only, citing each claim: [1] for
    passages, [V1] for roll calls, [T1] [R1] [C1] [M1] for the analyses.
@@ -34,10 +34,10 @@ five minutes. The same 100 questions were also run with Gemma 4 31B (see "Gemma 
 
 | Source | Look-up (`parliament/rag/votes.py`) | What it gives |
 |---|---|---|
-| [T1] | `trend(family, issue)` | per government, the share of a party's votes on the pro side of an issue (docs/analysis.md, section 5) |
-| [R1] | `role(family, issue)` | the same share in the majority and in the opposition; without an issue, how often the party took the majority's line |
-| [C1] | `cohesion(government)` | the six signals of a weak majority by month (docs/analysis.md, section 6): split partners, rebels, votes lost, thin margins, confidence defections, members leaving; the months in alarm; the parties siding with the opposition; who left the majority and how they voted at the next confidence vote |
-| [M1] | `record(name)` | a member's groups over time; per group the votes against its line; in the mixed group, how often like the group left and like the majority; when they left a majority party, their votes against the group in the 180 days before (against the median of those who stayed) and their vote at the next confidence vote |
+| [T1] | `trend(family, issue)` | per government, the share of a party family's votes on the pro side of an issue (docs/analysis.md, section 5) |
+| [R1] | `role(family, issue)` | the same share in the majority and in the opposition; without an issue, how often the family took the majority's line |
+| [C1] | `cohesion(government)` | the six signals of a weak majority by month (docs/analysis.md, section 6): split partners, rebels, votes lost, thin margins, confidence defections, members leaving; the months in alarm; the families siding with the opposition; who left the majority and how they voted at the next confidence vote |
+| [M1] | `record(name)` | a member's groups over time; per group the votes against its line; in the mixed group, how often like the group left and like the majority; when they left a majority family, their votes against the group in the 180 days before (against the median of those who stayed) and their vote at the next confidence vote |
 
 ## The questions
 
@@ -92,7 +92,7 @@ Automatic measures (`data/rag/eval/answers_summary.csv`):
   A question with the year finds the right debate.
 - **v19, the ESM ratification.** No vote title says "MES", and the ratification fell at article 1, so
   there is no final vote: the code tries known acronyms with their official words and takes the main
-  vote of the debate. The answer gives every party's vote on the rejected article (72 yes, 184 no).
+  vote of the debate. The answer gives every family's vote on the rejected article (72 yes, 184 no).
 - **v04, the "tagliola" on the ddl Zan.** A secret vote (154 to 131): the answer gives the totals and
   says that how each party voted is not known.
 - **t36, Sgarbi sent out of the chamber (June 2020).** Asked *about* a person, not for his words: the
@@ -102,8 +102,8 @@ Automatic measures (`data/rag/eval/answers_summary.csv`):
   pensioners who can only afford anchovies: a light-hearted question, in scope because it happened in
   the chamber. "Spigola" is a rare word, searched as it is.
 - **t31, Conte's confidence speech (September 2019).** A premier speaks without a party group: the
-  party the model guessed for Conte would have hidden his speech.
-- **a09-a13, the departures.** "Quanto era unita la maggioranza del governo Draghi?" now also counts
+  family the model guessed for Conte would have hidden his speech.
+- **a09-a13, the departures.** "Quanto era unita la maggioranza del governo Draghi?" also counts
   who left: 131 deputies in the Chamber, among them the 50 who followed Di Maio in June 2022.
   Paragone voted against the M5S line in 1.5% of his votes in the six months before leaving it, against
   a median of 0.2% among those who stayed.
@@ -131,7 +131,7 @@ minutes.
 
 ## Method and its limits
 
-- **Graded by the assistant, checked by a person.** The grades were given by Claude, the assistant that
+- **Graded by an LLM (Claude), checked by a person.** The grades were given by an LLM (Claude), which
   also wrote the code, with two subagents reading half each and the doubtful cases read again. A
   member of the team then graded 10 answers without seeing these grades (v02, v04, t17, t36, t21, m02,
   e03, b05, a10, a16: easy and hard, of every kind, with the one partial answer among them), from the
@@ -147,8 +147,8 @@ minutes.
 
 ## Limits of the system
 
-- **Questions without a year** may get the wrong period (t21). The page should invite the user to give
-  the year and the house.
+- **Questions without a year** may get the wrong period (t21): the page does not ask for the year
+  or the house, so the answer is only as precise as the question.
 - **Nicknames and acronyms** of laws are found from a short list and from the debates that use them;
   others ("spazzacorrotti") depend on the search by meaning.
 - **No fallback to the other house:** when the house named finds nothing relevant, the other is not

@@ -1,6 +1,6 @@
 # Digital Parliament: predicting how parties vote
 
-Block B asks how each party family would vote on a text, at a given moment, including a text not
+The Digital Parliament asks how each party family would vote on a text, at a given moment, including a text not
 yet voted or invented. To know whether the predictions are worth anything, the simulator is
 measured on real motions with their votes hidden: it sees only what was known before the day of
 the vote.
@@ -102,7 +102,8 @@ needed on the computer that runs the page:
 
 An invented text has no statistics of its own (agreement with the sponsor, records on the day), so
 its prediction is Decision 1's first reading alone, without stage 2: on real motions that is about
-80% right (79.0% on the text, 80.5% with the sponsor; 873 motions).
+80% right (79.0% on the text, 80.5% with the sponsor on the 873 motions with every variant; 79.6%
+and 81.0% on the 765 texts of the final test below).
 
 A text can also be written on the page. Without the model, its precedents are found by words
 (`Twin.words_vector`): the three motions whose chunks share the most words with it (BM25, with the
@@ -188,7 +189,7 @@ voted and whether both were right.
 
 **The precedents help: retrieval adds 3 points.** The same question without the earlier motions
 (`no_precedents`: the text, the date, the government and each family's role) gets 76.0% of the
-6,613 votes right; with the 10 closest precedents, 79.0% (95% interval of the gain, resampling
+6,607 votes on 873 motions right; with the 10 closest precedents, 79.0% (95% interval of the gain, resampling
 the motions: 1.8 to 4.2 points). The gain is largest where the model has least to go on:
 
 | Votes | Without precedents | With | Gain |
@@ -249,8 +250,8 @@ agrees with the person on 24 of 30. Of the 6 differences:
   day, and an opinion given on the order of the day G1 that the person extends to the resolution
   voted with it.
 
-In Decision 1's input the opinion adds little (81.0% with the sponsor, 81.3% with the opinion
-instead). It helps once stage 2 weighs it apart for each side, next to the sponsor: when the
+In Decision 1's input the opinion adds little (80.5% with the sponsor, 81.3% with the opinion
+instead; 873 motions). It helps once stage 2 weighs it apart for each side, next to the sponsor: when the
 government is in favour of an opposition motion, the majority votes yes on almost all of them (99%),
 which Decision 1 with the sponsor alone predicted for 73%. With the opinion in stage 2 the majority
 goes from 90.7% to 93.5% right, the opposition from 77.0% to 77.8%; in all, 84.5% to 86.4%.
@@ -260,12 +261,13 @@ goes from 90.7% to 93.5% right, the opposition from 77.0% to 77.8%; in all, 84.5
   often decided in the house, with no trace before the vote;
 - the opposition families on the other opposition parties' motions (75% right): yes or abstain;
 - the majority on the opposition's motions the government wants reworded: whether the sponsor
-  accepts the rewording is not read yet.
+  accepts the rewording is not read.
 
 **Reading more helps Decision 1 only a little.** With each family's record and the day's other
-motions it goes from 79.0% to 80.2% without the sponsor (81.5% with the opinion): better before
+motions it goes from 79.0% to 80.2% without the sponsor (81.5% with the opinion; 873 motions): better before
 2025 (80.7% against 78.3%), worse from 2025 on (78.5% against 81.0%). The gain comes from weighing
-its answers with the statistics (stage 2): 2.5 to 3.5 points depending on the scenario.
+its answers with the statistics (stage 2): 2.5 to 5.4 points depending on the scenario (5.4 in
+the debate scenario, where stage 2 also weighs the opinion).
 
 **Tried and left out** (no gain beyond noise on the first 300 texts of the sample):
 - a threshold of its own for abstentions: stage 2 rightly almost never predicts one (3 of 139
@@ -290,7 +292,7 @@ its answers with the statistics (stage 2): 2.5 to 3.5 points depending on the sc
 - **The opposition's votes, above all abstentions,** are most of the errors left (77% right, against
   91% for the majority). An abstention is often decided in the house, with no trace before the vote.
 - **Whether the sponsor accepts the rewording** decides the majority's vote on "reworded" motions,
-  and is not read yet.
+  and is not read.
 - **Texts only.** Bills are not predicted: their votes are used as records, but their text is not in
   the data.
 - **Members** get their family's vote: who will break from it is not predicted. For an invented

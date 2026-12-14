@@ -6,3 +6,4 @@ logs/
 .env
 .pytest_cache/
 .claude/
+dist/

@@ -1,4 +1,4 @@
-"""Chiedi al Parlamento / Ask the Italian Parliament (parliament.rag.answer).
+"""Question answering (parliament.rag.answer): the page, in English and Italian.
 
 Run from the project folder (needs data/rag/ built and GEMINI_API_KEY in .env):
     .venv/bin/streamlit run apps/ask.py
@@ -28,6 +28,7 @@ import streamlit.components.v1 as components
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from apps.checks import ROOT, missing, need, warn_no_key  # noqa: E402
 from parliament.rag import answer as rag_answer, hemicycle, llm  # noqa: E402
 from parliament.rag.answer import Answer, Assistant  # noqa: E402
 from parliament.rag.search import RAG  # noqa: E402
@@ -111,9 +112,23 @@ T = {
                          "3. Il modello scrive la risposta usando solo quelle fonti.\n"
                          "4. Un controllo automatico verifica le citazioni e le frasi tra virgolette.",
         "side_warn": "Le risposte possono contenere errori. Controlla sempre le fonti.",
+        "mode": {"ask": "Fai una domanda", "eval": "Le 100 domande di valutazione"},
+        "eval_intro": "Le 100 domande con cui il sistema è stato valutato ({test} di test, {holdout} di controllo, "
+                      "{analysis} sulle analisi), con la risposta data da Gemini 3.5 Flash Lite e il giudizio dato "
+                      "a mano: **{correct} corrette, {partial} in parte**. Le risposte sono salvate: si leggono "
+                      "senza chiave.",
+        "eval_set": "Gruppo", "eval_grade": "Giudizio", "eval_all": "Tutti", "eval_pick": "Domanda",
+        "sets": {"test": "test", "holdout": "controllo", "analysis": "analisi"},
+        "grades": {"correct": "corretta", "partial": "in parte", "wrong": "sbagliata"},
+        "eval_head": "{id} · {set} · giudizio: **{grade}**",
+        "eval_expected": "Cosa deve contenere una risposta giusta",
+        "eval_note": "Nota del giudizio",
+        "eval_missing": "Le risposte di valutazione non ci sono: manca data/rag/eval/answers/.",
+        "no_index": "L'indice di ricerca non c'è (data/rag/search.sqlite, i vettori o i passaggi): si possono "
+                    "leggere le risposte salvate e le 100 domande di valutazione, ma non farne di nuove.",
     },
     "en": {
-        "title": "Ask the Italian Parliament",
+        "title": "Question answering",
         "intro": "Questions on the Chamber and the Senate since 2013. Answers rest on floor speeches, motions and "
                  "votes, and show where each piece of information comes from.",
         "field": "Your question",
@@ -180,6 +195,20 @@ T = {
                          "3. The model writes the answer from those sources only.\n"
                          "4. An automatic check verifies the citations and the quoted phrases.",
         "side_warn": "Answers can contain mistakes. Always check the sources.",
+        "mode": {"ask": "Ask a question", "eval": "The 100 evaluation questions"},
+        "eval_intro": "The 100 questions the system was evaluated on ({test} test, {holdout} holdout, {analysis} on "
+                      "the analyses), with the answer given by Gemini 3.5 Flash Lite and the grade given by hand: "
+                      "**{correct} correct, {partial} partial**. The answers are saved: they can be read without a "
+                      "key. Most questions are in Italian, as the sources are.",
+        "eval_set": "Set", "eval_grade": "Grade", "eval_all": "All", "eval_pick": "Question",
+        "sets": {"test": "test", "holdout": "holdout", "analysis": "analysis"},
+        "grades": {"correct": "correct", "partial": "partial", "wrong": "wrong"},
+        "eval_head": "{id} · {set} · grade: **{grade}**",
+        "eval_expected": "What a right answer must contain",
+        "eval_note": "Note on the grade",
+        "eval_missing": "The evaluation answers are missing: data/rag/eval/answers/ is not there.",
+        "no_index": "The search index is missing (data/rag/search.sqlite, the vectors or the passages): the saved "
+                    "answers and the 100 evaluation questions can be read, but no new question can be asked.",
     },
 }
 FAMILY_NAMES = {
@@ -197,7 +226,7 @@ FAMILY_NAMES = {
 }
 CSS = """
 <style>
-.block-container {max-width: 880px; padding-top: 1.6rem;}
+.block-container {max-width: 880px;}
 .answer {font-size: 1.05rem; line-height: 1.65;}
 .cite {display: inline-block; min-width: 1.25em; text-align: center; font-size: .7rem; font-weight: 600;
        color: #2f5d8a; background: rgba(47,93,138,.10); border-radius: 4px; padding: 0 4px; margin: 0 1px 0 3px;
@@ -212,7 +241,7 @@ CSS = """
 </style>
 """
 
-st.set_page_config(page_title="Chiedi al Parlamento", page_icon=":material/account_balance:", layout="centered",
+st.set_page_config(page_title="Question answering", page_icon=":material/account_balance:", layout="centered",
                    initial_sidebar_state="collapsed")
 st.markdown(CSS, unsafe_allow_html=True)
 
@@ -668,6 +697,54 @@ def show_answer(a: Answer, job: dict, jid: str, t: dict, lang: str) -> None:
                        icon=":material/download:", key=f"dl_{jid}")
 
 
+EVAL_ANSWERS = RAG / "eval" / "answers"
+REFERENCE = ROOT / "reference"
+
+
+@st.cache_data(show_spinner=False)
+def evaluation() -> pd.DataFrame:
+    """The 100 evaluation questions with their manual grades (reference/rag_*.csv)."""
+    q = pd.read_csv(REFERENCE / "rag_questions.csv", dtype=str, keep_default_na=False)
+    g = pd.read_csv(REFERENCE / "rag_manual_grades.csv", dtype=str, keep_default_na=False)
+    return q.merge(g, on="id", how="left").set_index("id")
+
+
+def show_evaluation(t: dict, lang: str) -> None:
+    """The evaluation questions, each with its saved answer (data/rag/eval/answers/) and grade: no model."""
+    ev = evaluation()
+    if not EVAL_ANSWERS.exists():
+        st.error(t["eval_missing"])
+        return
+    sets, grades = ev["set"].value_counts(), ev["grade"].value_counts()
+    st.markdown(t["eval_intro"].format(test=sets.get("test", 0), holdout=sets.get("holdout", 0),
+                                       analysis=sets.get("analysis", 0), correct=grades.get("correct", 0),
+                                       partial=grades.get("partial", 0)))
+    c1, c2 = st.columns(2)
+    which_set = c1.selectbox(t["eval_set"], ["*", "test", "holdout", "analysis"],
+                             format_func=lambda x: t["eval_all"] if x == "*" else t["sets"][x], key="eval_set")
+    which_grade = c2.selectbox(t["eval_grade"], ["*"] + sorted(set(ev["grade"]) - {""}),
+                               format_func=lambda x: t["eval_all"] if x == "*" else t["grades"].get(x, x),
+                               key="eval_grade")
+    shown = ev[((ev["set"] == which_set) | (which_set == "*")) & ((ev["grade"] == which_grade) | (which_grade == "*"))]
+    qid = st.selectbox(t["eval_pick"], shown.index.tolist(), key="eval_pick",
+                       format_func=lambda i: f"{i} · {shown.at[i, 'question']}")
+    if not qid:
+        return
+    r = ev.loc[qid]
+    st.markdown(f"#### {html.escape(r['question'])}")
+    st.markdown(t["eval_head"].format(id=qid, set=t["sets"].get(r["set"], r["set"]),
+                                      grade=t["grades"].get(r["grade"], r["grade"])))
+    with st.expander(t["eval_expected"]):
+        st.write(r["expected"] or "–")
+        if r["note"]:
+            st.caption(f"{t['eval_note']}: {r['note']}")
+    a = rag_answer.cached_file(EVAL_ANSWERS / f"{qid}.pkl")
+    if a is None:
+        st.error(t["eval_missing"])
+        return
+    show_answer(a, {}, f"eval_{qid}", t, lang)
+
+
 def show_job(jid: str, t: dict, lang: str) -> None:
     job = jobs().get(jid)
     if job is None:
@@ -712,11 +789,22 @@ def pending(t: dict, lang: str) -> None:
 if "history" not in st.session_state:
     st.session_state.history = []
 
-lang = st.segmented_control("Lingua / Language", ["it", "en"], default="it", label_visibility="collapsed",
-                            format_func=lambda x: {"it": "Italiano", "en": "English"}[x], key="lang") or "it"
+lang = st.segmented_control("Language", ["en", "it"], default="en", label_visibility="collapsed",
+                            format_func=lambda x: {"it": "Italiano", "en": "English"}[x], key="lang") or "en"
 t = T[lang]
 st.title(t["title"])
+need([ROOT / "data" / "clean" / "rollcalls.parquet", ROOT / "data" / "analysis"], "python -m parliament.clean", lang)
+mode = st.segmented_control("View", ["ask", "eval"], default="ask", format_func=lambda m: t["mode"][m],
+                            label_visibility="collapsed", key="ask_mode") or "ask"
+if mode == "eval":
+    show_evaluation(t, lang)
+    st.stop()
 st.write(t["intro"])
+index_ok = not missing([RAG / "search.sqlite", RAG / "chunks.parquet",
+                        RAG / "embeddings" / "BAAI__bge-m3" / "vectors.npy"])
+if not index_ok:
+    st.info(t["no_index"])
+key_ok = warn_no_key(lang) and index_ok  # without them, only the saved answers can be read
 
 with st.expander(t["about"]):
     cols = st.columns(2)
@@ -726,10 +814,11 @@ with st.expander(t["about"]):
 
 with st.form("ask", border=False, clear_on_submit=True):
     question = st.text_input(t["field"], placeholder=t["placeholder"], max_chars=400)
-    if st.form_submit_button(t["ask"], type="primary"):
+    if st.form_submit_button(t["ask"], type="primary", disabled=not key_ok):
         submit(question, lang)
 
-example = st.pills(t["examples"], t["examples_list"], key=f"ex_{lang}_{len(st.session_state.history)}")
+example = st.pills(t["examples"], t["examples_list"], key=f"ex_{lang}_{len(st.session_state.history)}",
+                   disabled=not key_ok)
 if example:
     submit(example, lang)
     st.rerun()

@@ -4,3 +4,5 @@ data/
 logs/
 .ipynb_checkpoints/
 .env
+.pytest_cache/
+.claude/

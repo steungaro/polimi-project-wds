@@ -1,4 +1,4 @@
-"""Temporary data explorer for the clean parliament data.
+"""Data explorer for the clean parliament data.
 
 Run from the project folder:
     .venv/bin/streamlit run apps/explorer.py
@@ -6,11 +6,16 @@ Run from the project folder:
 Reads data/clean/ (rebuild it with `python -m parliament.clean`).
 """
 
+import sys
 from pathlib import Path
 
 import altair as alt
 import pandas as pd
 import streamlit as st
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from apps.checks import need  # noqa: E402
 
 CLEAN = Path(__file__).resolve().parent.parent / "data" / "clean"
 ANALYSIS = CLEAN.parent / "analysis"
@@ -28,7 +33,8 @@ CHOICE_COLORS = alt.Scale(
 
 MONTH_AXIS = alt.X("month:T", title=None, axis=alt.Axis(format="%b %Y"))
 
-st.set_page_config(page_title="Parliament explorer", layout="wide")
+st.set_page_config(page_title="Static exploration", layout="wide")
+need([CLEAN / "rollcalls.parquet", CLEAN / "votes", ANALYSIS], "python -m parliament.clean")
 
 
 def choice_color(present) -> alt.Color:
@@ -39,9 +45,13 @@ def choice_color(present) -> alt.Color:
 
 # ---------------------------------------------------------------- data loading (cached)
 
+TABLES = ["bill_committees", "bills", "bill_topics", "governments", "group_memberships", "groups", "members",
+          "rollcall_bills", "rollcalls"]  # the speeches (most of the memory) are not shown here
+
+
 @st.cache_data
 def load():
-    t = {p.stem: pd.read_parquet(p) for p in CLEAN.glob("*.parquet")}
+    t = {name: pd.read_parquet(CLEAN / f"{name}.parquet") for name in TABLES}
     # one display name per group and legislature (Senate groups get renamed: the latest name)
     g = t["groups"].sort_values("start").drop_duplicates(["house", "leg", "group_id"], keep="last")
     t["group_names"] = g.set_index(["house", "leg", "group_id"])["acronym"]
@@ -505,7 +515,9 @@ def page_issues():
 PAGES = {"Overview": page_overview, "Roll calls": page_rollcalls, "Members": page_members,
          "Groups": page_groups, "Agreement": page_agreement, "Issues": page_issues,
          "Topics by month": page_topics_by_month, "Senate TESEO topics": page_topics}
-st.sidebar.title("Parliament explorer")
-page = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")
-st.sidebar.caption("Temporary explorer of data/clean. Rebuild the data with `python -m parliament.clean`.")
+st.title("Static exploration")
+st.caption("The clean roll calls, members, groups and bills, and the analyses built on them.")
+page = st.segmented_control("Page", list(PAGES), default=list(PAGES)[0], label_visibility="collapsed",
+                            key="explorer_page") or list(PAGES)[0]
+st.divider()
 PAGES[page]()

@@ -17,6 +17,7 @@ import streamlit.components.v1 as components
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from apps.checks import need  # noqa: E402
 from parliament.analysis import cohesion as c  # noqa: E402
 from parliament.rag import hemicycle  # noqa: E402
 from parliament.rag.votes import Votes  # noqa: E402
@@ -75,6 +76,7 @@ EDGE_DAYS = 5  # days at each end of a month over which its colour blends into t
 YEAR_AXIS = alt.Axis(format="%Y", tickCount="year", title=None, grid=False, labelFontSize=12)
 
 st.set_page_config(page_title="Majority cohesion", layout="wide")
+need([ANALYSIS / "majority_monthly.parquet", CLEAN / "rollcalls.parquet"], "python -m parliament.analysis.cohesion")
 
 
 # ---------------------------------------------------------------- data loading (cached)
@@ -784,7 +786,8 @@ who stayed. Outlier: above the 90th percentile of those who stayed. At least {c.
 
 PAGES = {"Thermometer": page_thermometer, "The six signals": page_signals, "One government": page_government,
          "Leaving the majority": page_leaving, "Data and method": page_method}
-st.sidebar.title("Majority cohesion")
-page = st.sidebar.radio("Page", list(PAGES), label_visibility="collapsed")
-st.sidebar.caption("Rebuild the data with `python -m parliament.analysis.cohesion`.")
+st.title("Majority cohesion")
+page = st.segmented_control("Page", list(PAGES), default=list(PAGES)[0], label_visibility="collapsed",
+                            key="cohesion_page") or list(PAGES)[0]
+st.divider()
 PAGES[page]()
